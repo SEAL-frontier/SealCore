@@ -1,0 +1,19 @@
+config-version: 1
+combat-seconds: 20
+# Lệnh bị chặn khi đang combat (không dấu /, so khớp token đầu, không phân biệt hoa thường).
+# Module TPA (làm sau) sẽ đăng ký thêm và tự hủy teleport đang warmup qua CombatModule API.
+blocked-commands: [tpa, tpahere, tpaccept, tpdeny, tpcancel, spawn, home, warp, back, rtp, wild]
+bypass-permission: sealcore.combat.bypass
+kill-reward:
+  amount: 10
+  currency: shards
+  cooldown-seconds: 21600
+
+# Thoát game khi đang giao tranh.
+# Bật: người thoát bị kẻ tấn công gần nhất giết (rớt đồ, tính kill, nhận thưởng như bị giết thật).
+punish-quit: true
+# Chỉ người thoát và kẻ giết thấy tia sét ở vị trí thoát (gửi qua PacketEvents).
+# Tia sét chỉ tồn tại phía client: không gây sát thương, không tạo lửa, không ảnh hưởng thế giới.
+# Bỏ qua nếu PacketEvents không được cài.
+quit-lightning: true
+

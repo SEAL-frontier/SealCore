@@ -79,3 +79,4 @@ hooks:
 # Thay đổi tại đây có hiệu lực ngay sau khi chạy /sealcore reload.
 modules:
   economy: true
+  combat: true

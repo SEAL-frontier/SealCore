@@ -86,7 +86,7 @@ tasks {
     }
 
     jar {
-        archiveFileName = "SealCore-${fullVersion.replace('+', '-')}.jar"
+        archiveFileName = "SealCore-${fullVersion.replace('+', '-').replace('/', '-')}.jar"
     }
 
     test {

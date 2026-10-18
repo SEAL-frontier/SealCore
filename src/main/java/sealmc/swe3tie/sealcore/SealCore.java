@@ -13,6 +13,7 @@ import sealmc.swe3tie.sealcore.core.lang.LangService;
 import sealmc.swe3tie.sealcore.core.module.ModuleManager;
 import sealmc.swe3tie.sealcore.core.scheduler.SealScheduler;
 import sealmc.swe3tie.sealcore.core.storage.StorageService;
+import sealmc.swe3tie.sealcore.modules.combat.CombatModule;
 import sealmc.swe3tie.sealcore.modules.economy.EconomyModule;
 import java.util.logging.Level;
 
@@ -59,6 +60,7 @@ public final class SealCore extends JavaPlugin {
 
         this.modules = new ModuleManager(this);
         this.modules.register(new EconomyModule(this));
+        this.modules.register(new CombatModule(this));
         this.modules.freeze();
         this.modules.sync();
 

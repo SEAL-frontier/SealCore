@@ -365,9 +365,9 @@ public final class ShopAmountGui {
         module.core().lang().send(player, "economy.shop.purchased",
             Placeholder.unparsed("amount", String.valueOf(amount)),
             Placeholder.unparsed("item", resolveDisplayName(item)),
-            Placeholder.unparsed("CURRENCY_PREFIX", pricePlaceholders.get("CURRENCY_PREFIX")),
-            Placeholder.unparsed("PRICE_FORMATTED", pricePlaceholders.get("PRICE_FORMATTED")),
-            Placeholder.unparsed("CURRENCY_SUFFIX", pricePlaceholders.get("CURRENCY_SUFFIX")),
+            Placeholder.unparsed("currency_prefix", pricePlaceholders.get("CURRENCY_PREFIX")),
+            Placeholder.unparsed("price_formatted", pricePlaceholders.get("PRICE_FORMATTED")),
+            Placeholder.unparsed("currency_suffix", pricePlaceholders.get("CURRENCY_SUFFIX")),
             Placeholder.unparsed("price", pricePlaceholders.get("CURRENCY_PREFIX") + pricePlaceholders.get("PRICE_FORMATTED") + pricePlaceholders.get("CURRENCY_SUFFIX"))
         );
     }

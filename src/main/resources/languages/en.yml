@@ -120,3 +120,26 @@ economy:
     inventory-full: '<red>Your inventory does not have enough free space.'
     spawner-unavailable: '<yellow>Spawner purchasing will be available soon!'
 
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: combat                                               │
+# ╰──────────────────────────────────────────────────────────────╯
+combat:
+  # Shown on actionbar during combat countdown.
+  # Placeholder: {TIME_LEFT} - Seconds remaining
+  actionbar: '<white>ᴄᴏᴍʙᴀᴛ <#9CC0D9>{TIME_LEFT}s'
+  blocked:
+    # Placeholder: {TIME_LEFT} - Seconds remaining
+    chat: '<red>You cannot teleport while in combat! <gray>({TIME_LEFT}s)</gray>'
+    actionbar: '<red>In combat! <white>{TIME_LEFT}s</white>'
+  kill:
+    # Placeholder: {SHARDS} - Shards gained; {PLAYER} - Victim player name
+    reward-chat: '<dark_purple>+{SHARDS} ⭐ <white>for killing <#9CC0D9>{PLAYER}'
+    reward-actionbar: '<dark_purple>+{SHARDS} ⭐'
+  death:
+    # Placeholder: {PLAYER} - Victim player name; {KILLER} - Killer player name
+    pvp: '<red>☠ {PLAYER} was slain by {KILLER}'
+    # Shown when a player quits while in combat.
+    # Placeholder: {PLAYER} - Player who quit; {KILLER} - Player they were fighting
+    surrender: '<red>☠ {PLAYER} surrendered to {KILLER}'
+
+

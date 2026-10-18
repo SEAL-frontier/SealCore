@@ -1,0 +1,290 @@
+package sealmc.swe3tie.sealcore.modules.combat;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Bukkit;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import sealmc.swe3tie.sealcore.SealCore;
+import sealmc.swe3tie.sealcore.core.hook.Hook;
+import sealmc.swe3tie.sealcore.core.hook.economy.CurrencyService;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+
+/** Handles combat tagging on damage, command blocking, death messages and kill rewards. */
+public final class CombatListener implements Listener {
+
+    /** Victim -> killer for players who combat-logged; consumed by {@link #onPlayerDeath}. */
+    private final Map<UUID, UUID> surrenders = new ConcurrentHashMap<>();
+
+    private final CombatModule module;
+    private final SealCore core;
+
+    public CombatListener(@NotNull CombatModule module) {
+        this.module = module;
+        this.core = module.core();
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Player victim)) return;
+
+        Player attacker = DamagerResolver.resolve(event.getDamager());
+        if (attacker == null || attacker.getUniqueId().equals(victim.getUniqueId())) return;
+
+        this.module.enterCombat(attacker, victim);
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL)
+    public void onPlayerDeath(PlayerDeathEvent event) {
+        Player victim = event.getEntity();
+        UUID victimId = victim.getUniqueId();
+        // Read the attacker first: ending the combat below drops the tracking entry.
+        UUID trackedAttackerId = this.module.lastAttacker(victimId);
+
+        UUID surrenderKillerId = this.surrenders.remove(victimId);
+        if (surrenderKillerId != null) {
+            Player killer = Bukkit.getPlayer(surrenderKillerId);
+            if (killer == null || killer.getUniqueId().equals(victimId)) {
+                this.endFight(victim, null);
+                return;
+            }
+            event.deathMessage(this.core.lang().component(
+                "combat.death.surrender",
+                null,
+                Placeholder.unparsed("player", victim.getName()),
+                Placeholder.unparsed("killer", killer.getName())
+            ));
+            this.endFight(victim, killer);
+            this.handleKillReward(killer, victim);
+            return;
+        }
+
+        Player killer = victim.getKiller();
+        if (killer == null) {
+            EntityDamageEvent lastDamage = victim.getLastDamageCause();
+            if (lastDamage instanceof EntityDamageByEntityEvent edbe) {
+                killer = DamagerResolver.resolve(edbe.getDamager());
+            }
+        }
+        // Only credit a remembered attacker while the victim is still tagged: a stale entry from an
+        // old fight must not turn a fall or mob death into a PvP kill.
+        if (killer == null && trackedAttackerId != null && this.module.isInCombat(victimId)) {
+            killer = Bukkit.getPlayer(trackedAttackerId);
+        }
+        if (killer == null || killer.getUniqueId().equals(victimId)) {
+            this.endFight(victim, null);
+            return;
+        }
+
+        event.deathMessage(this.core.lang().component(
+            "combat.death.pvp",
+            null,
+            Placeholder.unparsed("player", victim.getName()),
+            Placeholder.unparsed("killer", killer.getName())
+        ));
+        this.endFight(victim, killer);
+        this.handleKillReward(killer, victim);
+    }
+
+    /**
+     * Combat logging: if the leaver is still in combat, they are killed by their last attacker, so
+     * loot drops, kill credit, statistics and the death screen all behave exactly like a real kill.
+     * The kill is applied before the player leaves, otherwise the damage would be discarded.
+     */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        UUID uuid = player.getUniqueId();
+        if (!this.module.isInCombat(uuid)) return;
+
+        // Read the attacker before clearing the combat state, which drops the tracking entry.
+        UUID killerId = this.module.lastAttacker(uuid);
+        CombatConfig config = this.module.combatConfig();
+        this.module.endCombat(uuid, CombatEndReason.QUIT);
+
+        if (!config.punishQuit()) return;
+        if (player.isOp() || player.hasPermission("sealcore.admin")
+            || player.hasPermission(config.bypassPermission())) {
+            return;
+        }
+        if (player.isDead() || player.getHealth() <= 0.0) return;
+
+        Player killer = killerId == null ? null : Bukkit.getPlayer(killerId);
+        if (killer != null && killer.getUniqueId().equals(uuid)) killer = null;
+
+        this.strikeLightning(player, killer, config.quitLightning());
+
+        if (killer == null) {
+            // Nobody to credit: a plain environmental death with the vanilla message.
+            player.setHealth(0.0);
+            return;
+        }
+
+        // Register the surrender first: the death event fires from inside damage() and only
+        // rewrites the death message and pays the reward for victims listed here.
+        this.surrenders.put(uuid, killerId);
+        // Clear the post-hit invulnerability window so the hit always lands at full strength.
+        player.setNoDamageTicks(0);
+        DamageSource source = DamageSource.builder(DamageType.PLAYER_ATTACK)
+            .withCausingEntity(killer)
+            .withDirectEntity(killer)
+            .build();
+        player.damage(player.getHealth() + player.getAbsorptionAmount(), source);
+
+        // Another plugin may have cancelled the hit before it landed. Forcing the last point of
+        // health finishes the kill; the entry is still registered, so the death event that follows
+        // still rewrites the message and pays the reward exactly once.
+        if (!player.isDead() && player.getHealth() > 0.0) {
+            player.setHealth(0.0);
+        }
+
+        if (this.surrenders.remove(uuid) != null) {
+            // No death event ever ran (the player was already being removed), so neither the reward
+            // nor the killer's release would happen otherwise. The entry is gone now, so this can
+            // never run twice.
+            this.endFight(player, killer);
+            this.handleKillReward(killer, player);
+            this.core.getLogger().warning("Combat log by " + player.getName()
+                + " raised no death event; kill credited to " + killer.getName() + " directly.");
+        }
+    }
+
+    /**
+     * A death ends the fight for both sides, so the killer is released from combat as well.
+     * The tick task only refreshes combatants that are still tagged, so the leftover countdown has
+     * to be cleared here or it would stay frozen on the killer's screen.
+     */
+    private void endFight(@NotNull Player victim, @Nullable Player killer) {
+        UUID victimId = victim.getUniqueId();
+        this.module.endCombat(victimId, CombatEndReason.DEATH);
+        this.clearActionBar(victim);
+
+        if (killer == null) return;
+        UUID killerId = killer.getUniqueId();
+        if (killerId.equals(victimId)) return;
+        this.module.endCombat(killerId, CombatEndReason.KILL);
+        this.clearActionBar(killer);
+    }
+
+    private void clearActionBar(@NotNull Player player) {
+        this.core.scheduler().entity(player, () -> {
+            if (player.isOnline()) player.sendActionBar(Component.empty());
+        });
+    }
+
+    /** Client-side lightning at the surrendering player, visible only to them and their killer. */
+    private void strikeLightning(@NotNull Player player, @Nullable Player killer, boolean enabled) {
+        if (!enabled) return;
+        if (!this.core.hooks().isAvailable(Hook.PACKETEVENTS)) return;
+
+        List<Player> viewers = new ArrayList<>(2);
+        viewers.add(player);
+        if (killer != null && !killer.getUniqueId().equals(player.getUniqueId())) {
+            viewers.add(killer);
+        }
+
+        try {
+            FakeLightning.strike(player.getLocation(), viewers,
+                task -> this.core.scheduler().globalLater(task, FakeLightning.DESTROY_DELAY_TICKS));
+        } catch (LinkageError | RuntimeException ignored) {
+            // PacketEvents unavailable or mid-shutdown: the punishment itself still applies.
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPlayerCommandPreprocess(PlayerCommandPreprocessEvent event) {
+        Player player = event.getPlayer();
+        if (!this.module.isInCombat(player.getUniqueId())) return;
+
+        CombatConfig config = this.module.combatConfig();
+        if (player.isOp() || player.hasPermission("sealcore.admin")
+            || player.hasPermission(config.bypassPermission())) {
+            return;
+        }
+
+        if (CombatConfig.isBlockedCommand(event.getMessage(), config.blockedCommands())) {
+            event.setCancelled(true);
+            int timeLeft = this.module.timeLeftSeconds(player.getUniqueId());
+            this.core.lang().send(player, "combat.blocked.chat",
+                Placeholder.unparsed("time_left", String.valueOf(timeLeft)));
+        }
+    }
+
+    private void handleKillReward(Player killer, Player victim) {
+        CurrencyService currency = this.module.currency();
+        if (currency == null) {
+            this.core.getLogger().warning("Combat kill reward: no CurrencyService available.");
+            return;
+        }
+
+        CombatConfig config = this.module.combatConfig();
+        double amount = config.killRewardAmount();
+        if (!(amount > 0D)) return;
+
+        String currencyKey = config.killRewardCurrency();
+        if (!currency.exists(currencyKey)) {
+            this.core.getLogger().warning("Combat kill reward: currency '" + currencyKey
+                + "' does not exist in economy provider (check plugins/ExcellentEconomy/currencies/" + currencyKey + ".yml).");
+            return;
+        }
+
+        long cooldownMs = config.killRewardCooldownMillis();
+        UUID killerId = killer.getUniqueId();
+        UUID victimId = victim.getUniqueId();
+        String victimName = victim.getName();
+
+        this.module.rewards().isEligible(killerId, victimId, cooldownMs).thenAccept(eligible -> {
+            if (!eligible) return;
+
+            currency.deposit(killerId, currencyKey, amount, "combat-kill").thenAccept(success -> {
+                if (!success) {
+                    this.core.getLogger().warning("Combat kill reward: deposit failed for " + killer.getName());
+                    return;
+                }
+
+                long now = System.currentTimeMillis();
+                this.module.rewards().markRewarded(killerId, victimId, now);
+
+                String formattedAmount = (amount == (long) amount)
+                    ? String.valueOf((long) amount)
+                    : String.valueOf(amount);
+
+                TagResolver[] resolvers = new TagResolver[] {
+                    Placeholder.unparsed("amount", formattedAmount),
+                    Placeholder.unparsed("shards", formattedAmount),
+                    Placeholder.unparsed("player", victimName)
+                };
+
+                this.core.scheduler().entity(killer, () -> {
+                    if (!killer.isOnline()) return;
+                    this.core.lang().send(killer, "combat.kill.reward-chat", resolvers);
+                    killer.sendActionBar(this.core.lang().component("combat.kill.reward-actionbar", killer, resolvers));
+                });
+            }).exceptionally(ex -> {
+                this.core.getLogger().log(Level.WARNING, "Error depositing combat kill reward to " + killerId, ex);
+                return null;
+            });
+        }).exceptionally(ex -> {
+            this.core.getLogger().log(Level.WARNING, "Error checking kill reward eligibility for " + killerId, ex);
+            return null;
+        });
+    }
+}

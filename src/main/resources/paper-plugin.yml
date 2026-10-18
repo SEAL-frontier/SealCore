@@ -36,6 +36,10 @@ permissions:
       sealcore.command.debug: true
       sealcore.economy.pay.bypass: true
       sealcore.economy.sell: true
+      sealcore.combat.bypass: true
+  sealcore.combat.bypass:
+    description: Bypass combat teleport block.
+    default: op
   sealcore.economy.pay:
     description: Allow sending money via /pay.
     default: true
