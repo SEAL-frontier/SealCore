@@ -16,7 +16,7 @@ config-version: 1
 
 # Tên file ngôn ngữ kích hoạt trong thư mục languages/.
 # en.yml là ngôn ngữ dự phòng (fallback) cho bất kỳ khóa nào thiếu trong file này.
-lang: en.yml
+lang: vi.yml
 
 # Cài đặt chung của hệ thống.
 general:
