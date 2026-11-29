@@ -102,8 +102,7 @@ public final class SellGuiConfig {
 
         SellProgress.BarConfig progressBar = readProgressBar(multiplierConfig, sellConfig);
         String multiplierTitle = multiplierConfig.getString("menu.title", "<dark_gray>ʜệ ѕố ʙáɴ");
-        int multiplierRows = multiplierConfig.getInt("menu.rows", 3);
-        if (multiplierRows < 1 || multiplierRows > 6) multiplierRows = 3;
+        int multiplierRows = Math.clamp(multiplierConfig.getInt("menu.rows", 3), 2, 6);
 
         return new SellGuiConfig(title, rows, multiplierTitle, multiplierRows, Set.copyOf(sellSlots), Map.copyOf(buttons),
             readProgress(multiplierConfig, paginationConfig), progressBar);

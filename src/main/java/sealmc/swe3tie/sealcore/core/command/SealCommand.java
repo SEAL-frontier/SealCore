@@ -29,7 +29,15 @@ public final class SealCommand {
     }
 
     private static boolean isAdmin(@NotNull CommandSender sender) {
-        return sender.isOp() || sender.hasPermission(ADMIN) || sender.hasPermission(BASE);
+        return sender.isOp() || sender.hasPermission(ADMIN);
+    }
+
+    private static boolean canViewHelp(@NotNull CommandSender sender) {
+        return isAdmin(sender)
+            || sender.hasPermission(BASE)
+            || sender.hasPermission(BASE + ".reload")
+            || sender.hasPermission(BASE + ".debug")
+            || sender.hasPermission(BASE + ".module");
     }
 
     public void register(@NotNull CommandService commands) {
@@ -93,7 +101,7 @@ public final class SealCommand {
     }
 
     private int executeRoot(CommandSender sender) {
-        if (isAdmin(sender)) {
+        if (canViewHelp(sender)) {
             return this.help(sender);
         }
         return this.version(sender);

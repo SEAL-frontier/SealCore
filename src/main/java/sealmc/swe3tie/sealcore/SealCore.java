@@ -13,6 +13,7 @@ import sealmc.swe3tie.sealcore.core.lang.LangService;
 import sealmc.swe3tie.sealcore.core.module.ModuleManager;
 import sealmc.swe3tie.sealcore.core.scheduler.SealScheduler;
 import sealmc.swe3tie.sealcore.core.storage.StorageService;
+import sealmc.swe3tie.sealcore.modules.combat.CombatModule;
 import sealmc.swe3tie.sealcore.modules.economy.EconomyModule;
 import java.util.logging.Level;
 
@@ -59,6 +60,7 @@ public final class SealCore extends JavaPlugin {
 
         this.modules = new ModuleManager(this);
         this.modules.register(new EconomyModule(this));
+        this.modules.register(new CombatModule(this));
         this.modules.freeze();
         this.modules.sync();
 
@@ -79,9 +81,10 @@ public final class SealCore extends JavaPlugin {
      * Storage settings are restart-only.
      */
     public void reload() throws ConfigException {
-        this.config.load();
-        this.lang.load(this.config.settings());
-        this.hooks.enable(this.config.settings());
+        CoreSettings nextSettings = this.config.previewLoad();
+        this.lang.load(nextSettings);
+        this.config.commit(nextSettings);
+        this.hooks.enable(nextSettings);
         this.modules.sync();
     }
 

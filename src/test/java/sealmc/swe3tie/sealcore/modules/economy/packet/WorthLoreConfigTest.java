@@ -153,4 +153,23 @@ class WorthLoreConfigTest {
         assertEquals(customLore1, stripped.get(0));
         assertEquals(customLore2, stripped.get(1));
     }
+
+    @Test
+    void extractsAndStripsTemplateWithCurrencyPrefixPlaceholder() {
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("worth-lore.enabled", true);
+        yaml.set("worth-lore.lines", List.of(
+            "<gold>Custom Worth: {CURRENCY_PREFIX}{PRICE_FORMATTED}{CURRENCY_SUFFIX}"
+        ));
+        WorthLoreConfig config = WorthLoreConfig.load(yaml.getConfigurationSection("worth-lore"));
+
+        Component rendered = MiniMessage.miniMessage().deserialize("<gold>Custom Worth: <green>$250");
+        assertTrue(config.isWorthValueLine(rendered));
+
+        List<Component> stripped = config.stripWorthLines(List.of(
+            MiniMessage.miniMessage().deserialize("<gray>Lore line"),
+            rendered
+        ));
+        assertEquals(1, stripped.size());
+    }
 }

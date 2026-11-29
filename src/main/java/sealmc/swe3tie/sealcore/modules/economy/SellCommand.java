@@ -14,6 +14,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -87,13 +88,31 @@ public final class SellCommand implements Listener {
 
     public void closeAll() {
         for (Player player : Bukkit.getOnlinePlayers()) {
-            InventoryView view = player.getOpenInventory();
-            Inventory top = view.getTopInventory();
-            if (top.getHolder() instanceof SellInventoryHolder holder) {
-                if (holder.isProgressGui()) holder.suppressClose();
-                player.closeInventory();
-            } else if (top.getHolder() instanceof SellHistoryGui.Holder) {
-                player.closeInventory();
+            Runnable close = () -> {
+                InventoryView view = player.getOpenInventory();
+                Inventory top = view.getTopInventory();
+                if (top.getHolder() instanceof SellInventoryHolder holder) {
+                    if (holder.isSellGui()) {
+                        List<ItemStack> items = new ArrayList<>();
+                        for (int slot : holder.sellSlots()) {
+                            ItemStack stack = top.getItem(slot);
+                            if (stack != null && !stack.isEmpty() && !stack.getType().isAir()) {
+                                top.setItem(slot, null);
+                                items.add(stack);
+                            }
+                        }
+                        this.returnItems(player, items);
+                    }
+                    holder.suppressClose();
+                    player.closeInventory();
+                } else if (top.getHolder() instanceof SellHistoryGui.Holder) {
+                    player.closeInventory();
+                }
+            };
+            if (this.module.core().scheduler().owns(player)) {
+                close.run();
+            } else {
+                this.module.core().scheduler().entity(player, close);
             }
         }
     }
@@ -161,7 +180,7 @@ public final class SellCommand implements Listener {
 
     private void openSellGui(@NotNull Player player) {
         SellGuiConfig gui = this.module.guiConfig();
-        SellInventoryHolder holder = new SellInventoryHolder(player, gui.sellSlots());
+        SellInventoryHolder holder = new SellInventoryHolder(player, gui);
         Inventory inventory = Bukkit.createInventory(holder, gui.size(), this.buildTitle(player, 0D));
         holder.setInventory(inventory);
         this.placeCategoryButtons(player, inventory, gui, Map.of());
@@ -244,12 +263,21 @@ public final class SellCommand implements Listener {
         }
 
         if (!this.isTop(event.getView(), rawSlot)) {
-            if (event.getClick().isKeyboardClick()) event.setCancelled(true);
+            if (event.getClick().isKeyboardClick() || event.getAction() == InventoryAction.COLLECT_TO_CURSOR) {
+                event.setCancelled(true);
+            } else if (event.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
+                event.setCancelled(true);
+                ItemStack clickedItem = event.getCurrentItem();
+                if (clickedItem != null && !clickedItem.getType().isAir()) {
+                    ItemStack remaining = this.moveIntoSellSlots(event.getView().getTopInventory(), holder, clickedItem);
+                    event.setCurrentItem(remaining);
+                }
+            }
             this.updateSellGui(player, event.getView().getTopInventory(), holder);
             return;
         }
 
-        SellGuiConfig gui = this.module.guiConfig();
+        SellGuiConfig gui = holder.guiConfig() != null ? holder.guiConfig() : this.module.guiConfig();
         SellCategory clicked = null;
         for (SellCategory category : SellCategory.values()) {
             if (gui.categoryButton(category).slot() == rawSlot) {
@@ -265,6 +293,30 @@ public final class SellCommand implements Listener {
         } else {
             this.updateSellGui(player, event.getView().getTopInventory(), holder);
         }
+    }
+
+    @Nullable
+    private ItemStack moveIntoSellSlots(@NotNull Inventory top, @NotNull SellInventoryHolder holder,
+                                        @NotNull ItemStack source) {
+        ItemStack remaining = source.clone();
+        int maxStack = remaining.getMaxStackSize();
+        for (int slot : holder.sellSlots()) {
+            ItemStack existing = top.getItem(slot);
+            if (existing == null || existing.getType().isAir()) continue;
+            if (!existing.isSimilar(remaining) || existing.getAmount() >= maxStack) continue;
+            int space = maxStack - existing.getAmount();
+            int add = Math.min(space, remaining.getAmount());
+            existing.setAmount(existing.getAmount() + add);
+            remaining.setAmount(remaining.getAmount() - add);
+            if (remaining.getAmount() <= 0) return null;
+        }
+        for (int slot : holder.sellSlots()) {
+            ItemStack existing = top.getItem(slot);
+            if (existing != null && !existing.getType().isAir()) continue;
+            top.setItem(slot, remaining);
+            return null;
+        }
+        return remaining;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
@@ -307,6 +359,19 @@ public final class SellCommand implements Listener {
             Inventory inventory = Bukkit.createInventory(holder, config.size(), this.buildProgressTitle(player, category, safePage, maxPage));
             holder.setInventory(inventory);
             this.populateProgress(player, inventory, category, safePage, maxPage, values.getOrDefault(category, 0D));
+            if (previous.isSellGui()) {
+                List<ItemStack> pendingReturn = new ArrayList<>();
+                for (int slot : previous.sellSlots()) {
+                    ItemStack stack = previousInventory.getItem(slot);
+                    if (stack != null && !stack.isEmpty() && !stack.getType().isAir()) {
+                        previousInventory.setItem(slot, null);
+                        pendingReturn.add(stack);
+                    }
+                }
+                if (!pendingReturn.isEmpty()) {
+                    this.returnItems(player, pendingReturn);
+                }
+            }
             previous.suppressClose();
             player.openInventory(inventory);
         }));
@@ -377,6 +442,7 @@ public final class SellCommand implements Listener {
         Player player = holder.player();
         if (holder.consumeSuppressedClose()) return;
         if (holder.isProgressGui()) {
+            if (event.getReason() != InventoryCloseEvent.Reason.PLAYER) return;
             if (holder.parentKind() == SellInventoryHolder.Kind.MULTIPLIER) {
                 this.module.core().scheduler().entityLater(player, () -> this.openMultiplierGui(player), null, 1L);
             } else {
@@ -416,7 +482,9 @@ public final class SellCommand implements Listener {
         Inventory inventory = holder.getInventory();
         EnumMap<SellCategory, Double> baseTotals = new EnumMap<>(SellCategory.class);
         Map<String, PendingSoldItem> soldMap = new LinkedHashMap<>();
-        List<ItemStack> unsellable = new ArrayList<>();
+        List<ItemStack> plainUnsellable = new ArrayList<>();
+        List<ItemStack> modifiedContainers = new ArrayList<>();
+        List<ItemStack> rollbackItems = new ArrayList<>();
         for (int slot : holder.sellSlots()) {
             ItemStack stack = inventory.getItem(slot);
             if (stack == null || stack.isEmpty() || stack.getType().isAir()) continue;
@@ -426,26 +494,34 @@ public final class SellCommand implements Listener {
                 List<ItemStack> inner = ContainerHelper.getShulkerItems(stack);
                 if (!inner.isEmpty()) {
                     ContainerHelper.ContainerResult result = ContainerHelper.processContainerContents(inner, this.module.priceService());
-                    result.totals().forEach((cat, amt) -> baseTotals.merge(cat, amt, Double::sum));
-                    for (ContainerHelper.SoldContainerItem sold : result.soldItems()) {
-                        recordPending(soldMap, sold.material(), sold.customName(), sold.potionType(), sold.category(), sold.amount(), sold.basePrice());
-                    }
                     ItemStack returnShulker = stack.clone();
-                    ContainerHelper.setShulkerItems(returnShulker, result.remainingUnsellable());
-                    unsellable.add(returnShulker);
+                    if (!result.totals().isEmpty() && ContainerHelper.setShulkerItems(returnShulker, result.remainingUnsellable())) {
+                        result.totals().forEach((cat, amt) -> baseTotals.merge(cat, amt, Double::sum));
+                        for (ContainerHelper.SoldContainerItem sold : result.soldItems()) {
+                            recordPending(soldMap, sold.material(), sold.customName(), sold.potionType(), sold.category(), sold.amount(), sold.basePrice());
+                        }
+                        modifiedContainers.add(returnShulker);
+                        rollbackItems.add(stack);
+                    } else {
+                        plainUnsellable.add(stack);
+                    }
                     continue;
                 }
             } else if (ContainerHelper.isBundle(stack)) {
                 List<ItemStack> inner = ContainerHelper.getBundleItems(stack);
                 if (!inner.isEmpty()) {
                     ContainerHelper.ContainerResult result = ContainerHelper.processContainerContents(inner, this.module.priceService());
-                    result.totals().forEach((cat, amt) -> baseTotals.merge(cat, amt, Double::sum));
-                    for (ContainerHelper.SoldContainerItem sold : result.soldItems()) {
-                        recordPending(soldMap, sold.material(), sold.customName(), sold.potionType(), sold.category(), sold.amount(), sold.basePrice());
-                    }
                     ItemStack returnBundle = stack.clone();
-                    ContainerHelper.setBundleItems(returnBundle, result.remainingUnsellable());
-                    unsellable.add(returnBundle);
+                    if (!result.totals().isEmpty() && ContainerHelper.setBundleItems(returnBundle, result.remainingUnsellable())) {
+                        result.totals().forEach((cat, amt) -> baseTotals.merge(cat, amt, Double::sum));
+                        for (ContainerHelper.SoldContainerItem sold : result.soldItems()) {
+                            recordPending(soldMap, sold.material(), sold.customName(), sold.potionType(), sold.category(), sold.amount(), sold.basePrice());
+                        }
+                        modifiedContainers.add(returnBundle);
+                        rollbackItems.add(stack);
+                    } else {
+                        plainUnsellable.add(stack);
+                    }
                     continue;
                 }
             }
@@ -459,15 +535,20 @@ public final class SellCommand implements Listener {
                     : null;
                 String potionType = ContainerHelper.extractPotionType(stack);
                 recordPending(soldMap, stack.getType(), customName, potionType, category, stack.getAmount(), itemTotal);
+                rollbackItems.add(stack);
             } else {
-                unsellable.add(stack);
+                plainUnsellable.add(stack);
             }
         }
-        this.returnItems(player, unsellable);
-        if (baseTotals.isEmpty() || this.module.currency() == null) return;
+        this.returnItems(player, plainUnsellable);
+        if (baseTotals.isEmpty()) return;
+        if (this.module.currency() == null || this.progressStore == null) {
+            this.module.core().getLogger().warning("Could not complete /sell for " + player.getName() + ": economy service or store unavailable; returning items.");
+            this.returnItems(player, rollbackItems);
+            return;
+        }
         UUID playerId = player.getUniqueId();
         ProgressStore store = this.progressStore;
-        if (store == null) return;
         CompletableFuture<Map<SellCategory, Double>> loaded = store.load(playerId);
         loaded.thenCompose(progress -> {
             EnumMap<SellCategory, Double> paidByCategory = new EnumMap<>(SellCategory.class);
@@ -497,7 +578,11 @@ public final class SellCommand implements Listener {
                             now
                         ));
                     }
-                    historyStore.record(playerId, historyItems);
+                    historyStore.record(playerId, historyItems).exceptionally(ex -> {
+                        this.module.core().getLogger().log(java.util.logging.Level.WARNING,
+                            "Failed to record sell history for " + playerId, ex);
+                        return null;
+                    });
                 }
 
                 CompletableFuture<Void> chain = CompletableFuture.completedFuture(null);
@@ -507,8 +592,22 @@ public final class SellCommand implements Listener {
                 return chain.thenApply(ignored -> total);
             });
         }).whenComplete((total, error) -> {
-            if (error != null || total == null || !(total > 0D)) return;
-            this.module.core().scheduler().entity(player, () -> this.sendSold(player, total));
+            if (error != null || total == null || !(total > 0D)) {
+                if (error != null) {
+                    this.module.core().getLogger().log(java.util.logging.Level.WARNING,
+                        "Failed to process /sell for " + player.getName() + "; returning items.", error);
+                } else {
+                    this.module.core().getLogger().warning("Deposit failed or yielded 0 for /sell by " + player.getName() + "; returning items.");
+                }
+                this.module.core().scheduler().entity(player,
+                    () -> this.returnItems(player, rollbackItems),
+                    () -> this.module.core().getLogger().severe("Player " + player.getName() + " disconnected before /sell rollback items could be returned."));
+                return;
+            }
+            this.module.core().scheduler().entity(player, () -> {
+                this.returnItems(player, modifiedContainers);
+                this.sendSold(player, total);
+            }, () -> this.module.core().getLogger().warning("Player " + player.getName() + " disconnected before modified /sell containers could be returned."));
         });
     }
 

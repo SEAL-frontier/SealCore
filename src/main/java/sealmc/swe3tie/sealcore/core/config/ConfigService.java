@@ -29,9 +29,20 @@ public final class ConfigService {
         );
     }
 
-    /** Loads config.yml. On failure the previous settings stay active. */
+    /** Loads config.yml and commits settings. On failure the previous settings stay active. */
     public void load() throws ConfigException {
-        this.settings = CoreSettings.from(this.mainFile.load());
+        this.settings = this.previewLoad();
+    }
+
+    /** Loads and parses config.yml without committing settings yet. */
+    @NotNull
+    public CoreSettings previewLoad() throws ConfigException {
+        return CoreSettings.from(this.mainFile.load());
+    }
+
+    /** Commits previously parsed settings. */
+    public void commit(@NotNull CoreSettings settings) {
+        this.settings = settings;
     }
 
     @NotNull

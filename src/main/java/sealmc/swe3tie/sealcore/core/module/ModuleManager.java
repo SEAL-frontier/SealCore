@@ -20,6 +20,7 @@ import java.util.logging.Level;
 public final class ModuleManager {
 
     private final SealCore core;
+    private final Object lifecycleLock = new Object();
     private final Map<String, SealModule> modules = new LinkedHashMap<>();
     private final Map<String, String> lastError = new LinkedHashMap<>();
     private List<String> order = List.of();
@@ -29,28 +30,44 @@ public final class ModuleManager {
     }
 
     public void register(@NotNull SealModule module) {
-        if (this.modules.putIfAbsent(module.id().toLowerCase(Locale.ROOT), module) != null) {
-            throw new IllegalStateException("Duplicate module id: " + module.id());
+        synchronized (this.lifecycleLock) {
+            if (this.modules.putIfAbsent(module.id().toLowerCase(Locale.ROOT), module) != null) {
+                throw new IllegalStateException("Duplicate module id: " + module.id());
+            }
         }
     }
 
-    /** Computes the enable order. Call once after registering every module. */
+    /** Computes the enable order and registers module commands before lifecycle freezes. */
     public void freeze() {
-        Map<String, java.util.Set<String>> graph = new LinkedHashMap<>();
-        this.modules.forEach((id, module) -> graph.put(id, module.dependsOn()));
-        this.order = ModuleGraph.order(graph);
+        synchronized (this.lifecycleLock) {
+            Map<String, java.util.Set<String>> graph = new LinkedHashMap<>();
+            this.modules.forEach((id, module) -> graph.put(id, module.dependsOn()));
+            this.order = ModuleGraph.order(graph);
+            for (String id : this.order) {
+                this.modules.get(id).registerCommands();
+            }
+        }
     }
 
     /** Applies config.yml toggles to every module, in dependency order. Also used on reload. */
     public void sync() {
-        for (String id : this.order) this.apply(this.modules.get(id), false);
+        boolean changed = false;
+        synchronized (this.lifecycleLock) {
+            for (String id : this.order) {
+                changed |= this.apply(this.modules.get(id), false);
+            }
+        }
+        if (changed) this.core.commands().refreshOnlinePlayers();
     }
 
     public void disableAll() {
-        for (int i = this.order.size() - 1; i >= 0; i--) {
-            SealModule module = this.modules.get(this.order.get(i));
-            if (module.isActive()) module.disable();
-            module.setState(ModuleState.DISABLED);
+        synchronized (this.lifecycleLock) {
+            for (int i = this.order.size() - 1; i >= 0; i--) {
+                SealModule module = this.modules.get(this.order.get(i));
+                if (module.isActive()) module.disable();
+                module.setState(ModuleState.DISABLED);
+                this.lastError.remove(module.id().toLowerCase(Locale.ROOT));
+            }
         }
     }
 
@@ -66,84 +83,129 @@ public final class ModuleManager {
 
     @Nullable
     public String lastError(@NotNull String id) {
-        return this.lastError.get(id.toLowerCase(Locale.ROOT));
+        synchronized (this.lifecycleLock) {
+            return this.lastError.get(id.toLowerCase(Locale.ROOT));
+        }
     }
 
     /** Force-enables one module (ignoring its config.yml toggle). @return error text or null */
     @Nullable
     public String enable(@NotNull SealModule module) {
-        if (module.isActive()) return null;
-        this.apply(module, true);
-        return module.isActive() ? null : this.describeFailure(module);
+        boolean changed;
+        String failure;
+        synchronized (this.lifecycleLock) {
+            if (module.isActive()) return null;
+            changed = this.apply(module, true);
+            failure = module.isActive() ? null : this.describeFailure(module);
+        }
+        if (changed) this.core.commands().refreshOnlinePlayers();
+        return failure;
     }
 
     /** Disables one module and any module that depends on it. */
     public void disable(@NotNull SealModule module) {
-        List<SealModule> affected = new ArrayList<>();
-        for (int i = this.order.size() - 1; i >= 0; i--) {
-            SealModule candidate = this.modules.get(this.order.get(i));
-            if (candidate == module || this.dependsTransitively(candidate, module)) affected.add(candidate);
+        boolean changed;
+        synchronized (this.lifecycleLock) {
+            changed = this.disableInternal(module, false);
         }
-        for (SealModule m : affected) {
-            if (m.isActive()) m.disable();
-            m.setState(ModuleState.DISABLED);
-        }
+        if (changed) this.core.commands().refreshOnlinePlayers();
     }
 
     /** Reloads one active module's config. @return error text or null */
     @Nullable
     public String reload(@NotNull SealModule module) {
-        if (!module.isActive()) return this.enable(module);
-        this.apply(module, false);
-        return module.isActive() ? null : this.describeFailure(module);
+        boolean changed;
+        String failure;
+        synchronized (this.lifecycleLock) {
+            if (!module.isActive()) {
+                changed = this.apply(module, true);
+            } else {
+                changed = this.apply(module, true);
+            }
+            failure = module.isActive() ? null : this.describeFailure(module);
+        }
+        if (changed) this.core.commands().refreshOnlinePlayers();
+        return failure;
     }
 
     // -------------------------------------------------------------------------------------------
 
-    private void apply(SealModule module, boolean ignoreToggle) {
-        String id = module.id();
+    private boolean disableInternal(@NotNull SealModule module, boolean dependentsOnly) {
+        boolean changed = false;
+        List<SealModule> affected = new ArrayList<>();
+        for (int i = this.order.size() - 1; i >= 0; i--) {
+            SealModule candidate = this.modules.get(this.order.get(i));
+            if ((!dependentsOnly && candidate == module) || this.dependsTransitively(candidate, module)) {
+                affected.add(candidate);
+            }
+        }
+        for (SealModule m : affected) {
+            boolean wasActive = m.isActive();
+            if (wasActive) {
+                m.disable();
+                changed = true;
+            }
+            m.setState(ModuleState.DISABLED);
+            this.lastError.remove(m.id().toLowerCase(Locale.ROOT));
+        }
+        return changed;
+    }
+
+    private boolean apply(SealModule module, boolean ignoreToggle) {
+        String id = module.id().toLowerCase(Locale.ROOT);
+        boolean wasActive = module.isActive();
         boolean wanted = ignoreToggle || this.core.settings().isModuleEnabled(id);
 
         if (!wanted) {
-            if (module.isActive()) module.disable();
+            if (wasActive) module.disable();
             module.setState(ModuleState.DISABLED);
-            return;
+            this.lastError.remove(id);
+            return wasActive;
         }
 
         for (Hook hook : module.requiredHooks()) {
             if (!this.core.hooks().isAvailable(hook)) {
-                if (module.isActive()) module.disable();
+                if (wasActive) module.disable();
                 module.setState(ModuleState.MISSING_HOOK);
                 this.lastError.put(id, hook.pluginName());
-                this.core.getLogger().warning("Module '" + id + "' skipped: requires " + hook.pluginName());
-                return;
+                this.core.getLogger().warning("Module '" + module.id() + "' skipped: requires " + hook.pluginName());
+                if (wasActive) this.disableInternal(module, true);
+                return wasActive;
             }
         }
 
         for (String dep : module.dependsOn()) {
             SealModule dependency = this.modules.get(dep.toLowerCase(Locale.ROOT));
             if (dependency == null || !dependency.isActive()) {
-                if (module.isActive()) module.disable();
+                if (wasActive) module.disable();
                 module.setState(ModuleState.MISSING_DEPENDENCY);
                 this.lastError.put(id, dep);
-                this.core.getLogger().warning("Module '" + id + "' skipped: requires module '" + dep + "'");
-                return;
+                this.core.getLogger().warning("Module '" + module.id() + "' skipped: requires module '" + dep + "'");
+                if (wasActive) this.disableInternal(module, true);
+                return wasActive;
             }
         }
 
         try {
-            if (module.isActive()) {
+            if (wasActive) {
                 module.reload();
             } else {
                 module.enable();
-                this.core.getLogger().info("Enabled module '" + id + "'");
+                this.core.getLogger().info("Enabled module '" + module.id() + "'");
             }
             this.lastError.remove(id);
+            return !wasActive && module.isActive();
         } catch (Exception | LinkageError e) {
-            module.release();
+            if (wasActive) {
+                module.disable();
+            } else {
+                module.release();
+            }
             module.setState(ModuleState.FAILED);
             this.lastError.put(id, String.valueOf(e.getMessage()));
-            this.core.getLogger().log(Level.SEVERE, "Module '" + id + "' failed: " + e.getMessage(), e);
+            this.core.getLogger().log(Level.SEVERE, "Module '" + module.id() + "' failed: " + e.getMessage(), e);
+            this.disableInternal(module, true);
+            return wasActive;
         }
     }
 

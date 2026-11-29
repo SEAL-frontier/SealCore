@@ -23,8 +23,8 @@ public final class HookManager {
     private final PlaceholderRegistry placeholders = new PlaceholderRegistry();
 
     private volatile CurrencyService currency;
-    private PapiHook papi;
-    private boolean packetEvents;
+    private volatile PapiHook papi;
+    private volatile boolean packetEvents;
 
     public HookManager(@NotNull SealCore core) {
         this.core = core;
@@ -32,15 +32,16 @@ public final class HookManager {
 
     /** (Re)attaches hooks according to the current settings. Safe to call on reload. */
     public void enable(@NotNull CoreSettings settings) {
-        this.currency = null;
+        CurrencyService nextCurrency = null;
         if (this.isPluginEnabled(Hook.ECONOMY)) {
             try {
-                this.currency = ExcellentCurrencyService.create(settings.economy());
-                if (this.currency == null) this.core.getLogger().warning("ExcellentEconomy is enabled but exposes no API.");
+                nextCurrency = ExcellentCurrencyService.create(settings.economy());
+                if (nextCurrency == null) this.core.getLogger().warning("ExcellentEconomy is enabled but exposes no API.");
             } catch (LinkageError | RuntimeException e) {
                 this.core.getLogger().log(Level.WARNING, "Could not hook ExcellentEconomy", e);
             }
         }
+        this.currency = nextCurrency;
 
         if (this.papi == null && this.isPluginEnabled(Hook.PLACEHOLDERAPI)) {
             try {

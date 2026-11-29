@@ -51,9 +51,13 @@ public final class SellHistoryStore {
                 + " (player_uuid, material, custom_name, potion_type, category, amount, total_price, sold_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
             try (PreparedStatement ps = connection.prepareStatement(sql)) {
                 for (RecordItem item : items) {
+                    String customName = item.customName();
+                    if (customName != null && customName.length() > 128) {
+                        customName = customName.substring(0, 128);
+                    }
                     ps.setString(1, playerId.toString());
                     ps.setString(2, item.material().name());
-                    ps.setString(3, item.customName());
+                    ps.setString(3, customName);
                     ps.setString(4, item.potionType());
                     ps.setString(5, item.category() != null ? item.category().id() : null);
                     ps.setInt(6, item.amount());
@@ -97,9 +101,14 @@ public final class SellHistoryStore {
                     }
                 }
             }
-            this.cache.put(playerId, list);
-            return list;
+            List<SellHistoryEntry> immutable = List.copyOf(list);
+            this.cache.put(playerId, immutable);
+            return immutable;
         });
+    }
+
+    public void evict(@NotNull UUID playerId) {
+        this.cache.remove(playerId);
     }
 
     public void invalidate(@NotNull UUID playerId) {

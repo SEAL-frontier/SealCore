@@ -67,19 +67,18 @@ public record WorthLoreConfig(
             }
 
             if (idx != -1) {
-                String prefixRaw = line.substring(0, idx);
-                try {
-                    Component comp = MiniMessage.miniMessage().deserialize(prefixRaw);
-                    String plain = PlainTextComponentSerializer.plainText().serialize(comp);
-                    if (!plain.isBlank()) {
-                        prefixes.add(plain);
-                        prefixes.add(plain.trim());
-                        if (plain.endsWith(":")) {
-                            prefixes.add(plain + " ");
-                        }
-                    }
-                } catch (Throwable ignored) {
+                String prefixTemplate = line.substring(0, idx);
+                // Extract both the raw label prefix before {currency_prefix} and the expanded currency prefix.
+                int curIdx = prefixTemplate.toLowerCase(Locale.ROOT).indexOf("{currency_prefix}");
+                if (curIdx > 0) {
+                    addPlainPrefix(prefixes, prefixTemplate.substring(0, curIdx));
                 }
+                String expanded = prefixTemplate
+                    .replace("{CURRENCY_PREFIX}", "<green>$")
+                    .replace("{currency_prefix}", "<green>$")
+                    .replace("{CURRENCY_SUFFIX}", "")
+                    .replace("{currency_suffix}", "");
+                addPlainPrefix(prefixes, expanded);
             } else {
                 try {
                     Component comp = MiniMessage.miniMessage().deserialize(line);
@@ -94,6 +93,21 @@ public record WorthLoreConfig(
         }
 
         return new WorthLoreConfig(enabled, lines, prefixes, staticLines);
+    }
+
+    private static void addPlainPrefix(@NotNull Set<String> prefixes, @NotNull String rawTemplate) {
+        try {
+            Component comp = MiniMessage.miniMessage().deserialize(rawTemplate);
+            String plain = PlainTextComponentSerializer.plainText().serialize(comp);
+            if (!plain.isBlank()) {
+                prefixes.add(plain);
+                prefixes.add(plain.trim());
+                if (plain.endsWith(":")) {
+                    prefixes.add(plain + " ");
+                }
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     /**

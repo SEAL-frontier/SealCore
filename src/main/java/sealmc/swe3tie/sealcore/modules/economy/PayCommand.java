@@ -74,6 +74,10 @@ public final class PayCommand {
         this.cooldowns.clear();
     }
 
+    public void evictCooldown(@NotNull UUID playerId) {
+        this.cooldowns.remove(playerId);
+    }
+
     private int executePay(CommandContext<CommandSourceStack> ctx) {
         CommandSender sender = ctx.getSource().getSender();
         var lang = this.module.core().lang();
@@ -165,6 +169,12 @@ public final class PayCommand {
         String senderName = sender.getName();
         UUID senderId = sender.getUniqueId();
 
+        if (targetId.equals(senderId)) {
+            this.cooldowns.remove(senderId);
+            scheduler.entity(sender, () -> lang.send(sender, "economy.pay.self"));
+            return;
+        }
+
         currency.transfer(senderId, targetId, key, amount, "pay").whenComplete((result, error) -> {
             if (error != null || result == null) {
                 this.cooldowns.remove(senderId);
@@ -222,6 +232,10 @@ public final class PayCommand {
                                 ps.setLong(4, System.currentTimeMillis());
                                 ps.executeUpdate();
                             }
+                        }).exceptionally(ex -> {
+                            this.module.core().getLogger().log(java.util.logging.Level.WARNING,
+                                "Failed to persist offline payment notification for " + targetId, ex);
+                            return null;
                         });
                     }
                 }

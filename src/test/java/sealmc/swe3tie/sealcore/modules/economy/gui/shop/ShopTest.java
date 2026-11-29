@@ -198,4 +198,29 @@ class ShopTest {
         assertEquals("pig_spawner", pigSpawner.id());
         assertEquals(true, pigSpawner.spawner());
     }
+
+    @Test
+    void clampsNegativePricesAndOutOfBoundsSlots() {
+        YamlConfiguration catYaml = new YamlConfiguration();
+        catYaml.set("rows", 2);
+        catYaml.set("items.bad_price.slot", 999);
+        catYaml.set("items.bad_price.material", "STONE");
+        catYaml.set("items.bad_price.price", -50.0);
+        catYaml.set("items.nan_price.slot", 2);
+        catYaml.set("items.nan_price.material", "DIRT");
+        catYaml.set("items.nan_price.price", Double.NaN);
+
+        ShopCategoryGuiConfig.CategoryData cat = ShopCategoryGuiConfig.loadCategory("test", catYaml);
+        assertEquals(18, cat.size());
+        ShopCategoryGuiConfig.ItemData badPrice = cat.items().get(17);
+        assertNotNull(badPrice);
+        assertEquals(0.0, badPrice.price());
+        assertEquals(0.0, cat.items().get(1).price());
+
+        YamlConfiguration amountYaml = new YamlConfiguration();
+        amountYaml.set("rows", 3);
+        amountYaml.set("slots.confirm", 999);
+        ShopAmountGuiConfig amountCfg = ShopAmountGuiConfig.load(amountYaml);
+        assertEquals(26, amountCfg.confirmSlot());
+    }
 }

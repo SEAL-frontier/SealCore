@@ -120,3 +120,26 @@ economy:
     inventory-full: '<red>Túi đồ của bạn không đủ chỗ trống.'
     spawner-unavailable: '<yellow>Tính năng mua lồng sinh sản sẽ sớm ra mắt!'
 
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: combat                                               │
+# ╰──────────────────────────────────────────────────────────────╯
+combat:
+  # Hiển thị trên actionbar trong thời gian đếm ngược giao tranh.
+  # Placeholder: {TIME_LEFT} - Số giây còn lại
+  actionbar: '<white>ɢɪᴀᴏ ᴛʀᴀɴʜ <#9CC0D9>{TIME_LEFT}s'
+  blocked:
+    # Placeholder: {TIME_LEFT} - Số giây còn lại
+    chat: '<red>Bạn không thể dịch chuyển khi đang giao tranh! <gray>({TIME_LEFT}s)</gray>'
+    actionbar: '<red>Đang giao tranh! <white>{TIME_LEFT}s</white>'
+  kill:
+    # Placeholder: {SHARDS} - Số shards nhận được; {PLAYER} - Tên người bị giết
+    reward-chat: '<dark_purple>+{SHARDS} ⭐ <white>vì giết <#9CC0D9>{PLAYER}'
+    reward-actionbar: '<dark_purple>+{SHARDS} ⭐'
+  death:
+    # Placeholder: {PLAYER} - Người chết; {KILLER} - Người giết
+    pvp: '<red>☠ {PLAYER} đã bị giết bởi {KILLER}'
+    # Hiển thị khi người chơi thoát game lúc đang giao tranh.
+    # Placeholder: {PLAYER} - Người thoát; {KILLER} - Người đang giao tranh với họ
+    surrender: '<red>☠ {PLAYER} đã đầu hàng khi chiến đấu với {KILLER}'
+
+

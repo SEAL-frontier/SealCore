@@ -78,4 +78,27 @@ class SellGuiConfigTest {
 
         assertEquals(1, config.progress().pageCount());
     }
+
+    @Test
+    void clampsMultiplierRowsToMinimumTwoAndDecouplesHistoryPagination() throws Exception {
+        YamlConfiguration sellGui = new YamlConfiguration();
+        try (var in = Objects.requireNonNull(getClass().getResourceAsStream("/modules/economy/gui/sell-gui.yml"))) {
+            sellGui.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+        }
+
+        YamlConfiguration multiplierGui = new YamlConfiguration();
+        try (var in = Objects.requireNonNull(getClass().getResourceAsStream("/modules/economy/gui/sell-multiplier.yml"))) {
+            multiplierGui.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+        }
+        multiplierGui.set("menu.rows", 1);
+
+        SellGuiConfig config = SellGuiConfig.load(sellGui, multiplierGui);
+        assertEquals(2, config.multiplierRows());
+        assertEquals(18, config.multiplierSize());
+
+        // Disabling worth pagination alone must not disable sell history pagination
+        PaginationConfig pagination = new PaginationConfig(true, false, true, null, null);
+        SellHistoryGuiConfig historyCfg = SellHistoryGuiConfig.load(new YamlConfiguration(), pagination);
+        assertEquals(true, historyCfg.paginationEnabled());
+    }
 }

@@ -20,48 +20,72 @@ import java.util.Map;
 import java.util.Set;
 import sealmc.swe3tie.sealcore.modules.economy.util.ContainerHelper;
 
-/** Manages item sell unit prices loaded from configuration. */
+/** Manages item sell unit prices loaded from configuration. Thread-safe via immutable snapshot swap. */
 public final class ItemPriceService {
 
-    private final Map<String, Double> materialPrices = new HashMap<>();
-    private final Map<String, Double> subtypePrices = new HashMap<>();
-    private final Map<String, SellCategory> materialCategories = new HashMap<>();
-    private final Map<String, SellCategory> subtypeCategories = new HashMap<>();
-    private final List<WorthItem> worthItems = new ArrayList<>();
+    private record PriceSnapshot(
+        @NotNull Map<String, Double> materialPrices,
+        @NotNull Map<String, Double> subtypePrices,
+        @NotNull Map<String, SellCategory> materialCategories,
+        @NotNull Map<String, SellCategory> subtypeCategories,
+        @NotNull List<WorthItem> worthItems
+    ) {
+        static final PriceSnapshot EMPTY = new PriceSnapshot(Map.of(), Map.of(), Map.of(), Map.of(), List.of());
+    }
+
+    private volatile PriceSnapshot snapshot = PriceSnapshot.EMPTY;
 
     /** Loads either flat prices or category sections under {@code prices}. */
     public void load(@Nullable ConfigurationSection section) {
-        this.materialPrices.clear();
-        this.subtypePrices.clear();
-        this.materialCategories.clear();
-        this.subtypeCategories.clear();
-        this.worthItems.clear();
-        if (section == null) return;
+        if (section == null) {
+            this.snapshot = PriceSnapshot.EMPTY;
+            return;
+        }
+
+        Map<String, Double> materialPrices = new HashMap<>();
+        Map<String, Double> subtypePrices = new HashMap<>();
+        Map<String, SellCategory> materialCategories = new HashMap<>();
+        Map<String, SellCategory> subtypeCategories = new HashMap<>();
+        List<WorthItem> worthItems = new ArrayList<>();
 
         for (String rawKey : section.getKeys(false)) {
             ConfigurationSection categorySection = section.getConfigurationSection(rawKey);
             SellCategory category = SellCategory.fromId(rawKey);
             if (categorySection != null && category != null) {
-                this.loadPrices(categorySection, category);
+                loadPrices(categorySection, category, materialPrices, subtypePrices, materialCategories, subtypeCategories, worthItems);
             } else if (categorySection == null) {
-                this.loadPrice(rawKey, section.getDouble(rawKey, 0D), null);
+                loadPrice(rawKey, section.getDouble(rawKey, 0D), null, materialPrices, subtypePrices, materialCategories, subtypeCategories, worthItems);
             }
         }
+
+        this.snapshot = new PriceSnapshot(
+            Collections.unmodifiableMap(materialPrices),
+            Collections.unmodifiableMap(subtypePrices),
+            Collections.unmodifiableMap(materialCategories),
+            Collections.unmodifiableMap(subtypeCategories),
+            List.copyOf(worthItems)
+        );
     }
 
-    private void loadPrices(@NotNull ConfigurationSection section, @NotNull SellCategory category) {
+    private static void loadPrices(@NotNull ConfigurationSection section, @NotNull SellCategory category,
+                                   Map<String, Double> materialPrices, Map<String, Double> subtypePrices,
+                                   Map<String, SellCategory> materialCategories, Map<String, SellCategory> subtypeCategories,
+                                   List<WorthItem> worthItems) {
         for (String rawKey : section.getKeys(false)) {
-            this.loadPrice(rawKey, section.getDouble(rawKey, 0D), category);
+            loadPrice(rawKey, section.getDouble(rawKey, 0D), category, materialPrices, subtypePrices, materialCategories, subtypeCategories, worthItems);
         }
     }
 
-    private void loadPrice(@NotNull String rawKey, double price, @Nullable SellCategory category) {
+    private static void loadPrice(@NotNull String rawKey, double price, @Nullable SellCategory category,
+                                  Map<String, Double> materialPrices, Map<String, Double> subtypePrices,
+                                  Map<String, SellCategory> materialCategories, Map<String, SellCategory> subtypeCategories,
+                                  List<WorthItem> worthItems) {
         if (!(price > 0D) || !Double.isFinite(price)) return;
         String key = normalize(rawKey);
         int colon = key.indexOf(':');
         if (colon > 0) {
-            this.subtypePrices.put(key, price);
-            if (category != null) this.subtypeCategories.put(key, category);
+            subtypePrices.put(key, price);
+            if (category != null) subtypeCategories.put(key, category);
             String matName = key.substring(0, colon);
             String sub = key.substring(colon + 1);
             Material mat = parseMaterial(matName);
@@ -75,19 +99,19 @@ public final class ItemPriceService {
                             level = Integer.parseInt(sub.substring(under + 1));
                         } catch (NumberFormatException ignored) {}
                         String display = "Enchanted Book (" + formatDisplayName(enchantName) + " " + level + ")";
-                        this.worthItems.add(new WorthItem(key, mat, null, Map.of(enchantName.toLowerCase(Locale.ROOT), level), price, category, display));
+                        worthItems.add(new WorthItem(key, mat, null, Map.of(enchantName.toLowerCase(Locale.ROOT), level), price, category, display));
                     }
                 } else {
                     String display = WorthItem.formatMaterialName(mat) + " (" + formatDisplayName(sub) + ")";
-                    this.worthItems.add(new WorthItem(key, mat, sub.toLowerCase(Locale.ROOT), Map.of(), price, category, display));
+                    worthItems.add(new WorthItem(key, mat, sub.toLowerCase(Locale.ROOT), Map.of(), price, category, display));
                 }
             }
         } else {
-            this.materialPrices.put(key, price);
-            if (category != null) this.materialCategories.put(key, category);
+            materialPrices.put(key, price);
+            if (category != null) materialCategories.put(key, category);
             Material mat = parseMaterial(key);
             if (mat != null) {
-                this.worthItems.add(new WorthItem(key, mat, null, Map.of(), price, category, WorthItem.formatMaterialName(mat)));
+                worthItems.add(new WorthItem(key, mat, null, Map.of(), price, category, WorthItem.formatMaterialName(mat)));
             }
         }
     }
@@ -115,12 +139,12 @@ public final class ItemPriceService {
     /** Returns all sellable items configured for display in worth lookup. */
     @NotNull
     public List<WorthItem> allWorthItems() {
-        return Collections.unmodifiableList(this.worthItems);
+        return this.snapshot.worthItems();
     }
 
     /** Returns unit price for material, or 0 if unsellable. */
     public double getUnitPrice(@NotNull Material material) {
-        return this.materialPrices.getOrDefault(material.name(), 0D);
+        return this.snapshot.materialPrices().getOrDefault(material.name(), 0D);
     }
 
     /** Returns unit price for item metadata, or 0 if unsellable. */
@@ -133,8 +157,9 @@ public final class ItemPriceService {
     /** Pure metadata lookup, kept package-private for tests without a server registry. */
     double getUnitPrice(@NotNull Material material, @Nullable String potionType,
                         @NotNull Map<String, Integer> enchantments) {
+        PriceSnapshot snap = this.snapshot;
         if (potionType != null) {
-            Double price = this.subtypePrices.get(material.name() + ':' + normalize(potionType));
+            Double price = snap.subtypePrices().get(material.name() + ':' + normalize(potionType));
             if (price != null) return price;
         }
 
@@ -143,7 +168,7 @@ public final class ItemPriceService {
             boolean found = false;
             for (Map.Entry<String, Integer> entry : enchantments.entrySet()) {
                 String key = material.name() + ':' + normalize(entry.getKey()) + '_' + entry.getValue();
-                Double price = this.subtypePrices.get(key);
+                Double price = snap.subtypePrices().get(key);
                 if (price != null) {
                     total += price;
                     found = true;
@@ -151,7 +176,7 @@ public final class ItemPriceService {
             }
             if (found) return total;
         }
-        return this.getUnitPrice(material);
+        return snap.materialPrices().getOrDefault(material.name(), 0D);
     }
 
     /** Returns category for item, or null when item has no configured price. */
@@ -166,18 +191,19 @@ public final class ItemPriceService {
     @Nullable
     SellCategory category(@NotNull Material material, @Nullable String potionType,
                           @NotNull Map<String, Integer> enchantments) {
+        PriceSnapshot snap = this.snapshot;
         if (potionType != null) {
-            SellCategory category = this.subtypeCategories.get(material.name() + ':' + normalize(potionType));
+            SellCategory category = snap.subtypeCategories().get(material.name() + ':' + normalize(potionType));
             if (category != null) return category;
         }
         if (material == Material.ENCHANTED_BOOK && !enchantments.isEmpty()) {
             for (String enchantment : enchantments.keySet()) {
-                SellCategory category = this.subtypeCategories.get(
+                SellCategory category = snap.subtypeCategories().get(
                     material.name() + ':' + normalize(enchantment) + '_' + enchantments.get(enchantment));
                 if (category != null) return category;
             }
         }
-        return this.materialCategories.get(material.name());
+        return snap.materialCategories().get(material.name());
     }
 
     /** Returns total price for item stack, or 0 if item cannot be sold. */
@@ -198,20 +224,26 @@ public final class ItemPriceService {
      * Empty containers return their configured unit price if any.
      */
     public double getItemWorth(@Nullable ItemStack item) {
+        return this.getItemWorth(item, 0);
+    }
+
+    private double getItemWorth(@Nullable ItemStack item, int depth) {
         if (ContainerHelper.isEmptyOrAir(item)) return 0D;
-        if (ContainerHelper.isShulkerBox(item)) {
-            List<ItemStack> inner = ContainerHelper.getShulkerItems(item);
-            if (!inner.isEmpty()) {
-                double total = 0D;
-                for (ItemStack in : inner) total += this.getItemWorth(in);
-                return total;
-            }
-        } else if (ContainerHelper.isBundle(item)) {
-            List<ItemStack> inner = ContainerHelper.getBundleItems(item);
-            if (!inner.isEmpty()) {
-                double total = 0D;
-                for (ItemStack in : inner) total += this.getItemWorth(in);
-                return total;
+        if (depth < ContainerHelper.MAX_CONTAINER_DEPTH) {
+            if (ContainerHelper.isShulkerBox(item)) {
+                List<ItemStack> inner = ContainerHelper.getShulkerItems(item);
+                if (!inner.isEmpty()) {
+                    double total = 0D;
+                    for (ItemStack in : inner) total += this.getItemWorth(in, depth + 1);
+                    return total * Math.max(1, item.getAmount());
+                }
+            } else if (ContainerHelper.isBundle(item)) {
+                List<ItemStack> inner = ContainerHelper.getBundleItems(item);
+                if (!inner.isEmpty()) {
+                    double total = 0D;
+                    for (ItemStack in : inner) total += this.getItemWorth(in, depth + 1);
+                    return total * Math.max(1, item.getAmount());
+                }
             }
         }
         return this.getItemPrice(item);
@@ -222,11 +254,17 @@ public final class ItemPriceService {
      */
     double getItemWorth(@NotNull Material material, int amount, @Nullable String potionType,
                         @NotNull Map<String, Integer> enchantments, @NotNull List<TestItem> containerContents) {
+        return this.getItemWorth(material, amount, potionType, enchantments, containerContents, 0);
+    }
+
+    private double getItemWorth(@NotNull Material material, int amount, @Nullable String potionType,
+                                @NotNull Map<String, Integer> enchantments, @NotNull List<TestItem> containerContents,
+                                int depth) {
         if (amount <= 0 || ContainerHelper.isAirMaterial(material)) return 0D;
-        if (ContainerHelper.isContainer(material) && !containerContents.isEmpty()) {
+        if (depth < ContainerHelper.MAX_CONTAINER_DEPTH && ContainerHelper.isContainer(material) && !containerContents.isEmpty()) {
             double total = 0D;
             for (TestItem in : containerContents) {
-                total += this.getItemWorth(in.material(), in.amount(), in.potionType(), in.enchantments(), in.containerContents());
+                total += this.getItemWorth(in.material(), in.amount(), in.potionType(), in.enchantments(), in.containerContents(), depth + 1);
             }
             return total * amount;
         }

@@ -19,6 +19,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.function.Supplier;
+import java.util.logging.Level;
 
 /**
  * {@link CurrencyService} backed by ExcellentEconomy. This is the only class that touches
@@ -29,6 +33,7 @@ public final class ExcellentCurrencyService implements CurrencyService {
     private final ExcellentEconomyAPI api;
     private final Map<String, String> currencyIds;
     private final String defaultKey;
+    private final ConcurrentMap<UUID, CompletableFuture<Void>> playerLocks = new ConcurrentHashMap<>();
 
     private ExcellentCurrencyService(@NotNull ExcellentEconomyAPI api, @NotNull EconomySettings settings) {
         this.api = api;
@@ -47,7 +52,7 @@ public final class ExcellentCurrencyService implements CurrencyService {
 
     @Nullable
     private ExcellentCurrency currency(@NotNull String key) {
-        String id = this.currencyIds.get(key);
+        String id = this.currencyIds.get(key.toLowerCase(java.util.Locale.ROOT));
         return id == null ? null : this.api.getCurrency(id);
     }
 
@@ -117,12 +122,12 @@ public final class ExcellentCurrencyService implements CurrencyService {
         double value = currency.floorIfNeeded(amount);
         if (!(value > 0D)) return CompletableFuture.completedFuture(false);
 
-        // ExcellentEconomy's remove does not refuse overdrafts, so check first. Two concurrent
-        // withdrawals can still race; callers that need strictness should serialise per player.
-        return this.api.getBalanceAsync(playerId, currency).thenCompose(balance -> {
-            if (balance < value) return CompletableFuture.completedFuture(false);
-            return this.api.withdrawAsync(playerId, currency, value, context(reason)).thenApply(OperationResult::success);
-        });
+        return this.serialized(playerId, () ->
+            this.api.getBalanceAsync(playerId, currency).thenCompose(balance -> {
+                if (balance < value) return CompletableFuture.completedFuture(false);
+                return this.api.withdrawAsync(playerId, currency, value, context(reason)).thenApply(OperationResult::success);
+            })
+        );
     }
 
     @Override
@@ -133,18 +138,53 @@ public final class ExcellentCurrencyService implements CurrencyService {
         double value = currency.floorIfNeeded(amount);
         if (!(value > 0D)) return CompletableFuture.completedFuture(TransferResult.FAILED);
 
-        return this.api.getBalanceAsync(from, currency).thenCompose(balance -> {
-            if (balance < value) return CompletableFuture.completedFuture(TransferResult.NOT_ENOUGH);
-            return this.api.withdrawAsync(from, currency, value, context(reason)).thenCompose(taken -> {
-                if (taken.failure()) return CompletableFuture.completedFuture(TransferResult.FAILED);
-                return this.api.depositAsync(to, currency, value, context(reason)).thenCompose(given -> {
-                    if (given.success()) return CompletableFuture.completedFuture(TransferResult.SUCCESS);
-                    // Deposit failed: give the sender their money back.
-                    return this.api.depositAsync(from, currency, value, context(reason + ":refund"))
-                        .thenApply(refund -> TransferResult.FAILED);
+        return this.serialized(from, () ->
+            this.api.getBalanceAsync(from, currency).thenCompose(balance -> {
+                if (balance < value) return CompletableFuture.completedFuture(TransferResult.NOT_ENOUGH);
+                return this.api.withdrawAsync(from, currency, value, context(reason)).thenCompose(taken -> {
+                    if (taken.failure()) return CompletableFuture.completedFuture(TransferResult.FAILED);
+                    return this.api.depositAsync(to, currency, value, context(reason)).thenCompose(given -> {
+                        if (given.success()) return CompletableFuture.completedFuture(TransferResult.SUCCESS);
+                        // Deposit failed: give the sender their money back.
+                        return this.api.depositAsync(from, currency, value, context(reason + ":refund"))
+                            .whenComplete((refund, err) -> {
+                                if (err != null || refund == null || refund.failure()) {
+                                    Bukkit.getLogger().log(Level.SEVERE,
+                                        "SealCore CRITICAL: Failed to refund " + value + " (" + key + ") to " + from
+                                            + " after failed transfer to " + to, err);
+                                }
+                            })
+                            .thenApply(refund -> TransferResult.FAILED);
+                    });
                 });
+            })
+        );
+    }
+
+    private <T> CompletableFuture<T> serialized(@NotNull UUID playerId, @NotNull Supplier<CompletableFuture<T>> action) {
+        CompletableFuture<T> result = new CompletableFuture<>();
+        this.playerLocks.compute(playerId, (id, previous) -> {
+            CompletableFuture<Void> prev = previous != null ? previous : CompletableFuture.completedFuture(null);
+            CompletableFuture<Void> tail = prev.handle((ignored, err) -> null).thenCompose(ignored -> {
+                CompletableFuture<T> op;
+                try {
+                    op = action.get();
+                } catch (Throwable t) {
+                    result.completeExceptionally(t);
+                    return CompletableFuture.completedFuture(null);
+                }
+                return op.whenComplete((val, err) -> {
+                    if (err != null) {
+                        result.completeExceptionally(err);
+                    } else {
+                        result.complete(val);
+                    }
+                }).handle((v, e) -> null);
             });
+            tail.whenComplete((v, e) -> this.playerLocks.remove(id, tail));
+            return tail;
         });
+        return result;
     }
 
     @Override

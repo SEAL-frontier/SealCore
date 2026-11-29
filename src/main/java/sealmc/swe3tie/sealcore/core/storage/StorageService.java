@@ -97,6 +97,7 @@ public final class StorageService {
                     this.executor.shutdownNow();
                 }
             } catch (InterruptedException e) {
+                this.executor.shutdownNow();
                 Thread.currentThread().interrupt();
             }
         }
@@ -172,8 +173,12 @@ public final class StorageService {
                     connection.commit();
                     current = migration.version();
                     this.plugin.getLogger().info("Applied " + owner + " schema v" + current);
-                } catch (SQLException e) {
-                    connection.rollback();
+                } catch (Throwable e) {
+                    try {
+                        connection.rollback();
+                    } catch (SQLException suppressed) {
+                        e.addSuppressed(suppressed);
+                    }
                     throw e;
                 } finally {
                     connection.setAutoCommit(auto);
