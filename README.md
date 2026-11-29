@@ -1,85 +1,147 @@
+<div align="center">
+
 # SealCore
 
-Plugin lõi (All-in-One Core) cho máy chủ Minecraft **Economy SMP**, tối ưu hóa và tương thích hoàn toàn với cả **Paper** và **Folia** (hỗ trợ đa luồng theo vùng - Regionized Multithreading).
+**All-in-one modular Economy SMP core plugin for Paper and Folia**
 
-SealCore tập trung vào việc kiến tạo trải nghiệm gameplay sinh tồn kinh tế cân bằng, tương tác giao diện (GUI) mượt mà, cùng hệ thống tính năng phong phú phục vụ cộng đồng người chơi.
+[![Platform](https://img.shields.io/badge/Platform-Paper%20%7C%20Folia-blue?style=flat-square)](https://papermc.io)
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11%2B-brightgreen?style=flat-square)](https://papermc.io)
+[![Java](https://img.shields.io/badge/Java-21%2B-orange?style=flat-square)](https://adoptium.net)
+[![License](https://img.shields.io/badge/License-MIT-lightgrey?style=flat-square)](LICENSE)
 
----
-
-## Tính năng Gameplay nổi bật
-
-### 1. Hệ thống Kinh Tế Toàn Diện (Economy)
-- **Giao diện Bán Hàng Trực Quan (`/sell`)**:
-  - Kéo thả tự do vật phẩm vào GUI, hệ thống tự động quét và tính toán tổng số tiền theo thời gian thực.
-  - Nhận tiền ngay lập tức khi đóng giao diện. Các vật phẩm không có giá bán được hoàn trả an toàn về túi đồ.
-- **Hệ số nhân Bán Hàng (Sell Multiplier / Progression)**:
-  - Cày cuốc để nâng cấp các mốc bán hàng theo từng nhóm danh mục (Nông sản, Khoáng sản, Mob drops...).
-  - Mở khóa cấp độ để gia tăng vĩnh viễn % tiền thưởng khi bán đồ (ví dụ: +5%, +10%, +25%).
-- **Cửa Hàng Máy Chủ Đa Dạng (`/shop`)**:
-  - Giao diện mua sắm phân loại theo danh mục: Lương thực, Trang bị, Nether, The End, Shards...
-  - Menu chọn số lượng (`/shop amount`) linh hoạt: hỗ trợ tăng/giảm số lượng nhanh, mua tối đa theo sức chứa túi đồ hoặc theo số dư hiện có.
-- **Lịch Sử Giao Dịch Bán (`/sell history`)**:
-  - Lưu trữ và hiển thị trực quan các đợt bán đồ gần nhất giúp người chơi dễ dàng theo dõi thu nhập.
-- **Soi Giá Trị Vật Phẩm (Packet Worth Lore)**:
-  - Xem trực tiếp giá bán của vật phẩm ngay trên dòng thông tin (lore) trong túi đồ mà không làm thay đổi dữ liệu (NBT) gốc của item.
-  - Lệnh `/worth` hỗ trợ tra cứu nhanh giá bán của vật phẩm đang cầm trên tay.
-- **Giao Dịch Linh Hoạt (`/pay`, `/balance`)**:
-  - Hỗ trợ nhập số tiền viết tắt thông minh và tiện lợi (ví dụ: `10k`, `1.5m`, `2b`, `5t`).
-  - Tích hợp thời gian chờ (cooldown) và hạn mức giao dịch để ngăn chặn lạm dụng và gian lận.
-
-### 2. Trải Nghiệm Người Chơi & Hiệu Năng
-- **Giao diện & Tin nhắn chuẩn MiniMessage**: Hỗ trợ màu sắc gradient, hex color hiện đại, định dạng trực quan.
-- **Đa ngôn ngữ**: Đi kèm sẵn gói ngôn ngữ Tiếng Việt (`vi.yml`) và Tiếng Anh (`en.yml`).
-- **Tối ưu hóa Folia**: Toàn bộ tác vụ gameplay được xử lý qua scheduler chuyên biệt, vận hành mượt mà trên môi trường máy chủ phân vùng đa luồng mà không gây xung đột dữ liệu.
+</div>
 
 ---
 
-## Lộ trình Phát triển (Roadmap)
+## Overview
 
-Kế hoạch xây dựng và hoàn thiện các module tính năng gameplay cho SealMC:
+**SealCore** is a modular core plugin built from the ground up for **Economy SMP** servers, running on both **Paper** and **Folia** from a single JAR (`folia-supported: true`).
 
-- [x] **economy** *(Đã hoàn thành)*: Hệ thống kinh tế hoàn chỉnh — `/sell` GUI thông minh, hệ số nhân cấp độ bán, `/shop` danh mục, lịch sử bán hàng, packet worth lore, chuyển tiền `/pay` & số dư `/balance` (hỗ trợ `10k`, `1.5m`, `2b`...).
-- [ ] **shards**: Khu vực AFK nhận thưởng tài nguyên theo thời gian; bộ công cụ và trang bị Amethyst custom với chỉ số và hiệu ứng đặc biệt.
-- [ ] **auction**: Hệ thống chợ đen / sàn đấu giá giữa người chơi, cho phép tự do niêm yết, đấu giá và trao đổi vật phẩm quý hiếm.
-- [ ] **bounty**: Hệ thống truy nã người chơi — đặt tiền thưởng săn đầu người, kích thích giao tranh và nhận thưởng khi tiêu diệt mục tiêu.
-- [ ] **combat**: Rơi shards khi hạ gục đối thủ; hệ thống Combat Log chống đăng xuất khi đang giao tranh (combat tag); tùy biến thông báo hạ gục (kill messages).
-- [ ] **duel**: Đấu trường PvP 1v1 tại map riêng biệt; hỗ trợ chế độ thách đấu cược đồ / mất đồ khi tử trận (high-stakes pvp).
-- [ ] **home**: Hệ thống quản lý điểm nhà cá nhân (`/sethome`, `/home`), cho phép cấu hình giới hạn số lượng home linh hoạt theo cấp bậc / rank.
-- [ ] **stats**: Thống kê chi tiết chỉ số sinh tồn của người chơi (kills, deaths, thời gian chơi, số quặng đã đào...); hệ thống bảng xếp hạng (Leaderboards) vinh danh top server.
-- [ ] **spawner**: Hệ thống lồng quái ảo (Virtual Spawner) — tích lũy và rơi thẳng vật phẩm/kinh nghiệm vào kho hoặc túi đồ, tối ưu hóa hiệu năng máy chủ khi không phải sinh thực thể quái vật.
-- [ ] **team**: Hệ thống tổ đội / bang hội — liên minh cùng đồng đội, chia sẻ tài nguyên và các quyền lợi nhóm.
-- [ ] **teleport**: Hệ thống dịch chuyển người chơi toàn diện (`/warp`, `/tpa`, `/tpahere`, `/tpaccept`, `/spawn`, `/back`...).
+Every gameplay system lives in an isolated, runtime-toggleable module with unified region-aware scheduling, versioned SQL migrations (SQLite / MySQL / MariaDB), MiniMessage localization, and zero-overhead optional plugin hooks.
 
 ---
 
-## Danh Sách Lệnh Người Chơi
+## Features
 
-| Lệnh | Mô tả | Quyền hạn mặc định |
+### Economy (`economy`)
+- **Sell GUI (`/sell`)**: Drag-and-drop selling with live title value previews, full Shulker Box and Bundle support, and safe item return on unsellable items or failed deposits.
+- **Sell Multipliers (`/sell multiplier`)**: Category-based progression milestones (Crops, Ores, Mobs, Natural, Tools, Fish, Books, Potions, Blocks) that permanently boost sell payouts.
+- **Sell History (`/sell history`)**: Paginated, sortable, and filterable GUI backed by persistent SQL storage.
+- **Server Shop (`/shop`)**: Categorized shop menus (`modules/economy/shop/*.yml`) with a flexible quantity selector, multi-currency support (`money`, `shards`, key rewards), and inventory/balance guards.
+- **Item Worth (`/worth` & Packet Lore)**: Paginated worth browser plus client-side item worth lore injected via PacketEvents without modifying server-side item NBT.
+- **Payments & Balances (`/balance`, `/pay`)**: Shorthand amount parsing (`10k`, `1.5m`, `2b`, `5t`), configurable limits and cooldowns, and offline payment notifications delivered on join.
+
+### Combat (`combat`)
+- **PvP Combat Tagging**: Configurable combat timer with live actionbar countdowns, resolving players from melee, projectiles, TNT, area effect clouds, and lightning.
+- **Command Blocking**: Blocks configurable teleport/escape commands (including namespaced variants like `/essentials:spawn`) while tagged.
+- **Anti-Combat-Log**: Punishes players who disconnect during combat (`punish-quit`), crediting the last attacker with the kill and loot drops, plus optional client-side PacketEvents lightning visible only to the combatants.
+- **Kill Rewards**: Configurable currency rewards (default: `shards`) with SQL-persisted per-killer/victim cooldowns.
+
+### Core Engine
+- **Paper & Folia Native**: Unified region, entity, global, and async scheduling with zero `BukkitScheduler` usage.
+- **Runtime Module Management**: Enable, disable, or reload individual modules and configurations at runtime via `/sealcore reload` and `/sealcore module`.
+- **Auto-Merging YAML Configs**: Missing keys and comments are restored from bundled defaults on load while preserving user values and user-owned sections.
+- **Multi-Language MiniMessage**: Bundled English (`en.yml`) and Vietnamese (`vi.yml`) translations with automatic fallback and PlaceholderAPI support.
+- **Lightweight Packaging**: Runtime libraries (`HikariCP`, `sqlite-jdbc`, `mysql-connector-j`) are resolved at server boot via Paper's `PluginLoader` instead of inflating the plugin JAR.
+
+---
+
+## Roadmap
+
+- [x] **economy** — `/sell`, `/sell multiplier`, `/sell history`, `/shop`, `/worth`, packet worth lore, `/balance`, `/pay`
+- [x] **combat** — PvP combat tagging, command blocking, combat-log punishment, fake lightning, kill rewards
+- [ ] **shards** — AFK shard rewards & custom Amethyst gear
+- [ ] **auction** — Player-to-player auction house
+- [ ] **bounty** — Player bounty hunting system
+- [ ] **duel** — 1v1 PvP arenas with optional item stakes
+- [ ] **home** — Rank-based personal `/sethome` & `/home`
+- [ ] **stats** — Survival statistics & leaderboards
+- [ ] **spawner** — Virtual spawners for lag-free grinding
+- [ ] **team** — Player teams / guilds & shared perks
+- [ ] **teleport** — `/warp`, `/tpa`, `/tpahere`, `/spawn`, `/back`
+
+---
+
+## Commands & Permissions
+
+| Command | Description | Default Permission |
 | --- | --- | --- |
-| `/sell` | Mở giao diện bán đồ tự động | `sealcore.economy.sell` |
-| `/sell history` | Xem lại lịch sử các lần bán hàng gần nhất | `sealcore.economy.sell` |
-| `/shop` | Mở cửa hàng mua sắm vật phẩm của máy chủ | `sealcore.economy.shop` |
-| `/balance`, `/bal` | Kiểm tra số dư tài khoản của bản thân | `sealcore.economy.balance` |
-| `/balance <player>` | Xem số dư của người chơi khác | `sealcore.economy.balance.others` |
-| `/pay <player> <số_tiền>` | Chuyển tiền cho người chơi khác (hỗ trợ `10k`, `1.5m`...) | `sealcore.economy.pay` |
-| `/worth` | Tra cứu giá bán của vật phẩm đang cầm | `sealcore.economy.worth` |
-| `/sealcore reload` | Tải lại cấu hình và ngôn ngữ của plugin (Admin) | `sealcore.admin` |
+| `/balance [player]` (`/bal`) | Check your or another player's balance | `sealcore.economy.balance`, `sealcore.economy.balance.others` |
+| `/pay <player> <amount>` | Send money (supports `10k`, `1.5m`, etc.) | `sealcore.economy.pay` (`sealcore.economy.pay.bypass`) |
+| `/sell [multiplier \| history]` (`/sel`) | Open the sell GUI, multiplier progression, or history | `sealcore.economy.sell` |
+| `/worth` | Open the item worth browser GUI | `sealcore.economy.worth` |
+| `/shop` | Open the server shop GUI | `sealcore.economy.shop` |
+| `/sealcore version` (`/sc`) | Display plugin and server version | *(everyone)* |
+| `/sealcore reload` | Reload configs, languages, hooks, and module toggles | `sealcore.command.reload` |
+| `/sealcore debug` | Show hook, storage, language, and module diagnostics | `sealcore.command.debug` |
+| `/sealcore module <list\|enable\|disable\|reload> [id]` | Manage modules at runtime | `sealcore.command.module` |
+
+- `sealcore.admin` *(default: `op`)* grants all admin subcommands and bypass permissions (`sealcore.combat.bypass`, `sealcore.economy.pay.bypass`).
+- Player economy permissions (`balance`, `pay`, `sell`, `shop`, `worth`) default to `true`.
 
 ---
 
-## Cài Đặt & Cấu Hình
+## PlaceholderAPI
 
-### Yêu cầu hệ thống
-- Máy chủ Minecraft chạy **Paper** hoặc **Folia** (phiên bản 1.21.x trở lên).
-- Môi trường chạy **Java 21** trở lên.
-- Các plugin liên kết (khuyên dùng):
-  - **ExcellentEconomy**: Bắt buộc để quản lý các nguồn tiền tệ của module kinh tế.
-  - **PacketEvents**: Bắt buộc để kích hoạt tính năng Packet Worth Lore mà không chỉnh sửa NBT của item.
-  - **PlaceholderAPI**: Để sử dụng placeholder trong tin nhắn và giao diện.
+When **PlaceholderAPI** is installed, SealCore registers the `%sealcore_<module>_<param>%` expansion:
 
-### Cài đặt nhanh
-1. Tải bản build `SealCore.jar` và đặt vào thư mục `plugins/` của máy chủ.
-2. Cài đặt các plugin phụ trợ cần thiết (`ExcellentEconomy`, `PacketEvents`).
-3. Khởi động máy chủ để SealCore tự động khởi tạo thư mục và các tệp cấu hình mặc định tại `plugins/SealCore/`.
-4. Điều chỉnh giá bán và tùy biến giao diện trong thư mục `plugins/SealCore/modules/economy/`.
-5. Sử dụng lệnh `/sealcore reload` để áp dụng các thay đổi cấu hình mà không cần khởi động lại máy chủ (ngoại trừ các thiết lập kết nối cơ sở dữ liệu và tên lệnh).
+- `%sealcore_economy_balance%` / `%sealcore_economy_money%` — Standard formatted balance
+- `%sealcore_economy_balance_compact%` / `%sealcore_economy_balance_formatted%` — Compact formatted balance (`1.5M`)
+- `%sealcore_combat_in_combat%` — `true` or `false`
+- `%sealcore_combat_time_left%` — Remaining combat seconds (`0` when out of combat)
+
+---
+
+## Installation
+
+### Requirements
+- **Server**: Paper or Folia `1.21.11+`
+- **Java**: Java `21+`
+- **Optional Integrations** *(recommended)*:
+  - **ExcellentEconomy** — Currency provider required for the `economy` module and combat kill rewards.
+  - **PacketEvents** — Enables client-side worth lore and combat-log lightning effects.
+  - **PlaceholderAPI** — Enables SealCore placeholders and placeholder parsing in messages/GUIs.
+
+### Setup
+1. Place `SealCore-*.jar` (and any integrations above) into your server's `plugins/` folder.
+2. Start the server once to generate default files under `plugins/SealCore/`:
+   ```text
+   plugins/SealCore/
+   ├── config.yml
+   ├── data/
+   ├── languages/
+   │   ├── en.yml
+   │   └── vi.yml
+   └── modules/
+       ├── combat/config.yml
+       └── economy/
+           ├── config.yml
+           ├── prices.yml
+           ├── gui/
+           └── shop/
+   ```
+3. Configure your language (`en.yml` or `vi.yml`), database (`sqlite` or `mysql`), and module settings, then run `/sealcore reload` (storage backend and command name/alias edits require a restart).
+
+---
+
+## Building from Source
+
+SealCore compiles with **JDK 25** targeting **Java 21** bytecode (`--release 21`) against Paper API `1.21.11`.
+
+```bash
+# Compile, run JUnit 5 unit tests, and build build/libs/SealCore-*.jar
+./gradlew build
+
+# Run unit tests only
+./gradlew test
+
+# Launch local smoke-test servers (optionally pass -PtestPlugins=/path/to/plugins)
+./gradlew runServer
+./gradlew runFolia
+```
+
+---
+
+## License
+
+Licensed under the [MIT License](LICENSE).
