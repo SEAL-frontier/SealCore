@@ -71,4 +71,54 @@ class ItemPriceServiceTest {
         assertEquals(0.0, service.getItemPrice(Material.DIRT, 1, null, java.util.Map.of()));
     }
 
+    @Test
+    void capsNestedContainerRecursionDepth() {
+        ItemPriceService service = new ItemPriceService();
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("prices.DIAMOND", 10);
+        service.load(config.getConfigurationSection("prices"));
+
+        // Depth 9 nested bundle should stop recursing at MAX_CONTAINER_DEPTH (8)
+        ItemPriceService.TestItem inner = new ItemPriceService.TestItem(Material.DIAMOND, 1);
+        for (int i = 0; i < 10; i++) {
+            inner = new ItemPriceService.TestItem(Material.BUNDLE, 1, java.util.List.of(inner));
+        }
+
+        assertEquals(0.0, service.getItemWorth(inner.material(), inner.amount(), null, java.util.Map.of(), inner.containerContents()));
+    }
+
+    @Test
+    void snapshotSwapIsSafeUnderConcurrentReadsAndReloads() throws Exception {
+        ItemPriceService service = new ItemPriceService();
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("prices.DIAMOND", 100);
+        service.load(config.getConfigurationSection("prices"));
+
+        java.util.concurrent.atomic.AtomicBoolean failed = new java.util.concurrent.atomic.AtomicBoolean(false);
+        Thread writer = new Thread(() -> {
+            for (int i = 0; i < 200; i++) {
+                YamlConfiguration c = new YamlConfiguration();
+                c.set("prices.DIAMOND", 100 + i);
+                service.load(c.getConfigurationSection("prices"));
+            }
+        });
+        Thread reader = new Thread(() -> {
+            try {
+                for (int i = 0; i < 500; i++) {
+                    double price = service.getUnitPrice(Material.DIAMOND);
+                    if (price < 100) failed.set(true);
+                    service.allWorthItems().size();
+                }
+            } catch (Throwable t) {
+                failed.set(true);
+            }
+        });
+
+        writer.start();
+        reader.start();
+        writer.join();
+        reader.join();
+        assertEquals(false, failed.get());
+    }
+
 }

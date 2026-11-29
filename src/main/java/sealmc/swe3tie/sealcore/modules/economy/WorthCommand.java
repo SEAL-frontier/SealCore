@@ -40,9 +40,16 @@ public final class WorthCommand implements Listener {
 
     public void closeAll() {
         for (Player player : Bukkit.getOnlinePlayers()) {
-            InventoryView view = player.getOpenInventory();
-            if (view.getTopInventory().getHolder() instanceof WorthInventoryHolder) {
-                player.closeInventory();
+            Runnable close = () -> {
+                InventoryView view = player.getOpenInventory();
+                if (view.getTopInventory().getHolder() instanceof WorthInventoryHolder) {
+                    player.closeInventory();
+                }
+            };
+            if (this.module.core().scheduler().owns(player)) {
+                close.run();
+            } else {
+                this.module.core().scheduler().entity(player, close);
             }
         }
     }

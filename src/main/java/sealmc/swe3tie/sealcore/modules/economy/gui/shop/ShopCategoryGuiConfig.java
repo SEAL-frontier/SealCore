@@ -73,6 +73,7 @@ public record ShopCategoryGuiConfig(
         }
 
         Map<Integer, ItemData> items = new LinkedHashMap<>();
+        int maxSlot = rows * 9 - 1;
         ConfigurationSection itemsSec = config != null ? config.getConfigurationSection("items") : null;
         if (itemsSec != null) {
             for (String itemId : itemsSec.getKeys(false)) {
@@ -82,13 +83,14 @@ public record ShopCategoryGuiConfig(
                 GuiConfigHelper.ItemDefinition def = GuiConfigHelper.readItemDefinition(
                     itemSec, 0, Material.STONE, "", List.of()
                 );
-                double price = itemSec.getDouble("price", 0D);
+                int slot = Math.clamp(def.slot(), 0, maxSlot);
+                double price = sanitizePrice(itemSec.getDouble("price", 0D));
                 String itemCurrency = itemSec.getString("currency", currency);
                 String rewardCurrency = itemSec.getString("reward-currency", null);
                 boolean isSpawner = itemSec.getBoolean("spawner", false);
 
-                ItemData data = new ItemData(itemId, def.slot(), def, price, itemCurrency, rewardCurrency, isSpawner);
-                items.put(def.slot(), data);
+                ItemData data = new ItemData(itemId, slot, def, price, itemCurrency, rewardCurrency, isSpawner);
+                items.put(slot, data);
             }
         }
 
@@ -128,7 +130,8 @@ public record ShopCategoryGuiConfig(
             if (sec == null) continue;
 
             String title = sec.getString("title", globalTitle);
-            int rows = sec.getInt("rows", globalRows);
+            int rows = Math.clamp(sec.getInt("rows", globalRows), 1, 6);
+            int maxSlot = rows * 9 - 1;
             String currency = sec.getString("currency", "money");
             List<String> defaultLore = sec.contains("lore") ? sec.getStringList("lore") : globalLore;
             GuiConfigHelper.ItemDefinition sectionItem = sec.isConfigurationSection("section")
@@ -145,17 +148,22 @@ public record ShopCategoryGuiConfig(
                     GuiConfigHelper.ItemDefinition def = GuiConfigHelper.readItemDefinition(
                         itemSec, 0, Material.STONE, "", List.of()
                     );
-                    double price = itemSec.contains("price") ? itemSec.getDouble("price") : prices.getOrDefault(itemId, 0D);
+                    int slot = Math.clamp(def.slot(), 0, maxSlot);
+                    double price = sanitizePrice(itemSec.contains("price") ? itemSec.getDouble("price") : prices.getOrDefault(itemId, 0D));
                     String itemCurrency = itemSec.getString("currency", currency);
                     String rewardCurrency = itemSec.getString("reward-currency", null);
                     boolean isSpawner = itemSec.getBoolean("spawner", false);
 
-                    items.put(def.slot(), new ItemData(itemId, def.slot(), def, price, itemCurrency, rewardCurrency, isSpawner));
+                    items.put(slot, new ItemData(itemId, slot, def, price, itemCurrency, rewardCurrency, isSpawner));
                 }
             }
             categories.put(catId, new CategoryData(catId, title, rows, currency, defaultLore, sectionItem, items));
         }
 
         return new ShopCategoryGuiConfig(categories);
+    }
+
+    private static double sanitizePrice(double price) {
+        return Double.isFinite(price) && price >= 0D ? price : 0D;
     }
 }

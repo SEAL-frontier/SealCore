@@ -52,7 +52,7 @@ public final class CombatListener implements Listener {
         this.module.enterCombat(attacker, victim);
     }
 
-    @EventHandler(priority = EventPriority.NORMAL)
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onPlayerDeath(PlayerDeathEvent event) {
         Player victim = event.getEntity();
         UUID victimId = victim.getUniqueId();
@@ -113,6 +113,10 @@ public final class CombatListener implements Listener {
     public void onPlayerQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         UUID uuid = player.getUniqueId();
+        try {
+            this.module.rewards().evict(uuid);
+        } catch (IllegalStateException ignored) {
+        }
         if (!this.module.isInCombat(uuid)) return;
 
         // Read the attacker before clearing the combat state, which drops the tracking entry.
@@ -138,20 +142,22 @@ public final class CombatListener implements Listener {
             return;
         }
 
-        // Register the surrender first: the death event fires from inside damage() and only
+        // Register the surrender first: the death event fires from inside damage()/setHealth(0) and
         // rewrites the death message and pays the reward for victims listed here.
         this.surrenders.put(uuid, killerId);
-        // Clear the post-hit invulnerability window so the hit always lands at full strength.
-        player.setNoDamageTicks(0);
-        DamageSource source = DamageSource.builder(DamageType.PLAYER_ATTACK)
-            .withCausingEntity(killer)
-            .withDirectEntity(killer)
-            .build();
-        player.damage(player.getHealth() + player.getAbsorptionAmount(), source);
+        if (this.core.scheduler().owns(killer)) {
+            // Clear the post-hit invulnerability window so the hit always lands at full strength.
+            player.setNoDamageTicks(0);
+            DamageSource source = DamageSource.builder(DamageType.PLAYER_ATTACK)
+                .withCausingEntity(killer)
+                .withDirectEntity(killer)
+                .build();
+            player.damage(player.getHealth() + player.getAbsorptionAmount(), source);
+        }
 
-        // Another plugin may have cancelled the hit before it landed. Forcing the last point of
-        // health finishes the kill; the entry is still registered, so the death event that follows
-        // still rewrites the message and pays the reward exactly once.
+        // On Folia when killer is in a different region, or if another plugin cancelled damage(),
+        // finish the kill directly on the quitting player's region thread; onPlayerDeath still
+        // attributes the surrender and rewards via this.surrenders.
         if (!player.isDead() && player.getHealth() > 0.0) {
             player.setHealth(0.0);
         }
@@ -237,7 +243,7 @@ public final class CombatListener implements Listener {
 
         CombatConfig config = this.module.combatConfig();
         double amount = config.killRewardAmount();
-        if (!(amount > 0D)) return;
+        if (!Double.isFinite(amount) || !(amount > 0D)) return;
 
         String currencyKey = config.killRewardCurrency();
         if (!currency.exists(currencyKey)) {
@@ -250,18 +256,21 @@ public final class CombatListener implements Listener {
         UUID killerId = killer.getUniqueId();
         UUID victimId = victim.getUniqueId();
         String victimName = victim.getName();
+        long now = System.currentTimeMillis();
 
-        this.module.rewards().isEligible(killerId, victimId, cooldownMs).thenAccept(eligible -> {
-            if (!eligible) return;
+        this.module.rewards().tryReserveReward(killerId, victimId, cooldownMs, now).thenAccept(reservation -> {
+            if (!reservation.eligible()) return;
 
-            currency.deposit(killerId, currencyKey, amount, "combat-kill").thenAccept(success -> {
-                if (!success) {
-                    this.core.getLogger().warning("Combat kill reward: deposit failed for " + killer.getName());
+            currency.deposit(killerId, currencyKey, amount, "combat-kill").whenComplete((success, err) -> {
+                if (err != null || !Boolean.TRUE.equals(success)) {
+                    this.core.getLogger().log(Level.WARNING, "Combat kill reward: deposit failed for " + killer.getName(), err);
+                    this.module.rewards().rollbackReservation(killerId, victimId, now, reservation.previousLastRewardAt())
+                        .exceptionally(rbErr -> {
+                            this.core.getLogger().log(Level.WARNING, "Failed to rollback kill reward reservation for " + killerId, rbErr);
+                            return null;
+                        });
                     return;
                 }
-
-                long now = System.currentTimeMillis();
-                this.module.rewards().markRewarded(killerId, victimId, now);
 
                 String formattedAmount = (amount == (long) amount)
                     ? String.valueOf((long) amount)
@@ -278,12 +287,9 @@ public final class CombatListener implements Listener {
                     this.core.lang().send(killer, "combat.kill.reward-chat", resolvers);
                     killer.sendActionBar(this.core.lang().component("combat.kill.reward-actionbar", killer, resolvers));
                 });
-            }).exceptionally(ex -> {
-                this.core.getLogger().log(Level.WARNING, "Error depositing combat kill reward to " + killerId, ex);
-                return null;
             });
         }).exceptionally(ex -> {
-            this.core.getLogger().log(Level.WARNING, "Error checking kill reward eligibility for " + killerId, ex);
+            this.core.getLogger().log(Level.WARNING, "Error reserving kill reward eligibility for " + killerId, ex);
             return null;
         });
     }

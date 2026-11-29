@@ -73,6 +73,7 @@ public record CombatConfig(
         if (bypassPerm.isBlank()) bypassPerm = DEFAULT_BYPASS_PERMISSION;
 
         double amount = yaml.getDouble("kill-reward.amount", DEFAULT_KILL_REWARD_AMOUNT);
+        if (!Double.isFinite(amount) || amount < 0D) amount = 0D;
         String currency = yaml.getString("kill-reward.currency", DEFAULT_KILL_REWARD_CURRENCY);
         if (currency.isBlank()) currency = DEFAULT_KILL_REWARD_CURRENCY;
 

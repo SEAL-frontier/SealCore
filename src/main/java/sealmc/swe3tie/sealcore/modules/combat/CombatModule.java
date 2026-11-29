@@ -93,19 +93,26 @@ public final class CombatModule extends SealModule {
 
         for (Consumer<Player> listener : this.combatEnterListeners) {
             if (!attackerWasIn) {
-                try {
-                    listener.accept(attacker);
-                } catch (Throwable t) {
-                    this.core.getLogger().log(Level.WARNING, "Combat enter listener threw for " + attacker.getName(), t);
-                }
+                this.dispatchEnterListener(listener, attacker);
             }
             if (!victimWasIn) {
-                try {
-                    listener.accept(victim);
-                } catch (Throwable t) {
-                    this.core.getLogger().log(Level.WARNING, "Combat enter listener threw for " + victim.getName(), t);
-                }
+                this.dispatchEnterListener(listener, victim);
             }
+        }
+    }
+
+    private void dispatchEnterListener(@NotNull Consumer<Player> listener, @NotNull Player player) {
+        Runnable task = () -> {
+            try {
+                listener.accept(player);
+            } catch (Throwable t) {
+                this.core.getLogger().log(Level.WARNING, "Combat enter listener threw for " + player.getName(), t);
+            }
+        };
+        if (this.core.scheduler().owns(player)) {
+            task.run();
+        } else {
+            this.core.scheduler().entity(player, task);
         }
     }
 
@@ -116,9 +123,9 @@ public final class CombatModule extends SealModule {
                 int left = this.service.timeLeftSeconds(uuid);
                 if (left > 0) {
                     this.sendCombatActionBar(player, left);
-                } else {
-                    this.service.endCombat(uuid, CombatEndReason.EXPIRED);
-                    // Otherwise the client keeps the last countdown on screen until it fades.
+                } else if (!this.service.isInCombat(uuid)) {
+                    // timeLeftSeconds already CAS-expired the tag; avoid unconditional endCombat
+                    // so a concurrent refresh cannot be wiped.
                     this.core.scheduler().entity(player, () -> {
                         if (player.isOnline()) player.sendActionBar(Component.empty());
                     });

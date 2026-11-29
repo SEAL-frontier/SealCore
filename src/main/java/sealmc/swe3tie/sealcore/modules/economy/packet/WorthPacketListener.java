@@ -18,18 +18,11 @@ import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
-import org.bukkit.inventory.InventoryView;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.modules.economy.ItemPriceService;
-import sealmc.swe3tie.sealcore.modules.economy.gui.SellInventoryHolder;
-import sealmc.swe3tie.sealcore.modules.economy.gui.WorthInventoryHolder;
 import sealmc.swe3tie.sealcore.modules.economy.util.ContainerHelper;
 import sealmc.swe3tie.sealcore.modules.economy.util.MoneyFormat;
 
@@ -39,6 +32,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Injects client-side worth lore into outbound inventory packets and strips it from
@@ -47,16 +41,24 @@ import java.util.Optional;
 public final class WorthPacketListener extends PacketListenerAbstract {
 
     private final ItemPriceService priceService;
+    @Nullable
+    private final WorthInventoryListener inventoryState;
     private volatile WorthLoreConfig loreConfig;
 
     public WorthPacketListener(@NotNull ItemPriceService priceService) {
-        this(priceService, WorthLoreConfig.load(null));
+        this(priceService, WorthLoreConfig.load(null), null);
     }
 
     public WorthPacketListener(@NotNull ItemPriceService priceService, @NotNull WorthLoreConfig loreConfig) {
+        this(priceService, loreConfig, null);
+    }
+
+    public WorthPacketListener(@NotNull ItemPriceService priceService, @NotNull WorthLoreConfig loreConfig,
+                               @Nullable WorthInventoryListener inventoryState) {
         super(PacketListenerPriority.NORMAL);
         this.priceService = priceService;
         this.loreConfig = loreConfig;
+        this.inventoryState = inventoryState;
     }
 
     public void setConfig(@NotNull WorthLoreConfig loreConfig) {
@@ -78,14 +80,17 @@ public final class WorthPacketListener extends PacketListenerAbstract {
 
     @Override
     public void onPacketSend(PacketSendEvent event) {
-        Player player = event.getPlayer() instanceof Player p ? p : null;
-        if (player != null && player.getGameMode() == GameMode.CREATIVE) {
+        UUID playerId = event.getUser() != null ? event.getUser().getUUID() : null;
+        if (playerId == null && event.getPlayer() instanceof Player p) {
+            playerId = p.getUniqueId();
+        }
+        if (playerId != null && this.inventoryState != null && this.inventoryState.isCreative(playerId)) {
             return;
         }
 
         if (event.getPacketType() == PacketType.Play.Server.SET_SLOT) {
             WrapperPlayServerSetSlot wrapper = new WrapperPlayServerSetSlot(event);
-            if (this.isGuiSlot(player, wrapper.getWindowId(), wrapper.getSlot())) {
+            if (this.isGuiSlot(playerId, wrapper.getWindowId(), wrapper.getSlot())) {
                 return;
             }
             com.github.retrooper.packetevents.protocol.item.ItemStack item = wrapper.getItem();
@@ -122,7 +127,7 @@ public final class WorthPacketListener extends PacketListenerAbstract {
                 List<com.github.retrooper.packetevents.protocol.item.ItemStack> newItems = new ArrayList<>(items.size());
                 for (int slot = 0; slot < items.size(); slot++) {
                     var item = items.get(slot);
-                    if (item == null || item.isEmpty() || this.isGuiSlot(player, windowId, slot)) {
+                    if (item == null || item.isEmpty() || this.isGuiSlot(playerId, windowId, slot)) {
                         newItems.add(item);
                         continue;
                     }
@@ -191,29 +196,13 @@ public final class WorthPacketListener extends PacketListenerAbstract {
         }
     }
 
-    public boolean isGuiSlot(@Nullable Player player, int windowId, int slot) {
-        if (windowId <= 0 || player == null) return false;
-        try {
-            InventoryView view = player.getOpenInventory();
-            if (view == null) return false;
-            Inventory top = view.getTopInventory();
-            if (slot < 0 || slot >= top.getSize()) return false;
+    public boolean isGuiSlot(@Nullable UUID playerId, int windowId, int slot) {
+        if (windowId <= 0 || playerId == null || this.inventoryState == null) return false;
+        return this.inventoryState.isGuiSlot(playerId, windowId, slot);
+    }
 
-            InventoryHolder holder = top.getHolder();
-            if (holder instanceof WorthInventoryHolder) {
-                return true;
-            }
-            if (holder instanceof SellInventoryHolder sellHolder) {
-                if (sellHolder.isProgressGui()) return true;
-                return !sellHolder.isSellSlot(slot);
-            }
-            if (!(holder instanceof org.bukkit.block.Container)
-                && !(holder instanceof org.bukkit.block.DoubleChest)) {
-                return true;
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
+    public boolean isGuiSlot(@Nullable Player player, int windowId, int slot) {
+        return player != null && this.isGuiSlot(player.getUniqueId(), windowId, slot);
     }
 
     public double calculateWorth(@NotNull com.github.retrooper.packetevents.protocol.item.ItemStack peItem) {

@@ -14,15 +14,15 @@ dependencies:
   server:
     ExcellentEconomy:
       load: BEFORE
-      required: true
+      required: false
       join-classpath: true
     PlaceholderAPI:
       load: BEFORE
-      required: true
+      required: false
       join-classpath: true
     packetevents:
       load: BEFORE
-      required: true
+      required: false
       join-classpath: true
 
 permissions:
@@ -36,6 +36,8 @@ permissions:
       sealcore.command.debug: true
       sealcore.economy.pay.bypass: true
       sealcore.economy.sell: true
+      sealcore.economy.shop: true
+      sealcore.economy.worth: true
       sealcore.combat.bypass: true
   sealcore.combat.bypass:
     description: Bypass combat teleport block.
@@ -51,6 +53,12 @@ permissions:
     default: true
   sealcore.economy.sell:
     description: Allow selling items via /sell.
+    default: true
+  sealcore.economy.shop:
+    description: Allow opening the server shop via /shop.
+    default: true
+  sealcore.economy.worth:
+    description: Allow checking item worth via /worth.
     default: true
   sealcore.economy.pay.bypass:
     description: Bypass cooldown and transaction limits for /pay.

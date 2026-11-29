@@ -46,7 +46,7 @@ public record WorthGuiConfig(
         }
 
         String title = config.getString("title", DEFAULT_TITLE);
-        int rows = config.getInt("rows", 6);
+        int rows = 6; // PagedGuiToolbar requires 6 rows (slots 45..53).
         List<String> lore = config.contains("item-lore") ? config.getStringList("item-lore") : DEFAULT_LORE;
         PagedToolbarConfig toolbar = PagedToolbarConfig.load(config.getConfigurationSection("toolbar"), paginationConfig);
 

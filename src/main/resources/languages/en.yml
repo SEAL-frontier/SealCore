@@ -111,7 +111,7 @@ economy:
 
   # Worth GUI command (/worth).
   worth:
-    title: 'ɢɪá ᴛʀị ᴠậᴛ ᴘʜẩᴍ — {PAGE}/{MAX_PAGE}'
+    title: 'ɪᴛᴇᴍ ᴡᴏʀᴛʜ — {PAGE}/{MAX_PAGE}'
 
   # Shop GUI command (/shop).
   shop:

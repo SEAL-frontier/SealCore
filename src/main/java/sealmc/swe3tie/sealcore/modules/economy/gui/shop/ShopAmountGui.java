@@ -19,6 +19,9 @@ import sealmc.swe3tie.sealcore.modules.economy.gui.GuiConfigHelper;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.logging.Level;
 
 /**
  * Quantity selection menu allowing players to choose how many items to buy and confirm purchase.
@@ -35,6 +38,7 @@ public final class ShopAmountGui {
         private final ShopCategoryGuiConfig.ItemData item;
         private int amount;
         private boolean suppressClose;
+        private final AtomicBoolean purchasing = new AtomicBoolean(false);
         private Inventory inventory;
 
         public Holder(
@@ -85,6 +89,18 @@ public final class ShopAmountGui {
             boolean value = this.suppressClose;
             this.suppressClose = false;
             return value;
+        }
+
+        public boolean isPurchasing() {
+            return this.purchasing.get();
+        }
+
+        public boolean tryStartPurchase() {
+            return this.purchasing.compareAndSet(false, true);
+        }
+
+        public void finishPurchase() {
+            this.purchasing.set(false);
         }
 
         public void setInventory(@NotNull Inventory inventory) {
@@ -232,6 +248,7 @@ public final class ShopAmountGui {
 
         int rawSlot = event.getRawSlot();
         if (rawSlot != event.getSlot() || rawSlot < 0 || rawSlot >= top.getSize()) return;
+        if (holder.isPurchasing()) return;
 
         ShopAmountGuiConfig cfg = holder.config();
         int current = holder.amount();
@@ -280,8 +297,11 @@ public final class ShopAmountGui {
         @NotNull Holder holder,
         @NotNull EconomyModule module
     ) {
+        if (!holder.tryStartPurchase()) return;
+
         CurrencyService currency = module.currency();
         if (currency == null) {
+            holder.finishPurchase();
             module.core().lang().send(player, "core.hook-missing", Placeholder.unparsed("hook", Hook.ECONOMY.pluginName()));
             return;
         }
@@ -289,11 +309,13 @@ public final class ShopAmountGui {
         ShopCategoryGuiConfig.ItemData item = holder.item();
         int amount = holder.amount();
         double totalCost = item.price() * amount;
+        UUID playerId = player.getUniqueId();
 
         // Check inventory space for physical items
-        if (item.rewardCurrency() == null) {
+        if (item.rewardCurrency() == null || item.rewardCurrency().isBlank()) {
             ItemStack sample = item.definition().createPhysicalItem(1);
             if (!hasInventorySpace(player, sample, amount)) {
+                holder.finishPurchase();
                 module.core().lang().send(player, "economy.shop.inventory-full");
                 return;
             }
@@ -302,22 +324,37 @@ public final class ShopAmountGui {
         // Check balance
         double currentBalance = currency.balance(player, item.currency());
         if (currentBalance < totalCost) {
+            holder.finishPurchase();
             module.core().lang().send(player, "economy.shop.not-enough");
             return;
         }
 
-        currency.withdraw(player.getUniqueId(), item.currency(), totalCost, "shop_purchase:" + item.id())
-            .thenAccept(success -> {
-                if (!success) {
-                    module.core().lang().send(player, "economy.shop.not-enough");
+        currency.withdraw(playerId, item.currency(), totalCost, "shop_purchase:" + item.id())
+            .whenComplete((success, error) -> {
+                if (error != null || !Boolean.TRUE.equals(success)) {
+                    holder.finishPurchase();
+                    if (error != null) {
+                        module.core().getLogger().log(Level.WARNING, "Shop withdraw failed for " + playerId, error);
+                    }
+                    module.core().scheduler().entity(player, () ->
+                        module.core().lang().send(player, error != null ? "economy.pay.failed" : "economy.shop.not-enough"));
                     return;
                 }
 
                 if (item.rewardCurrency() != null && !item.rewardCurrency().isBlank()) {
-                    currency.deposit(player.getUniqueId(), item.rewardCurrency(), amount, "shop_reward:" + item.id())
-                        .thenRun(() -> {
-                            sendSuccess(player, item, amount, totalCost, module);
+                    currency.deposit(playerId, item.rewardCurrency(), amount, "shop_reward:" + item.id())
+                        .whenComplete((deposited, depErr) -> {
+                            holder.finishPurchase();
+                            if (depErr != null || !Boolean.TRUE.equals(deposited)) {
+                                module.core().getLogger().log(Level.WARNING,
+                                    "Shop reward deposit failed for " + playerId + " (" + item.rewardCurrency() + "); refunding.", depErr);
+                                refundPurchase(currency, module, playerId, item, totalCost);
+                                module.core().scheduler().entity(player, () ->
+                                    module.core().lang().send(player, "economy.pay.failed"));
+                                return;
+                            }
                             module.core().scheduler().entity(player, () -> {
+                                sendSuccess(player, item, amount, totalCost, module);
                                 if (player.getOpenInventory().getTopInventory().getHolder() == holder) {
                                     refresh(holder.getInventory(), holder, module);
                                 }
@@ -325,6 +362,7 @@ public final class ShopAmountGui {
                         });
                 } else {
                     module.core().scheduler().entity(player, () -> {
+                        holder.finishPurchase();
                         ItemStack purchased = item.definition().createPhysicalItem(amount);
                         Map<Integer, ItemStack> leftover = player.getInventory().addItem(purchased);
                         for (ItemStack drop : leftover.values()) {
@@ -334,7 +372,28 @@ public final class ShopAmountGui {
                         if (player.getOpenInventory().getTopInventory().getHolder() == holder) {
                             refresh(holder.getInventory(), holder, module);
                         }
+                    }, () -> {
+                        holder.finishPurchase();
+                        refundPurchase(currency, module, playerId, item, totalCost);
                     });
+                }
+            });
+    }
+
+    private static void refundPurchase(
+        @NotNull CurrencyService currency,
+        @NotNull EconomyModule module,
+        @NotNull UUID playerId,
+        @NotNull ShopCategoryGuiConfig.ItemData item,
+        double totalCost
+    ) {
+        if (!(totalCost > 0D)) return;
+        currency.deposit(playerId, item.currency(), totalCost, "shop_refund:" + item.id())
+            .whenComplete((ok, err) -> {
+                if (err != null || !Boolean.TRUE.equals(ok)) {
+                    module.core().getLogger().log(Level.SEVERE,
+                        "SealCore CRITICAL: Failed to refund " + totalCost + " (" + item.currency() + ") to " + playerId
+                            + " for item " + item.id(), err);
                 }
             });
     }
@@ -362,13 +421,16 @@ public final class ShopAmountGui {
         @NotNull EconomyModule module
     ) {
         Map<String, String> pricePlaceholders = GuiConfigHelper.formatPricePlaceholders(item.currency(), totalCost);
+        String prefix = pricePlaceholders.get("CURRENCY_PREFIX");
+        String formatted = pricePlaceholders.get("PRICE_FORMATTED");
+        String suffix = pricePlaceholders.get("CURRENCY_SUFFIX");
         module.core().lang().send(player, "economy.shop.purchased",
             Placeholder.unparsed("amount", String.valueOf(amount)),
-            Placeholder.unparsed("item", resolveDisplayName(item)),
-            Placeholder.unparsed("currency_prefix", pricePlaceholders.get("CURRENCY_PREFIX")),
-            Placeholder.unparsed("price_formatted", pricePlaceholders.get("PRICE_FORMATTED")),
-            Placeholder.unparsed("currency_suffix", pricePlaceholders.get("CURRENCY_SUFFIX")),
-            Placeholder.unparsed("price", pricePlaceholders.get("CURRENCY_PREFIX") + pricePlaceholders.get("PRICE_FORMATTED") + pricePlaceholders.get("CURRENCY_SUFFIX"))
+            Placeholder.parsed("item", resolveDisplayName(item)),
+            Placeholder.parsed("currency_prefix", prefix),
+            Placeholder.unparsed("price_formatted", formatted),
+            Placeholder.parsed("currency_suffix", suffix),
+            Placeholder.parsed("price", prefix + formatted + suffix)
         );
     }
 

@@ -19,34 +19,47 @@ public final class SellInventoryHolder implements InventoryHolder {
     private final Kind parentKind;
     private final Set<Integer> sellSlots;
     private final SellCategory category;
+    @Nullable
+    private final SellGuiConfig guiConfig;
     private int page;
     private boolean suppressClose;
     private Inventory inventory;
 
     public SellInventoryHolder(@NotNull Player player, @NotNull Set<Integer> sellSlots) {
-        this(player, Kind.SELL, null, sellSlots, null, 1);
+        this(player, Kind.SELL, null, sellSlots, null, 1, null);
+    }
+
+    public SellInventoryHolder(@NotNull Player player, @NotNull SellGuiConfig guiConfig) {
+        this(player, Kind.SELL, null, guiConfig.sellSlots(), null, 1, guiConfig);
     }
 
     public SellInventoryHolder(@NotNull Player player, @NotNull SellCategory category, int page) {
-        this(player, Kind.PROGRESS, Kind.SELL, Set.of(), category, page);
+        this(player, Kind.PROGRESS, Kind.SELL, Set.of(), category, page, null);
     }
 
     public SellInventoryHolder(@NotNull Player player, @NotNull SellCategory category, int page, @Nullable Kind parentKind) {
-        this(player, Kind.PROGRESS, parentKind != null ? parentKind : Kind.SELL, Set.of(), category, page);
+        this(player, Kind.PROGRESS, parentKind != null ? parentKind : Kind.SELL, Set.of(), category, page, null);
     }
 
     public static SellInventoryHolder createMultiplier(@NotNull Player player) {
-        return new SellInventoryHolder(player, Kind.MULTIPLIER, null, Set.of(), null, 1);
+        return new SellInventoryHolder(player, Kind.MULTIPLIER, null, Set.of(), null, 1, null);
     }
 
     private SellInventoryHolder(@NotNull Player player, @NotNull Kind kind, @Nullable Kind parentKind,
-                                @NotNull Set<Integer> sellSlots, @Nullable SellCategory category, int page) {
+                                @NotNull Set<Integer> sellSlots, @Nullable SellCategory category, int page,
+                                @Nullable SellGuiConfig guiConfig) {
         this.player = player;
         this.kind = kind;
         this.parentKind = parentKind;
         this.sellSlots = Set.copyOf(sellSlots);
         this.category = category;
         this.page = page;
+        this.guiConfig = guiConfig;
+    }
+
+    @Nullable
+    public SellGuiConfig guiConfig() {
+        return this.guiConfig;
     }
 
     @NotNull

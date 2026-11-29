@@ -22,6 +22,8 @@ import java.util.Map;
 /** Utilities for inspecting, extracting, and emptying Shulker Boxes and Bundles. */
 public final class ContainerHelper {
 
+    public static final int MAX_CONTAINER_DEPTH = 8;
+
     private ContainerHelper() {
     }
 
@@ -86,9 +88,9 @@ public final class ContainerHelper {
         return List.of();
     }
 
-    /** Sets contents of a Shulker Box ItemStack. */
-    public static void setShulkerItems(@NotNull ItemStack shulkerItem, @NotNull List<ItemStack> remaining) {
-        if (!isShulkerBox(shulkerItem)) return;
+    /** Sets contents of a Shulker Box ItemStack. Returns true only if the item metadata was updated. */
+    public static boolean setShulkerItems(@NotNull ItemStack shulkerItem, @NotNull List<ItemStack> remaining) {
+        if (!isShulkerBox(shulkerItem)) return false;
         try {
             ItemMeta meta = shulkerItem.getItemMeta();
             if (meta instanceof BlockStateMeta bsm && bsm.getBlockState() instanceof ShulkerBox shulker) {
@@ -98,10 +100,11 @@ public final class ContainerHelper {
                 }
                 shulker.getInventory().setContents(contents);
                 bsm.setBlockState(shulker);
-                shulkerItem.setItemMeta(bsm);
+                return shulkerItem.setItemMeta(bsm);
             }
         } catch (Throwable ignored) {
         }
+        return false;
     }
 
     /** Extracts items from a Bundle ItemStack. */
@@ -125,17 +128,18 @@ public final class ContainerHelper {
         return List.of();
     }
 
-    /** Sets items in a Bundle ItemStack. */
-    public static void setBundleItems(@NotNull ItemStack bundleItem, @NotNull List<ItemStack> remaining) {
-        if (!isBundle(bundleItem)) return;
+    /** Sets items in a Bundle ItemStack. Returns true only if the item metadata was updated. */
+    public static boolean setBundleItems(@NotNull ItemStack bundleItem, @NotNull List<ItemStack> remaining) {
+        if (!isBundle(bundleItem)) return false;
         try {
             ItemMeta meta = bundleItem.getItemMeta();
             if (meta instanceof BundleMeta bundle) {
                 bundle.setItems(remaining);
-                bundleItem.setItemMeta(bundle);
+                return bundleItem.setItemMeta(bundle);
             }
         } catch (Throwable ignored) {
         }
+        return false;
     }
 
     /**
@@ -145,6 +149,13 @@ public final class ContainerHelper {
     @NotNull
     public static ContainerResult processContainerContents(@NotNull List<ItemStack> items,
                                                            @NotNull ItemPriceService priceService) {
+        return processContainerContents(items, priceService, 0);
+    }
+
+    @NotNull
+    private static ContainerResult processContainerContents(@NotNull List<ItemStack> items,
+                                                            @NotNull ItemPriceService priceService,
+                                                            int depth) {
         EnumMap<SellCategory, Double> totals = new EnumMap<>(SellCategory.class);
         List<ItemStack> remaining = new ArrayList<>();
         List<SoldContainerItem> soldItems = new ArrayList<>();
@@ -152,28 +163,39 @@ public final class ContainerHelper {
         for (ItemStack item : items) {
             if (isEmptyOrAir(item)) continue;
 
-            if (isShulkerBox(item)) {
-                List<ItemStack> inner = getShulkerItems(item);
-                if (!inner.isEmpty()) {
-                    ContainerResult innerResult = processContainerContents(inner, priceService);
-                    innerResult.totals().forEach((cat, amt) -> totals.merge(cat, amt, Double::sum));
-                    soldItems.addAll(innerResult.soldItems());
-                    ItemStack returnShulker = item.clone();
-                    setShulkerItems(returnShulker, innerResult.remainingUnsellable());
-                    remaining.add(returnShulker);
-                    continue;
+            if (depth < MAX_CONTAINER_DEPTH) {
+                if (isShulkerBox(item)) {
+                    List<ItemStack> inner = getShulkerItems(item);
+                    if (!inner.isEmpty()) {
+                        ContainerResult innerResult = processContainerContents(inner, priceService, depth + 1);
+                        ItemStack returnShulker = item.clone();
+                        if (setShulkerItems(returnShulker, innerResult.remainingUnsellable())) {
+                            innerResult.totals().forEach((cat, amt) -> totals.merge(cat, amt, Double::sum));
+                            soldItems.addAll(innerResult.soldItems());
+                            remaining.add(returnShulker);
+                        } else {
+                            remaining.add(item);
+                        }
+                        continue;
+                    }
+                } else if (isBundle(item)) {
+                    List<ItemStack> inner = getBundleItems(item);
+                    if (!inner.isEmpty()) {
+                        ContainerResult innerResult = processContainerContents(inner, priceService, depth + 1);
+                        ItemStack returnBundle = item.clone();
+                        if (setBundleItems(returnBundle, innerResult.remainingUnsellable())) {
+                            innerResult.totals().forEach((cat, amt) -> totals.merge(cat, amt, Double::sum));
+                            soldItems.addAll(innerResult.soldItems());
+                            remaining.add(returnBundle);
+                        } else {
+                            remaining.add(item);
+                        }
+                        continue;
+                    }
                 }
-            } else if (isBundle(item)) {
-                List<ItemStack> inner = getBundleItems(item);
-                if (!inner.isEmpty()) {
-                    ContainerResult innerResult = processContainerContents(inner, priceService);
-                    innerResult.totals().forEach((cat, amt) -> totals.merge(cat, amt, Double::sum));
-                    soldItems.addAll(innerResult.soldItems());
-                    ItemStack returnBundle = item.clone();
-                    setBundleItems(returnBundle, innerResult.remainingUnsellable());
-                    remaining.add(returnBundle);
-                    continue;
-                }
+            } else if (isContainer(item)) {
+                remaining.add(item);
+                continue;
             }
 
             // Normal item or empty container:

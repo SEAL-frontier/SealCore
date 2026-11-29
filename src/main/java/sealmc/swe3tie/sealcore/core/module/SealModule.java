@@ -68,7 +68,11 @@ public abstract class SealModule {
         return List.of();
     }
 
-    /** Called with the freshly loaded module config; register commands, listeners and tasks here. */
+    /** Called at startup before COMMANDS lifecycle freezes, regardless of whether the module starts enabled. */
+    protected void onRegisterCommands() {
+    }
+
+    /** Called with the freshly loaded module config; register listeners and tasks here. */
     protected abstract void onEnable() throws Exception;
 
     /** Called before listeners and tasks are released. */
@@ -80,6 +84,16 @@ public abstract class SealModule {
     }
 
     // Lifecycle (driven by ModuleManager) -------------------------------------------------------
+
+    final void registerCommands() {
+        try {
+            this.loadConfig();
+        } catch (ConfigException e) {
+            this.core.getLogger().log(java.util.logging.Level.WARNING,
+                "Could not pre-load config for module '" + this.id + "' command registration", e);
+        }
+        this.onRegisterCommands();
+    }
 
     final void enable() throws Exception {
         this.loadConfig();

@@ -204,4 +204,17 @@ class CombatServiceTest {
         assertTrue(config.blockedCommands().contains("tpa"));
         assertTrue(config.blockedCommands().contains("rtp"));
     }
+
+    @Test
+    void nonFiniteOrNegativeKillRewardAmountClampsToZero() {
+        org.bukkit.configuration.file.YamlConfiguration yaml = new org.bukkit.configuration.file.YamlConfiguration();
+        yaml.set("kill-reward.amount", Double.POSITIVE_INFINITY);
+        assertEquals(0.0, CombatConfig.load(yaml).killRewardAmount());
+
+        yaml.set("kill-reward.amount", Double.NaN);
+        assertEquals(0.0, CombatConfig.load(yaml).killRewardAmount());
+
+        yaml.set("kill-reward.amount", -10.0);
+        assertEquals(0.0, CombatConfig.load(yaml).killRewardAmount());
+    }
 }

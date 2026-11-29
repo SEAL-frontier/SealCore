@@ -44,7 +44,7 @@ public record CoreSettings(
     }
 
     public boolean isModuleEnabled(@NotNull String id) {
-        return this.moduleToggles.getOrDefault(id, false);
+        return this.moduleToggles.getOrDefault(id.toLowerCase(Locale.ROOT), false);
     }
 
     @NotNull

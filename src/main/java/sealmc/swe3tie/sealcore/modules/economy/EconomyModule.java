@@ -76,6 +76,15 @@ public final class EconomyModule extends SealModule {
     }
 
     @Override
+    protected void onRegisterCommands() {
+        this.balanceCommand.register();
+        this.payCommand.register();
+        this.sellCommand.register();
+        this.worthCommand.register();
+        this.shopCommand.register();
+    }
+
+    @Override
     protected void onEnable() throws Exception {
         // Schema migrations for offline payment notifications
         this.core.storage().migrate("economy", List.of(
@@ -152,17 +161,12 @@ public final class EconomyModule extends SealModule {
         this.listen(this.worthCommand);
         this.listen(this.shopCommand);
 
-        this.balanceCommand.register();
-        this.payCommand.register();
-        this.sellCommand.register();
-        this.worthCommand.register();
-        this.shopCommand.register();
-
         if (this.core.hooks().isAvailable(Hook.PACKETEVENTS)) {
             try {
-                this.packetListener = new WorthPacketListener(this.priceService, this.worthLoreConfig);
+                WorthInventoryListener inventoryListener = new WorthInventoryListener(this);
+                this.packetListener = new WorthPacketListener(this.priceService, this.worthLoreConfig, inventoryListener);
                 this.packetListener.register();
-                this.listen(new WorthInventoryListener(this));
+                this.listen(inventoryListener);
             } catch (LinkageError | RuntimeException e) {
                 this.core.getLogger().log(java.util.logging.Level.WARNING, "Could not register PacketEvents worth listener", e);
             }
@@ -181,10 +185,10 @@ public final class EconomyModule extends SealModule {
 
         ConfigurationSection worthLoreSection = this.config().getConfigurationSection("worth-lore");
         if (worthLoreSection == null) {
-            worthLoreSection = this.core.config().mainFile().load().getConfigurationSection("economy.worth-lore");
+            worthLoreSection = this.core.config().mainFile().config().getConfigurationSection("economy.worth-lore");
         }
         if (worthLoreSection == null) {
-            worthLoreSection = this.core.config().mainFile().load().getConfigurationSection("worth-lore");
+            worthLoreSection = this.core.config().mainFile().config().getConfigurationSection("worth-lore");
         }
         this.worthLoreConfig = WorthLoreConfig.load(worthLoreSection);
         if (this.packetListener != null) {
@@ -193,10 +197,10 @@ public final class EconomyModule extends SealModule {
 
         ConfigurationSection paginationSection = this.config().getConfigurationSection("pagination");
         if (paginationSection == null) {
-            paginationSection = this.core.config().mainFile().load().getConfigurationSection("economy.pagination");
+            paginationSection = this.core.config().mainFile().config().getConfigurationSection("economy.pagination");
         }
         if (paginationSection == null) {
-            paginationSection = this.core.config().mainFile().load().getConfigurationSection("pagination");
+            paginationSection = this.core.config().mainFile().config().getConfigurationSection("pagination");
         }
         this.paginationConfig = PaginationConfig.load(paginationSection);
 
@@ -218,11 +222,15 @@ public final class EconomyModule extends SealModule {
                     if (!categoryYamls.containsKey(id)) {
                         try {
                             categoryYamls.put(id, this.resolveFile("shop/" + name).load());
-                        } catch (Throwable ignored) {
+                        } catch (Throwable t) {
+                            this.core.getLogger().log(java.util.logging.Level.WARNING,
+                                "Could not load custom shop category '" + name + "'", t);
                         }
                     }
                 });
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                this.core.getLogger().log(java.util.logging.Level.WARNING,
+                    "Could not list custom shop directory " + shopDir, t);
             }
         }
 
@@ -265,6 +273,14 @@ public final class EconomyModule extends SealModule {
         SellHistoryStore histStore = this.sellHistoryStore;
         if (histStore != null) histStore.clear();
         this.sellHistoryStore = null;
+    }
+
+    void evictPlayerCaches(@NotNull java.util.UUID playerId) {
+        this.payCommand.evictCooldown(playerId);
+        ProgressStore progress = this.progressStore;
+        if (progress != null) progress.evict(playerId);
+        SellHistoryStore history = this.sellHistoryStore;
+        if (history != null) history.evict(playerId);
     }
 
     @NotNull

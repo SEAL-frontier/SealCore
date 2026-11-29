@@ -6,6 +6,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.jetbrains.annotations.NotNull;
 import sealmc.swe3tie.sealcore.modules.economy.util.MoneyFormat;
 
@@ -14,8 +15,9 @@ import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.logging.Level;
 
-/** Delivers pending offline payment notifications when a player joins the server. */
+/** Delivers pending offline payment notifications when a player joins and evicts caches on quit. */
 public final class EconomyJoinListener implements Listener {
 
     private record Notification(int id, String senderName, double amount) {
@@ -25,6 +27,11 @@ public final class EconomyJoinListener implements Listener {
 
     public EconomyJoinListener(@NotNull EconomyModule module) {
         this.module = module;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerQuit(@NotNull PlayerQuitEvent event) {
+        this.module.evictPlayerCaches(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -47,19 +54,26 @@ public final class EconomyJoinListener implements Listener {
             return list;
         }).thenAccept(notifications -> {
             if (notifications.isEmpty()) return;
+            int maxId = notifications.getLast().id();
 
-            // Delete pending records from database
-            this.module.core().storage().execute(connection -> {
-                String delSql = "DELETE FROM " + table + " WHERE receiver_uuid = ?";
-                try (PreparedStatement ps = connection.prepareStatement(delSql)) {
-                    ps.setString(1, uuid.toString());
-                    ps.executeUpdate();
-                }
-            });
-
-            // Deliver notifications on player entity scheduler after 20 ticks delay
+            // Deliver notifications on player entity scheduler after 20 ticks delay;
+            // delete fetched IDs only once the player is confirmed online for delivery.
             this.module.core().scheduler().entityLater(player, () -> {
                 if (!player.isOnline()) return;
+
+                this.module.core().storage().execute(connection -> {
+                    String delSql = "DELETE FROM " + table + " WHERE receiver_uuid = ? AND id <= ?";
+                    try (PreparedStatement ps = connection.prepareStatement(delSql)) {
+                        ps.setString(1, uuid.toString());
+                        ps.setInt(2, maxId);
+                        ps.executeUpdate();
+                    }
+                }).exceptionally(ex -> {
+                    this.module.core().getLogger().log(Level.WARNING,
+                        "Failed to delete delivered payment notifications for " + uuid, ex);
+                    return null;
+                });
+
                 var lang = this.module.core().lang();
                 String chatKey = lang.has("economy.pay.receiver.offline")
                     ? "economy.pay.receiver.offline"
@@ -83,6 +97,10 @@ public final class EconomyJoinListener implements Listener {
                         Placeholder.unparsed("money_formatted", formatted)));
                 }
             }, null, 20L);
+        }).exceptionally(ex -> {
+            this.module.core().getLogger().log(Level.WARNING,
+                "Failed to load offline payment notifications for " + uuid, ex);
+            return null;
         });
     }
 }

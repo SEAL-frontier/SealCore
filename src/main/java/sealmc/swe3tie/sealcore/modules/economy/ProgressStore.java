@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentMap;
 public final class ProgressStore {
 
     private final StorageService storage;
-    private final ConcurrentMap<UUID, EnumMap<SellCategory, Double>> cache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<UUID, Map<SellCategory, Double>> cache = new ConcurrentHashMap<>();
     private final ConcurrentMap<UUID, CompletableFuture<Void>> writes = new ConcurrentHashMap<>();
 
     public ProgressStore(@NotNull StorageService storage) {
@@ -26,29 +26,32 @@ public final class ProgressStore {
 
     @NotNull
     public CompletableFuture<Map<SellCategory, Double>> load(@NotNull UUID playerId) {
-        EnumMap<SellCategory, Double> existing = this.cache.get(playerId);
-        if (existing != null) return CompletableFuture.completedFuture(copy(existing));
+        Map<SellCategory, Double> existing = this.cache.get(playerId);
+        if (existing != null) return CompletableFuture.completedFuture(existing);
 
         CompletableFuture<Void> previous = this.writes.getOrDefault(playerId, CompletableFuture.completedFuture(null));
-        return previous.handle((ignored, error) -> null).thenCompose(ignored -> {
-            EnumMap<SellCategory, Double> loaded = this.cache.get(playerId);
-            if (loaded != null) return CompletableFuture.completedFuture(copy(loaded));
-            return this.storage.query(connection -> {
-                EnumMap<SellCategory, Double> values = empty();
-                String sql = "SELECT category, paid FROM " + this.storage.table("economy_sell_progress")
-                    + " WHERE player_uuid = ?";
-                try (PreparedStatement ps = connection.prepareStatement(sql)) {
-                    ps.setString(1, playerId.toString());
-                    try (ResultSet rs = ps.executeQuery()) {
-                        while (rs.next()) {
-                            SellCategory category = SellCategory.fromId(rs.getString("category"));
-                            if (category != null) values.put(category, Math.max(0D, rs.getDouble("paid")));
-                        }
+        return previous.handle((ignored, error) -> null).thenCompose(ignored -> this.loadUnchained(playerId));
+    }
+
+    private CompletableFuture<Map<SellCategory, Double>> loadUnchained(@NotNull UUID playerId) {
+        Map<SellCategory, Double> loaded = this.cache.get(playerId);
+        if (loaded != null) return CompletableFuture.completedFuture(loaded);
+        return this.storage.query(connection -> {
+            EnumMap<SellCategory, Double> values = empty();
+            String sql = "SELECT category, paid FROM " + this.storage.table("economy_sell_progress")
+                + " WHERE player_uuid = ?";
+            try (PreparedStatement ps = connection.prepareStatement(sql)) {
+                ps.setString(1, playerId.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        SellCategory category = SellCategory.fromId(rs.getString("category"));
+                        if (category != null) values.put(category, Math.max(0D, rs.getDouble("paid")));
                     }
                 }
-                this.cache.putIfAbsent(playerId, values);
-                return copy(this.cache.get(playerId));
-            });
+            }
+            Map<SellCategory, Double> immutable = Map.copyOf(values);
+            Map<SellCategory, Double> prior = this.cache.putIfAbsent(playerId, immutable);
+            return prior != null ? prior : immutable;
         });
     }
 
@@ -56,21 +59,39 @@ public final class ProgressStore {
     public CompletableFuture<Map<SellCategory, Double>> add(@NotNull UUID playerId, @NotNull SellCategory category,
                                                               double amount) {
         if (!(amount > 0D) || !Double.isFinite(amount)) return this.load(playerId);
-        CompletableFuture<Void> previous = this.writes.getOrDefault(playerId, CompletableFuture.completedFuture(null));
-        CompletableFuture<Void> next = previous.handle((ignored, error) -> null).thenCompose(ignored ->
-            this.load(playerId).thenCompose(values -> {
-                double paid = values.getOrDefault(category, 0D) + amount;
-                this.cache.compute(playerId, (id, current) -> {
-                    EnumMap<SellCategory, Double> updated = current == null ? empty() : current;
+        CompletableFuture<Map<SellCategory, Double>> result = new CompletableFuture<>();
+        this.writes.compute(playerId, (id, previous) -> {
+            CompletableFuture<Void> prev = previous != null ? previous : CompletableFuture.completedFuture(null);
+            CompletableFuture<Void> next = prev.handle((ignored, error) -> null)
+                .thenCompose(ignored -> this.loadUnchained(playerId))
+                .thenCompose(values -> {
+                    double paid = values.getOrDefault(category, 0D) + amount;
+                    EnumMap<SellCategory, Double> updated = new EnumMap<>(SellCategory.class);
+                    updated.putAll(values);
                     updated.put(category, paid);
-                    return updated;
+                    Map<SellCategory, Double> immutable = Map.copyOf(updated);
+                    return this.storage.execute(connection -> upsert(connection, playerId, category, paid))
+                        .whenComplete((v, err) -> {
+                            if (err != null) {
+                                result.completeExceptionally(err);
+                            } else {
+                                this.cache.put(playerId, immutable);
+                                result.complete(immutable);
+                            }
+                        });
+                })
+                .exceptionally(err -> {
+                    if (!result.isDone()) result.completeExceptionally(err);
+                    return null;
                 });
-                return this.storage.execute(connection -> upsert(connection, playerId, category, paid));
-            })
-        );
-        this.writes.put(playerId, next);
-        next.whenComplete((ignored, error) -> this.writes.remove(playerId, next));
-        return next.thenApply(ignored -> copy(this.cache.get(playerId)));
+            next.whenComplete((ignored, error) -> this.writes.remove(id, next));
+            return next;
+        });
+        return result;
+    }
+
+    public void evict(@NotNull UUID playerId) {
+        this.cache.remove(playerId);
     }
 
     public void clear() {
@@ -101,9 +122,5 @@ public final class ProgressStore {
         EnumMap<SellCategory, Double> map = new EnumMap<>(SellCategory.class);
         for (SellCategory category : SellCategory.values()) map.put(category, 0D);
         return map;
-    }
-
-    private static Map<SellCategory, Double> copy(Map<SellCategory, Double> source) {
-        return Map.copyOf(source == null ? empty() : source);
     }
 }

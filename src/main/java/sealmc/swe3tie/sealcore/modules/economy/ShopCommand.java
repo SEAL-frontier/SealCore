@@ -49,17 +49,24 @@ public final class ShopCommand implements Listener {
 
     public void closeAll() {
         for (Player player : Bukkit.getOnlinePlayers()) {
-            InventoryView view = player.getOpenInventory();
-            Inventory top = view.getTopInventory();
-            if (top.getHolder() instanceof ShopMainGui.Holder holder) {
-                holder.suppressClose();
-                player.closeInventory();
-            } else if (top.getHolder() instanceof ShopCategoryGui.Holder holder) {
-                holder.suppressClose();
-                player.closeInventory();
-            } else if (top.getHolder() instanceof ShopAmountGui.Holder holder) {
-                holder.suppressClose();
-                player.closeInventory();
+            Runnable close = () -> {
+                InventoryView view = player.getOpenInventory();
+                Inventory top = view.getTopInventory();
+                if (top.getHolder() instanceof ShopMainGui.Holder holder) {
+                    holder.suppressClose();
+                    player.closeInventory();
+                } else if (top.getHolder() instanceof ShopCategoryGui.Holder holder) {
+                    holder.suppressClose();
+                    player.closeInventory();
+                } else if (top.getHolder() instanceof ShopAmountGui.Holder holder) {
+                    holder.suppressClose();
+                    player.closeInventory();
+                }
+            };
+            if (this.module.core().scheduler().owns(player)) {
+                close.run();
+            } else {
+                this.module.core().scheduler().entity(player, close);
             }
         }
     }
@@ -108,6 +115,7 @@ public final class ShopCommand implements Listener {
 
         if (inv.getHolder() instanceof ShopAmountGui.Holder amountHolder) {
             if (amountHolder.consumeSuppressedClose()) return;
+            if (event.getReason() != InventoryCloseEvent.Reason.PLAYER) return;
             this.module.core().scheduler().entityLater(player, () -> {
                 if (!player.isOnline()) return;
                 ShopCategoryGui.open(player, this.module, amountHolder.categoryId());
@@ -117,6 +125,7 @@ public final class ShopCommand implements Listener {
 
         if (inv.getHolder() instanceof ShopCategoryGui.Holder catHolder) {
             if (catHolder.consumeSuppressedClose()) return;
+            if (event.getReason() != InventoryCloseEvent.Reason.PLAYER) return;
             this.module.core().scheduler().entityLater(player, () -> {
                 if (!player.isOnline()) return;
                 ShopMainGui.open(player, this.module);

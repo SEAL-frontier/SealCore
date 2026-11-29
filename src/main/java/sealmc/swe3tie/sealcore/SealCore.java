@@ -81,9 +81,10 @@ public final class SealCore extends JavaPlugin {
      * Storage settings are restart-only.
      */
     public void reload() throws ConfigException {
-        this.config.load();
-        this.lang.load(this.config.settings());
-        this.hooks.enable(this.config.settings());
+        CoreSettings nextSettings = this.config.previewLoad();
+        this.lang.load(nextSettings);
+        this.config.commit(nextSettings);
+        this.hooks.enable(nextSettings);
         this.modules.sync();
     }
 

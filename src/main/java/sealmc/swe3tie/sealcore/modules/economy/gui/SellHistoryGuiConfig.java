@@ -32,11 +32,12 @@ public record SellHistoryGuiConfig(
     @NotNull
     public static SellHistoryGuiConfig load(@Nullable YamlConfiguration config, @Nullable PaginationConfig paginationConfig) {
         if (config == null) {
-            return new SellHistoryGuiConfig(DEFAULT_TITLE, 6, DEFAULT_LORE, PagedToolbarConfig.load(null, paginationConfig), true);
+            boolean enabled = paginationConfig == null || paginationConfig.enabled();
+            return new SellHistoryGuiConfig(DEFAULT_TITLE, 6, DEFAULT_LORE, PagedToolbarConfig.load(null, paginationConfig), enabled);
         }
 
         String title = config.getString("title", DEFAULT_TITLE);
-        int rows = config.getInt("rows", 6);
+        int rows = 6; // PagedGuiToolbar requires 6 rows (slots 45..53).
         List<String> lore = config.contains("item-lore") ? config.getStringList("item-lore") : DEFAULT_LORE;
         PagedToolbarConfig toolbar = PagedToolbarConfig.load(config.getConfigurationSection("toolbar"), paginationConfig);
 
@@ -46,7 +47,7 @@ public record SellHistoryGuiConfig(
         } else if (config.isConfigurationSection("pagination")) {
             filePagination = config.getBoolean("pagination.enabled", true);
         }
-        boolean paginationEnabled = filePagination && (paginationConfig == null || paginationConfig.worthEnabled());
+        boolean paginationEnabled = filePagination && (paginationConfig == null || paginationConfig.enabled());
 
         return new SellHistoryGuiConfig(title, rows, List.copyOf(lore), toolbar, paginationEnabled);
     }

@@ -4,6 +4,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -19,6 +20,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 
 /**
  * Registers Brigadier commands for all modules.
@@ -62,19 +64,34 @@ public final class CommandService {
      * @param active     whether the owning feature is currently enabled
      * @param permission required permission, or null for everyone
      */
-    public void register(@NotNull BooleanSupplier active, @NotNull LiteralArgumentBuilder<CommandSourceStack> node,
-                         @NotNull String description, @NotNull List<String> aliases, @Nullable String permission) {
+    public synchronized void register(@NotNull BooleanSupplier active, @NotNull LiteralArgumentBuilder<CommandSourceStack> node,
+                                      @NotNull String description, @NotNull List<String> aliases, @Nullable String permission) {
         String name = node.getLiteral();
-        if (!this.registered.add(name)) return; // already registered by an earlier enable
-
-        node.requires(source -> active.getAsBoolean()
-            && (permission == null || permission.isEmpty() || source.getSender().hasPermission(permission)));
+        if (this.registered.contains(name)) return; // already registered
 
         if (this.flushed) {
             this.core.getLogger().warning("Command /" + name + " was added after startup and needs a server restart to appear.");
             return;
         }
+        this.registered.add(name);
+
+        Predicate<CommandSourceStack> existing = node.getRequirement();
+        node.requires(source -> active.getAsBoolean()
+            && (permission == null || permission.isEmpty() || source.getSender().hasPermission(permission))
+            && (existing == null || existing.test(source)));
+
         this.pending.add(new Entry(node, description, List.copyOf(aliases)));
+    }
+
+    /** Refreshes client command trees on each online player's region thread. */
+    public void refreshOnlinePlayers() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            this.core.scheduler().entity(player, () -> {
+                if (player.isOnline()) {
+                    player.updateCommands();
+                }
+            });
+        }
     }
 
     private final class CommandHideListener implements Listener {

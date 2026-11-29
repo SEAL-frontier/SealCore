@@ -171,7 +171,7 @@ public final class SellHistoryGui {
                 }
             }
 
-            meta.displayName(lang.parse("<white>" + entry.displayName(), player)
+            meta.displayName(lang.parse("<white><name>", player, Placeholder.unparsed("name", entry.displayName()))
                 .decoration(TextDecoration.ITALIC, false));
 
             String formattedDate = entry.formattedDate();
