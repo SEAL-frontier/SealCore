@@ -139,11 +139,11 @@ public final class CombatModule extends SealModule {
     private void sendCombatActionBar(@NotNull Player player, int seconds) {
         this.core.scheduler().entity(player, () -> {
             if (!player.isOnline()) return;
-            player.sendActionBar(this.core.lang().component(
-                "combat.actionbar",
+            this.core.lang().sendActionBar(
                 player,
+                "combat.actionbar",
                 Placeholder.unparsed("time_left", String.valueOf(seconds))
-            ));
+            );
         });
     }
 

@@ -49,8 +49,12 @@ public record CoreSettings(
 
     @NotNull
     public static CoreSettings from(@NotNull YamlConfiguration c) {
-        String lang = c.getString("lang", "en.yml");
-        if (!lang.endsWith(".yml")) lang += ".yml";
+        String lang = c.getString("lang", "en.yml").trim();
+        if (lang.isEmpty()) lang = "en.yml";
+        String lowerLang = lang.toLowerCase(Locale.ROOT);
+        if (!lowerLang.endsWith(".yml") && !lowerLang.endsWith(".yaml")) {
+            lang += ".yml";
+        }
 
         StorageSettings storage = new StorageSettings(
             c.getString("storage.type", "sqlite").toLowerCase(Locale.ROOT),

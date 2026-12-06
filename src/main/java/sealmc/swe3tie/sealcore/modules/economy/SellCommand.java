@@ -624,9 +624,9 @@ public final class SellCommand implements Listener {
         var lang = this.module.core().lang();
         lang.send(player, "economy.sell.sold.chat", Placeholder.unparsed("money", standard), Placeholder.unparsed("money_formatted", compact),
             Placeholder.unparsed("total", standard), Placeholder.unparsed("total_formatted", compact));
-        player.sendActionBar(lang.component("economy.sell.sold.actionbar", player,
+        lang.sendActionBar(player, "economy.sell.sold.actionbar",
             Placeholder.unparsed("money", standard), Placeholder.unparsed("money_formatted", compact),
-            Placeholder.unparsed("total", standard), Placeholder.unparsed("total_formatted", compact)));
+            Placeholder.unparsed("total", standard), Placeholder.unparsed("total_formatted", compact));
     }
 
     private Component buildTitle(@NotNull Player player, double total) {

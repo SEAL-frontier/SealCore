@@ -125,4 +125,49 @@ class YamlFileTest {
         Files.writeString(path, "a: 1\n");
         assertEquals(1, new YamlFile(path, null).load().getInt("a"));
     }
+
+    @Test
+    void migrationsRunInOrderAndUpdateVersion(@TempDir Path dir) throws Exception {
+        Path path = dir.resolve("config.yml");
+        Files.writeString(path, "config-version: 1\nold-key: hello\n");
+
+        List<YamlFile.Migration> migrations = List.of(
+            new YamlFile.Migration(3, yaml -> yaml.set("v3-added", true)),
+            new YamlFile.Migration(2, yaml -> {
+                yaml.set("new-key", yaml.getString("old-key"));
+                yaml.set("old-key", null);
+            })
+        );
+
+        YamlConfiguration config = new YamlFile(path, defaults(), List.of(), migrations).load();
+
+        assertEquals(3, config.getInt(YamlFile.VERSION_KEY));
+        assertEquals("hello", config.getString("new-key"));
+        assertFalse(config.contains("old-key"));
+        assertTrue(config.getBoolean("v3-added"));
+    }
+
+    @Test
+    void migrationsDoNotRunOnFreshFile(@TempDir Path dir) throws Exception {
+        Path path = dir.resolve("config.yml");
+        List<YamlFile.Migration> migrations = List.of(
+            new YamlFile.Migration(2, yaml -> yaml.set("migrated", true))
+        );
+
+        YamlConfiguration config = new YamlFile(path, defaults(), List.of(), migrations).load();
+
+        assertEquals(1, config.getInt(YamlFile.VERSION_KEY));
+        assertFalse(config.contains("migrated"));
+    }
+
+    @Test
+    void invalidYamlIncludesParentDirectoryInError(@TempDir Path dir) throws Exception {
+        Path sub = dir.resolve("combat");
+        Files.createDirectories(sub);
+        Path path = sub.resolve("config.yml");
+        Files.writeString(path, "combat-seconds: [broken\n");
+
+        ConfigException ex = assertThrows(ConfigException.class, () -> new YamlFile(path, null).load());
+        assertTrue(ex.getMessage().contains("combat/config.yml"), ex.getMessage());
+    }
 }

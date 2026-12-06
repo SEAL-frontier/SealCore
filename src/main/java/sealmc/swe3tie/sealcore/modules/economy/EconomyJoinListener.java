@@ -89,12 +89,12 @@ public final class EconomyJoinListener implements Listener {
                         Placeholder.unparsed("money", unformatted),
                         Placeholder.unparsed("money_formatted", formatted));
 
-                    player.sendActionBar(lang.component("economy.pay.receiver.actionbar", player,
+                    lang.sendActionBar(player, "economy.pay.receiver.actionbar",
                         Placeholder.unparsed("player", n.senderName()),
                         Placeholder.unparsed("amount", unformatted),
                         Placeholder.unparsed("amount_formatted", formatted),
                         Placeholder.unparsed("money", unformatted),
-                        Placeholder.unparsed("money_formatted", formatted)));
+                        Placeholder.unparsed("money_formatted", formatted));
                 }
             }, null, 20L);
         }).exceptionally(ex -> {

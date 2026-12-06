@@ -1,0 +1,59 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: teleport / GUI: tpa-gui                              │
+# ╰──────────────────────────────────────────────────────────────╯
+# All slots use 1-based numbering. MiniMessage supported.
+config-version: 1
+
+rows: 3
+titles:
+  send: '<dark_gray>хáᴄ ɴʜậɴ ʏêᴜ ᴄầᴜ'
+  accept: '<dark_gray>ᴄʜấᴘ ɴʜậɴ ʏêᴜ ᴄầᴜ'
+
+region-name: 'Hanoi'
+world-names:
+  overworld: 'Overworld'
+  nether: 'Địa ngục'
+  the-end: 'The End'
+
+items:
+  cancel:
+    slot: 11
+    material: RED_STAINED_GLASS_PANE
+    name: '<red>ʜᴜỷ ʙỏ'
+    lore:
+      - '<white>Nhấp để huỷ yêu cầu'
+  region:
+    slot: 13
+    material: FEATHER
+    name: '<#9CC0D9>ᴋʜᴜ ᴠựᴄ'
+    lore:
+      - '<white>{REGION} <dark_gray>(%player_ping%)'
+  player-head:
+    slot: 14
+    name: '<#9CC0D9>{PLAYER_NAME_LOW_CAPS}'
+    lore-tpa-send:
+      - '<white>Bạn đang dịch chuyển đến người chơi này'
+    lore-tpahere-send:
+      - '<white>Người chơi này đang dịch chuyển đến bạn'
+    lore-tpa-accept:
+      - '<white>Người chơi này đang dịch chuyển đến bạn'
+    lore-tpahere-accept:
+      - '<white>Bạn đang dịch chuyển đến người chơi này'
+  world:
+    slot: 15
+    name: '<#9CC0D9>ᴛʜế ɢɪớɪ'
+    lore:
+      - '<white>{WORLD}'
+  confirm:
+    slot: 17
+    material: LIME_STAINED_GLASS_PANE
+    name-send: '<green>хáᴄ ɴʜậɴ'
+    name-accept: '<green>ᴄʜấᴘ ɴʜậɴ'
+    lore-tpa-send:
+      - '<white>Nhấp để gửi yêu cầu dịch chuyển tới <#9CC0D9>{PLAYER}'
+    lore-tpahere-send:
+      - '<white>Nhấp để dịch chuyển <#9CC0D9>{PLAYER} <white>tới bạn'
+    lore-tpa-accept:
+      - '<white>Nhấp để dịch chuyển <#9CC0D9>{PLAYER} <white>tới bạn'
+    lore-tpahere-accept:
+      - '<white>Nhấp để dịch chuyển tới <#9CC0D9>{PLAYER}'

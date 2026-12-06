@@ -2,9 +2,11 @@ package sealmc.swe3tie.sealcore.core.lang;
 
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -25,8 +27,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.logging.Level;
 
 /**
@@ -34,7 +38,7 @@ import java.util.logging.Level;
  * and renders messages with MiniMessage.
  * <p>
  * Callers add placeholders as {@link TagResolver}s. Placeholders can be formatted as
- * {@code {NAME}} or {@code <name>} in messages.
+ * {@code {NAME}} or {@code <name>} in messages, and {@code {PREFIX}} resolves from {@code core.prefix}.
  * Rendering and sending are thread-safe.
  */
 public final class LangService {
@@ -44,6 +48,16 @@ public final class LangService {
     public static final List<String> BUNDLED = List.of("en.yml", "vi.yml");
 
     private static final MiniMessage MINI = MiniMessage.miniMessage();
+    private static final LegacyComponentSerializer LEGACY_SECTION = LegacyComponentSerializer.builder()
+        .character('§')
+        .hexColors()
+        .useUnusualXRepeatedCharacterHexFormat()
+        .build();
+    private static final LegacyComponentSerializer LEGACY_AMPERSAND = LegacyComponentSerializer.builder()
+        .character('&')
+        .hexColors()
+        .useUnusualXRepeatedCharacterHexFormat()
+        .build();
 
     private final JavaPlugin plugin;
 
@@ -64,7 +78,7 @@ public final class LangService {
     }
 
     public void load(@NotNull CoreSettings settings) throws ConfigException {
-        Path folder = this.plugin.getDataFolder().toPath().resolve("languages");
+        Path folder = this.plugin.getDataFolder().toPath().resolve("languages").normalize();
 
         // Extract and update every bundled language so admins see all available translations.
         Map<String, YamlConfiguration> loaded = new HashMap<>();
@@ -74,10 +88,13 @@ public final class LangService {
         }
 
         YamlConfiguration fallback = loaded.get(FALLBACK);
-        YamlConfiguration selected = loaded.get(settings.lang());
+        YamlConfiguration selected = findBundled(loaded, settings.lang());
         if (selected == null) {
-            Path custom = folder.resolve(settings.lang());
-            if (Files.exists(custom)) {
+            Path custom = folder.resolve(settings.lang()).normalize();
+            if (!custom.startsWith(folder) || custom.equals(folder)) {
+                this.plugin.getLogger().warning("Invalid language path '" + settings.lang() + "', using " + FALLBACK);
+                selected = fallback;
+            } else if (Files.exists(custom)) {
                 selected = new YamlFile(custom, null).load();
             } else {
                 this.plugin.getLogger().warning("Language file languages/" + settings.lang() + " not found, using " + FALLBACK);
@@ -89,10 +106,35 @@ public final class LangService {
         Map<String, List<String>> fallbackMessages = flatten(fallback);
         flatten(loadJarFallback()).forEach(fallbackMessages::putIfAbsent);
 
-        TagResolver builtins = TagResolver.empty();
-
         Map<String, List<String>> selectedMessages = flatten(selected);
+        TagResolver builtins = buildBuiltins(selectedMessages, fallbackMessages);
         this.snapshot = new Snapshot(selectedMessages, fallbackMessages, builtins, settings.parsePlaceholdersInMessages());
+    }
+
+    @Nullable
+    private static YamlConfiguration findBundled(@NotNull Map<String, YamlConfiguration> loaded, @NotNull String name) {
+        YamlConfiguration exact = loaded.get(name);
+        if (exact != null) return exact;
+        String lower = name.toLowerCase(Locale.ROOT);
+        for (Map.Entry<String, YamlConfiguration> entry : loaded.entrySet()) {
+            if (entry.getKey().toLowerCase(Locale.ROOT).equals(lower)) {
+                return entry.getValue();
+            }
+        }
+        return null;
+    }
+
+    @NotNull
+    static TagResolver buildBuiltins(@NotNull Map<String, List<String>> selected,
+                                     @NotNull Map<String, List<String>> fallback) {
+        List<String> prefixLines = selected.get("core.prefix");
+        if (prefixLines == null) prefixLines = fallback.get("core.prefix");
+        if (isEmptyLines(prefixLines)) {
+            return Placeholder.component("prefix", Component.empty());
+        }
+        String rawPrefix = String.join("\n", prefixLines);
+        Component prefix = renderLine(rawPrefix, null, TagResolver.empty());
+        return Placeholder.component("prefix", prefix);
     }
 
     /** Raw MiniMessage lines for a key; never null, a missing key yields a visible marker. */
@@ -110,12 +152,21 @@ public final class LangService {
         return s.selected.containsKey(key) || s.fallback.containsKey(key);
     }
 
+    /** Returns {@code true} when the configured message is blank ({@code ''} or {@code []}). */
+    public boolean isEmpty(@NotNull String key) {
+        return isEmptyLines(this.raw(key));
+    }
+
+    static boolean isEmptyLines(@Nullable List<String> lines) {
+        return lines == null || lines.isEmpty() || (lines.size() == 1 && lines.getFirst().isEmpty());
+    }
+
     /**
      * Replaces curly-brace placeholders {@code {NAME}} with MiniMessage tags {@code <name>}
      * so templates can use {@code {PLAYER}}, {@code {AMOUNT}}, etc.
      */
     @NotNull
-    private static String convertBraces(@NotNull String text) {
+    static String convertBraces(@NotNull String text) {
         int len = text.length();
         int openIdx = text.indexOf('{');
         if (openIdx < 0) return text;
@@ -129,7 +180,7 @@ public final class LangService {
             sb.append(text, cursor, openIdx);
             String inner = text.substring(openIdx + 1, closeIdx);
             if (!inner.isEmpty() && isTagIdentifier(inner)) {
-                sb.append('<').append(inner.toLowerCase(java.util.Locale.ROOT)).append('>');
+                sb.append('<').append(inner.toLowerCase(Locale.ROOT)).append('>');
             } else {
                 sb.append('{').append(inner).append('}');
             }
@@ -148,21 +199,114 @@ public final class LangService {
         return true;
     }
 
+    @NotNull
+    static Component renderLine(@NotNull String rawLine,
+                                @Nullable Function<String, String> papiParser,
+                                @NotNull TagResolver resolver) {
+        String text = convertBraces(rawLine);
+        if (papiParser == null || text.indexOf('%') < 0) {
+            return MINI.deserialize(text, resolver);
+        }
+
+        StringBuilder sb = new StringBuilder(text.length());
+        List<TagResolver> papiResolvers = new ArrayList<>();
+        int cursor = 0;
+        int open = text.indexOf('%');
+        while (open >= 0) {
+            int close = findClosingPercent(text, open + 1);
+            if (close < 0) break;
+
+            String token = text.substring(open, close + 1);
+            String resolved = papiParser.apply(token);
+            if (resolved == null || resolved.equals(token)) {
+                sb.append(text, cursor, open + 1);
+                cursor = open + 1;
+                open = text.indexOf('%', cursor);
+                continue;
+            }
+
+            sb.append(text, cursor, open);
+            if (isInsideMiniMessageTag(sb)) {
+                sb.append(MINI.escapeTags(resolved));
+            } else {
+                String tag = "__papi_" + papiResolvers.size();
+                sb.append('<').append(tag).append('>');
+                papiResolvers.add(Placeholder.component(tag, parsePapiComponent(resolved)));
+            }
+            cursor = close + 1;
+            open = text.indexOf('%', cursor);
+        }
+        sb.append(text, cursor, text.length());
+
+        TagResolver combined = papiResolvers.isEmpty()
+            ? resolver
+            : TagResolver.resolver(TagResolver.resolver(papiResolvers), resolver);
+        return MINI.deserialize(sb.toString(), combined);
+    }
+
+    private static int findClosingPercent(@NotNull String text, int start) {
+        for (int i = start; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\n' || c == '\r') return -1;
+            if (c == '%') return i;
+        }
+        return -1;
+    }
+
+    private static boolean isInsideMiniMessageTag(@NotNull CharSequence text) {
+        boolean inTag = false;
+        char quote = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\\' && i + 1 < text.length()) {
+                i++;
+                continue;
+            }
+            if (!inTag) {
+                if (c == '<') {
+                    inTag = true;
+                    quote = 0;
+                }
+            } else if (quote != 0) {
+                if (c == quote) quote = 0;
+            } else {
+                if (c == '\'' || c == '"') {
+                    quote = c;
+                } else if (c == '>') {
+                    inTag = false;
+                }
+            }
+        }
+        return inTag;
+    }
+
+    @NotNull
+    static Component parsePapiComponent(@NotNull String resolved) {
+        if (resolved.isEmpty()) return Component.empty();
+        if (resolved.indexOf('§') >= 0) return LEGACY_SECTION.deserialize(resolved);
+        if (resolved.indexOf('&') >= 0) return LEGACY_AMPERSAND.deserialize(resolved);
+        return Component.text(resolved);
+    }
+
+    @Nullable
+    private Function<String, String> papiResolver(@NotNull Snapshot s, @Nullable Audience viewer) {
+        if (!s.parsePlaceholders || !(viewer instanceof Player player)) return null;
+        BiFunction<Player, String, String> parser = this.placeholderParser;
+        return token -> parser.apply(player, token);
+    }
+
     /** Renders a message into components, one per line. Empty messages yield an empty list. */
     @NotNull
     public List<Component> render(@NotNull String key, @Nullable Audience viewer, @NotNull TagResolver... resolvers) {
         List<String> lines = this.raw(key);
-        if (lines.size() == 1 && lines.getFirst().isEmpty()) return List.of();
+        if (isEmptyLines(lines)) return List.of();
 
         Snapshot s = this.snapshot;
         TagResolver all = TagResolver.resolver(TagResolver.resolver(resolvers), s.builtins);
+        Function<String, String> papi = this.papiResolver(s, viewer);
         List<Component> out = new ArrayList<>(lines.size());
         for (String rawLine : lines) {
-            String text = convertBraces(rawLine);
-            if (s.parsePlaceholders && viewer instanceof Player player && text.indexOf('%') >= 0) {
-                text = this.placeholderParser.apply(player, text);
-            }
-            out.add(MINI.deserialize(text, all));
+            out.add(renderLine(rawLine, papi, all));
         }
         return out;
     }
@@ -170,22 +314,32 @@ public final class LangService {
     /** Renders a single-line message (multi-line messages are joined with newlines). */
     @NotNull
     public Component component(@NotNull String key, @Nullable Audience viewer, @NotNull TagResolver... resolvers) {
-        return Component.join(net.kyori.adventure.text.JoinConfiguration.newlines(), this.render(key, viewer, resolvers));
+        List<Component> rendered = this.render(key, viewer, resolvers);
+        return rendered.isEmpty() ? Component.empty() : Component.join(JoinConfiguration.newlines(), rendered);
+    }
+
+    /** Renders a message or returns {@code null} when the message is empty ({@code ''}). */
+    @Nullable
+    public Component componentOrNull(@NotNull String key, @Nullable Audience viewer, @NotNull TagResolver... resolvers) {
+        List<Component> rendered = this.render(key, viewer, resolvers);
+        return rendered.isEmpty() ? null : Component.join(JoinConfiguration.newlines(), rendered);
     }
 
     /** Parses arbitrary MiniMessage (e.g. from a module config) with the built-in tags. */
     @NotNull
     public Component parse(@NotNull String text, @Nullable Audience viewer, @NotNull TagResolver... resolvers) {
         Snapshot s = this.snapshot;
-        String processed = convertBraces(text);
-        if (s.parsePlaceholders && viewer instanceof Player player && processed.indexOf('%') >= 0) {
-            processed = this.placeholderParser.apply(player, processed);
-        }
-        return MINI.deserialize(processed, TagResolver.resolver(TagResolver.resolver(resolvers), s.builtins));
+        TagResolver all = TagResolver.resolver(TagResolver.resolver(resolvers), s.builtins);
+        return renderLine(text, this.papiResolver(s, viewer), all);
     }
 
     public void send(@NotNull CommandSender sender, @NotNull String key, @NotNull TagResolver... resolvers) {
         for (Component line : this.render(key, sender, resolvers)) sender.sendMessage(line);
+    }
+
+    public void sendActionBar(@NotNull Player player, @NotNull String key, @NotNull TagResolver... resolvers) {
+        Component message = this.componentOrNull(key, player, resolvers);
+        if (message != null) player.sendActionBar(message);
     }
 
     // ------------------------------------------------------------------------------------------

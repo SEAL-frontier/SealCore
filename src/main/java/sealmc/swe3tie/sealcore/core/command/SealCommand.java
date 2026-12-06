@@ -123,8 +123,18 @@ public final class SealCommand {
         long start = System.nanoTime();
         try {
             this.core.reload();
-            this.core.lang().send(sender, "core.reload.success",
-                Placeholder.unparsed("time", String.valueOf((System.nanoTime() - start) / 1_000_000L)));
+            long elapsedMs = (System.nanoTime() - start) / 1_000_000L;
+            var moduleErrors = this.core.modules().lastSyncErrors();
+            if (moduleErrors.isEmpty()) {
+                this.core.lang().send(sender, "core.reload.success",
+                    Placeholder.unparsed("time", String.valueOf(elapsedMs)));
+            } else {
+                this.core.lang().send(sender, "core.reload.partial",
+                    Placeholder.unparsed("time", String.valueOf(elapsedMs)));
+                moduleErrors.forEach((id, error) -> this.core.lang().send(sender, "core.module.failed",
+                    Placeholder.unparsed("module", id),
+                    Placeholder.unparsed("error", error)));
+            }
         } catch (ConfigException e) {
             this.core.lang().send(sender, "core.reload.failed", Placeholder.unparsed("error", String.valueOf(e.getMessage())));
             this.core.getLogger().warning("Reload failed: " + e.getMessage());

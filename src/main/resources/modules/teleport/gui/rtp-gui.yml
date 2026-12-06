@@ -1,0 +1,34 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: teleport / GUI: rtp-gui                              │
+# ╰──────────────────────────────────────────────────────────────╯
+# All slots use 1-based numbering. MiniMessage supported.
+config-version: 1
+
+title: '<dark_gray>ᴅịᴄʜ ᴄʜᴜʏểɴ ɴɢẫᴜ ɴʜɪêɴ'
+rows: 3
+
+items:
+  overworld:
+    slot: 11
+    material: GRASS_BLOCK
+    name: '<#9CC0D9>ᴏᴠᴇʀᴡᴏʀʟᴅ'
+    lore:
+      - '<white>Nhấp để dịch chuyển ngẫu nhiên'
+    locked-lore:
+      - '<red>Thế giới này hiện đang bị khóa'
+  nether:
+    slot: 12
+    material: NETHERRACK
+    name: '<#9CC0D9>ɴᴇᴛʜᴇʀ'
+    lore:
+      - '<white>Nhấp để dịch chuyển ngẫu nhiên'
+    locked-lore:
+      - '<red>Thế giới này hiện đang bị khóa'
+  the-end:
+    slot: 13
+    material: END_STONE
+    name: '<#9CC0D9>ᴛʜᴇ ᴇɴᴅ'
+    lore:
+      - '<white>Nhấp để dịch chuyển ngẫu nhiên'
+    locked-lore:
+      - '<red>Thế giới này hiện đang bị khóa'

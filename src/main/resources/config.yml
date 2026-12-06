@@ -1,59 +1,60 @@
 # ╭──────────────────────────────────────────────────────────────╮
 # │ SealCore - all-in-one Economy SMP plugin                     │
 # ╰──────────────────────────────────────────────────────────────╯
-# File cấu hình trung tâm của SealCore, quản lý các thiết lập chung của engine,
-# kết nối cơ sở dữ liệu và tích hợp các plugin bên ngoài.
+# Core configuration for engine settings, database storage, and plugin hooks.
+# Cấu hình trung tâm của SealCore: thiết lập hệ thống, database và hook plugin.
 #
-# Cấu hình riêng cho từng module nằm tại: modules/<module_id>/config.yml
-# Toàn bộ thông báo tin nhắn tới người chơi nằm tại: languages/<language_id>.yml
+# Per-module configs / Cấu hình từng module: modules/<module_id>/config.yml
+# Player messages / Toàn bộ tin nhắn:       languages/<language_id>.yml
 #
-# Các khóa bị thiếu sẽ được tự động khôi phục từ bản mặc định khi khởi động/reload,
-# giữ nguyên giá trị và chú thích của bạn.
-# Các khóa có đánh dấu [restart] chỉ có hiệu lực sau khi khởi động lại hoàn toàn server.
+# Missing keys are automatically restored with comments on startup/reload without overwriting edits.
+# Các khóa bị thiếu sẽ được tự động bổ sung kèm chú thích khi khởi động/reload mà không ghi đè thiết lập của bạn.
+# Keys marked [restart] require a full server restart / Khóa có nhãn [restart] cần khởi động lại server.
 
-# Phiên bản cấu hình - không tự ý chỉnh sửa. Dùng cho việc tự động migrate giữa các phiên bản.
+# Config schema version — do not edit manually / Phiên bản cấu hình — không tự ý sửa.
 config-version: 1
 
-# Tên file ngôn ngữ kích hoạt trong thư mục languages/.
-# en.yml là ngôn ngữ dự phòng (fallback) cho bất kỳ khóa nào thiếu trong file này.
+# Active language file inside languages/ (fallback: en.yml).
+# Tên file ngôn ngữ kích hoạt trong thư mục languages/ (dự phòng khi thiếu khóa: en.yml).
 lang: vi.yml
 
-# Cài đặt chung của hệ thống.
+# General engine settings / Cài đặt chung của hệ thống.
 general:
-  # Bật ghi log chi tiết phục vụ kiểm tra lỗi (debug).
+  # Enable verbose debug logging / Bật ghi log chi tiết để kiểm tra lỗi.
   debug: false
 
-# Cấu hình lưu trữ dữ liệu SQL (SQLite hoặc MySQL/MariaDB).
+# [restart] SQL storage configuration (SQLite or MySQL/MariaDB). Changes require a restart.
+# [restart] Cấu hình lưu trữ dữ liệu SQL (SQLite hoặc MySQL/MariaDB). Thay đổi cần khởi động lại server.
 storage:
-  # [restart] Loại database: sqlite hoặc mysql (MariaDB dùng chung tùy chọn mysql).
+  # Database backend: sqlite or mysql (MariaDB uses mysql) / Loại database: sqlite hoặc mysql.
   type: sqlite
-  # Tên file SQLite, lưu tương đối trong thư mục plugins/SealCore/data/.
+  # SQLite file name relative to plugins/SealCore/data/ / Tên file SQLite trong plugins/SealCore/data/.
   file: sealcore.db
-  # Cấu hình kết nối MySQL (bỏ qua nếu type là sqlite).
+  # MySQL connection settings (ignored for sqlite) / Kết nối MySQL (bỏ qua nếu dùng sqlite).
   host: localhost
   port: 3306
   database: sealcore
   username: root
   password: ''
   use-ssl: false
-  # Tiền tố cho các bảng của SealCore trong database (tránh trùng lặp khi dùng chung DB).
+  # Table name prefix to avoid collisions in shared databases / Tiền tố tên bảng để tránh trùng lặp.
   table-prefix: 'sealcore_'
-  # Cấu hình HikariCP Connection Pool.
+  # HikariCP connection pool tuning / Cấu hình HikariCP Connection Pool.
   pool:
     maximum-size: 10
     minimum-idle: 2
     connection-timeout-ms: 10000
     max-lifetime-ms: 1800000
 
-# Tích hợp với các plugin bên ngoài (Hooks).
+# External plugin integrations / Tích hợp plugin bên ngoài (Hooks).
 hooks:
-  # Tích hợp kinh tế với ExcellentEconomy.
+  # Economy integration via ExcellentEconomy / Tích hợp kinh tế qua ExcellentEconomy.
   excellent-economy:
-    # Nếu true: SealCore sẽ từ chối khởi động nếu thiếu ExcellentEconomy.
-    # Khuyến nghị bật true trên server chính thức (production).
+    # [restart] Refuse to start if ExcellentEconomy is missing (recommended true in production).
+    # [restart] Từ chối khởi động nếu thiếu ExcellentEconomy (khuyến nghị bật true trên server chính).
     required: false
-    # Ánh xạ mã tiền tệ của SealCore sang ID tiền tệ trong ExcellentEconomy.
-    # Các module của SealCore luôn tham chiếu theo khóa bên trái.
+    # Map SealCore currency keys (left) to ExcellentEconomy IDs (right). Deleted entries stay deleted.
+    # Ánh xạ mã tiền tệ SealCore (trái) sang ID trong ExcellentEconomy (phải). Mục đã xóa sẽ không tự tạo lại.
     currencies:
       money: money
       shards: shards
@@ -63,20 +64,21 @@ hooks:
       prime_key: prime_key
       crimson_key: crimson_key
       amethyst_key: amethyst_key
-    # Loại tiền tệ mặc định khi lệnh/tính năng không chỉ định loại tiền.
+    # Default currency when a command/feature omits it / Tiền tệ mặc định khi không chỉ định.
     default-currency: money
-  # Tích hợp phân giải placeholder PlaceholderAPI (%...%).
+  # PlaceholderAPI integration (%...%) / Tích hợp phân giải placeholder PlaceholderAPI (%...%).
   placeholderapi:
-    # Tự động parse PlaceholderAPI trong các tin nhắn gửi tới người chơi.
+    # Parse PlaceholderAPI placeholders in player messages & GUIs / Tự động parse PlaceholderAPI trong tin nhắn & GUI.
     parse-in-messages: true
-  # Tích hợp PacketEvents cho các tính năng can thiệp gói tin (hologram, scoreboard...).
+  # PacketEvents integration for client-side visuals / Tích hợp PacketEvents cho hiệu ứng/lore phía client.
   packetevents:
-    # [restart] Bật/tắt hook PacketEvents.
+    # [restart] Enable or disable PacketEvents hook / Bật hoặc tắt hook PacketEvents.
     enabled: true
 
-# Bật/tắt các module tính năng của plugin.
-# Các tùy chọn chi tiết của từng module nằm tại: modules/<module_id>/config.yml
-# Thay đổi tại đây có hiệu lực ngay sau khi chạy /sealcore reload.
+# Enable or disable feature modules (takes effect immediately on /sealcore reload).
+# Bật/tắt các module tính năng (áp dụng ngay sau khi chạy /sealcore reload).
+# Module settings / Cấu hình chi tiết nằm tại: modules/<module_id>/config.yml
 modules:
   economy: true
   combat: true
+  teleport: true

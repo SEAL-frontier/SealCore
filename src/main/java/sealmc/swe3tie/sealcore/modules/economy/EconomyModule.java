@@ -181,7 +181,8 @@ public final class EconomyModule extends SealModule {
     }
 
     private void loadEconomyFiles() throws ConfigException {
-        this.priceService.load(this.pricesFile.load().getConfigurationSection("prices"));
+        // Load and parse every file into locals first so a YAML typo leaves live state untouched.
+        YamlConfiguration pricesYaml = this.pricesFile.load();
 
         ConfigurationSection worthLoreSection = this.config().getConfigurationSection("worth-lore");
         if (worthLoreSection == null) {
@@ -190,10 +191,7 @@ public final class EconomyModule extends SealModule {
         if (worthLoreSection == null) {
             worthLoreSection = this.core.config().mainFile().config().getConfigurationSection("worth-lore");
         }
-        this.worthLoreConfig = WorthLoreConfig.load(worthLoreSection);
-        if (this.packetListener != null) {
-            this.packetListener.setConfig(this.worthLoreConfig);
-        }
+        WorthLoreConfig nextWorthLore = WorthLoreConfig.load(worthLoreSection);
 
         ConfigurationSection paginationSection = this.config().getConfigurationSection("pagination");
         if (paginationSection == null) {
@@ -202,11 +200,11 @@ public final class EconomyModule extends SealModule {
         if (paginationSection == null) {
             paginationSection = this.core.config().mainFile().config().getConfigurationSection("pagination");
         }
-        this.paginationConfig = PaginationConfig.load(paginationSection);
+        PaginationConfig nextPagination = PaginationConfig.load(paginationSection);
 
-        this.guiConfig = SellGuiConfig.load(this.sellGuiFile.load(), this.multiplierGuiFile.load(), this.paginationConfig);
-        this.sellHistoryGuiConfig = SellHistoryGuiConfig.load(this.sellHistoryGuiFile.load(), this.paginationConfig);
-        this.worthGuiConfig = WorthGuiConfig.load(this.worthGuiFile.load(), this.paginationConfig);
+        SellGuiConfig nextSellGui = SellGuiConfig.load(this.sellGuiFile.load(), this.multiplierGuiFile.load(), nextPagination);
+        SellHistoryGuiConfig nextSellHistoryGui = SellHistoryGuiConfig.load(this.sellHistoryGuiFile.load(), nextPagination);
+        WorthGuiConfig nextWorthGui = WorthGuiConfig.load(this.worthGuiFile.load(), nextPagination);
 
         Map<String, YamlConfiguration> categoryYamls = new java.util.LinkedHashMap<>();
         for (String id : BUNDLED_SHOP_CATEGORIES) {
@@ -215,35 +213,45 @@ public final class EconomyModule extends SealModule {
 
         java.nio.file.Path shopDir = this.core().getDataFolder().toPath().resolve("modules/economy/shop");
         if (java.nio.file.Files.isDirectory(shopDir)) {
+            List<java.nio.file.Path> customFiles;
             try (var stream = java.nio.file.Files.list(shopDir)) {
-                stream.filter(p -> p.getFileName().toString().endsWith(".yml")).forEach(p -> {
-                    String name = p.getFileName().toString();
-                    String id = name.substring(0, name.length() - 4);
-                    if (!categoryYamls.containsKey(id)) {
-                        try {
-                            categoryYamls.put(id, this.resolveFile("shop/" + name).load());
-                        } catch (Throwable t) {
-                            this.core.getLogger().log(java.util.logging.Level.WARNING,
-                                "Could not load custom shop category '" + name + "'", t);
-                        }
-                    }
-                });
-            } catch (Throwable t) {
-                this.core.getLogger().log(java.util.logging.Level.WARNING,
-                    "Could not list custom shop directory " + shopDir, t);
+                customFiles = stream.filter(p -> p.getFileName().toString().endsWith(".yml")).sorted().toList();
+            } catch (java.io.IOException e) {
+                throw new ConfigException("Could not list shop directory " + shopDir + ": " + e.getMessage(), e);
+            }
+            for (java.nio.file.Path p : customFiles) {
+                String name = p.getFileName().toString();
+                String id = name.substring(0, name.length() - 4);
+                if (!categoryYamls.containsKey(id)) {
+                    categoryYamls.put(id, this.resolveFile("shop/" + name).load());
+                }
             }
         }
 
-        this.shopCategoryGuiConfig = ShopCategoryGuiConfig.loadFromMap(categoryYamls);
+        ShopCategoryGuiConfig nextShopCategoryGui = ShopCategoryGuiConfig.loadFromMap(categoryYamls);
 
         Map<String, GuiConfigHelper.ItemDefinition> sectionIcons = new java.util.LinkedHashMap<>();
-        for (ShopCategoryGuiConfig.CategoryData cat : this.shopCategoryGuiConfig.categories().values()) {
+        for (ShopCategoryGuiConfig.CategoryData cat : nextShopCategoryGui.categories().values()) {
             if (cat.sectionItem() != null) {
                 sectionIcons.put(cat.id(), cat.sectionItem());
             }
         }
-        this.shopMainGuiConfig = ShopMainGuiConfig.load(this.shopMainGuiFile.load(), sectionIcons);
-        this.shopAmountGuiConfig = ShopAmountGuiConfig.load(this.shopAmountGuiFile.load());
+        ShopMainGuiConfig nextShopMainGui = ShopMainGuiConfig.load(this.shopMainGuiFile.load(), sectionIcons);
+        ShopAmountGuiConfig nextShopAmountGui = ShopAmountGuiConfig.load(this.shopAmountGuiFile.load());
+
+        // Commit all parsed configs together once every file succeeded.
+        this.priceService.load(pricesYaml.getConfigurationSection("prices"));
+        this.worthLoreConfig = nextWorthLore;
+        if (this.packetListener != null) {
+            this.packetListener.setConfig(nextWorthLore);
+        }
+        this.paginationConfig = nextPagination;
+        this.guiConfig = nextSellGui;
+        this.sellHistoryGuiConfig = nextSellHistoryGui;
+        this.worthGuiConfig = nextWorthGui;
+        this.shopCategoryGuiConfig = nextShopCategoryGui;
+        this.shopMainGuiConfig = nextShopMainGui;
+        this.shopAmountGuiConfig = nextShopAmountGui;
     }
 
     private YamlFile resolveGuiFile(String filename) {

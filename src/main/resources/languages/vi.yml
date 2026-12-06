@@ -5,6 +5,7 @@
 # Định dạng màu sắc: MiniMessage - https://docs.advntr.dev/minimessage/format.html
 #
 # Placeholder trong tin nhắn có dạng: {TÊN_PLACEHOLDER}
+# Có thể dùng {PREFIX} trong mọi tin nhắn (lấy từ core.prefix bên dưới).
 # Các placeholder cụ thể được liệt kê và giải thích ngay trước mỗi mục tin nhắn.
 # Nếu muốn ẩn hoàn toàn một tin nhắn, hãy đặt giá trị thành rỗng: ''
 
@@ -14,26 +15,29 @@ config-version: 1
 # │             Các tin nhắn hệ thống chung (Core)              │
 # ╰──────────────────────────────────────────────────────────────╯
 core:
+  # Tiền tố dùng chung cho mọi tin nhắn qua {PREFIX}. Đặt '' để ẩn.
+  prefix: '<#9CC0D9><bold>SealCore</bold></#9CC0D9> <dark_gray>»</dark_gray> '
+
   # Thông báo khi người chơi không có quyền thực hiện hành động.
-  no-permission: '<red>Bạn không có quyền làm điều này.'
+  no-permission: '{PREFIX}<red>Bạn không có quyền làm điều này.'
 
   # Thông báo khi console chạy lệnh chỉ dành riêng cho người chơi in-game.
-  players-only: '<red>Chỉ người chơi mới dùng được lệnh này.'
+  players-only: '{PREFIX}<red>Chỉ người chơi mới dùng được lệnh này.'
 
   # Thông báo khi không tìm thấy người chơi mục tiêu.
   # Placeholder: {PLAYER} - Tên người chơi không tìm thấy
-  player-not-found: '<red>Không tìm thấy người chơi <white>{PLAYER}</white>.'
+  player-not-found: '{PREFIX}<red>Không tìm thấy người chơi <white>{PLAYER}</white>.'
 
   # Thông báo khi nhập số lượng không hợp lệ.
   # Placeholder: {INPUT} - Chuỗi người chơi đã nhập vào
-  invalid-number: '<red><white>{INPUT}</white> không phải là số hợp lệ.'
+  invalid-number: '{PREFIX}<red><white>{INPUT}</white> không phải là số hợp lệ.'
 
   # Thông báo khi module/tính năng tương ứng đang bị tắt trong config.
-  module-disabled: '<red>Tính năng này đang tắt.'
+  module-disabled: '{PREFIX}<red>Tính năng này đang tắt.'
 
   # Thông báo khi tính năng cần một plugin phụ thuộc nhưng chưa được cài đặt trên server.
   # Placeholder: {HOOK} - Tên plugin phụ thuộc bị thiếu
-  hook-missing: '<red>Tính năng này cần <white>{HOOK}</white> nhưng chưa được cài.'
+  hook-missing: '{PREFIX}<red>Tính năng này cần <white>{HOOK}</white> nhưng chưa được cài.'
 
   # Thông báo hướng dẫn cú pháp lệnh (hiển thị trên actionbar kèm âm thanh villager no khi gõ sai cú pháp).
   # Placeholder: {USAGE} - Cú pháp chuẩn của lệnh (ví dụ: /pay <player> <amount>)
@@ -42,24 +46,27 @@ core:
   # Thông báo reload plugin (/sealcore reload).
   reload:
     # Placeholder: {TIME} - Thời gian reload (ms)
-    success: '<green>Đã tải lại trong <white>{TIME}ms</white>.'
+    success: '{PREFIX}<green>Đã tải lại trong <white>{TIME}ms</white>.'
+    # Hiển thị khi core tải lại thành công nhưng một hoặc nhiều module gặp lỗi.
+    # Placeholder: {TIME} - Thời gian reload (ms)
+    partial: '{PREFIX}<yellow>Core đã tải lại trong <white>{TIME}ms</white>, nhưng có module gặp lỗi:'
     # Placeholder: {ERROR} - Chi tiết lỗi
-    failed: '<red>Tải lại thất bại: <white>{ERROR}</white>. Xem console.'
+    failed: '{PREFIX}<red>Tải lại thất bại: <white>{ERROR}</white>. Xem console.'
 
   # Thông báo phiên bản plugin (/sealcore version).
   # Placeholder: {VERSION} - Phiên bản SealCore; {SERVER} - Tên và phiên bản máy chủ
-  version: '<gray>Đang chạy <#9CC0D9>SealCore {VERSION}</#9CC0D9> trên <white>{SERVER}</white>.'
+  version: '{PREFIX}<gray>Đang chạy <#9CC0D9>SealCore {VERSION}</#9CC0D9> trên <white>{SERVER}</white>.'
 
   # Thông báo quản lý module (/sealcore module).
   # Placeholder: {COUNT} - Số lượng; {MODULE} - ID module; {STATE} - Trạng thái; {ERROR} - Chi tiết lỗi
   module:
     list-header: '<gray>Module (<white>{COUNT}</white>):'
     list-entry: '<dark_gray> - </dark_gray><white>{MODULE}</white> <dark_gray>[</dark_gray>{STATE}<dark_gray>]</dark_gray>'
-    unknown: '<red>Không có module <white>{MODULE}</white>.'
-    enabled: '<green>Đã bật module <white>{MODULE}</white>.'
-    disabled: '<yellow>Đã tắt module <white>{MODULE}</white>.'
-    reloaded: '<green>Đã tải lại module <white>{MODULE}</white>.'
-    failed: '<red>Module <white>{MODULE}</white> lỗi: <white>{ERROR}</white>.'
+    unknown: '{PREFIX}<red>Không có module <white>{MODULE}</white>.'
+    enabled: '{PREFIX}<green>Đã bật module <white>{MODULE}</white>.'
+    disabled: '{PREFIX}<yellow>Đã tắt module <white>{MODULE}</white>.'
+    reloaded: '{PREFIX}<green>Đã tải lại module <white>{MODULE}</white>.'
+    failed: '{PREFIX}<red>Module <white>{MODULE}</white> lỗi: <white>{ERROR}</white>.'
 
   # Menu trợ giúp hiển thị khi chạy /sealcore.
   # Placeholder: {VERSION} - Phiên bản hiện tại của plugin
@@ -141,5 +148,65 @@ combat:
     # Hiển thị khi người chơi thoát game lúc đang giao tranh.
     # Placeholder: {PLAYER} - Người thoát; {KILLER} - Người đang giao tranh với họ
     surrender: '<red>☠ {PLAYER} đã đầu hàng khi chiến đấu với {KILLER}'
+
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: teleport                                             │
+# ╰──────────────────────────────────────────────────────────────╯
+teleport:
+  warmup:
+    # Hiển thị trên actionbar mỗi giây trong lúc đếm ngược trước khi dịch chuyển.
+    # Placeholder: {SECONDS} - Số giây còn lại
+    actionbar: '<white>Dịch chuyển trong <#9CC0D9>{SECONDS}s'
+    cancelled:
+      moved: '<red>Đã hủy dịch chuyển vì bạn đã di chuyển.'
+      damaged: '<red>Đã hủy dịch chuyển vì bạn bị tấn công.'
+      actionbar: '<red>Đã hủy dịch chuyển'
+    already-teleporting: '<red>Bạn đang trong quá trình dịch chuyển.'
+  rtp:
+    teleported:
+      chat: '<white>Bạn đã dịch chuyển ngẫu nhiên'
+      actionbar: '<white>Bạn đã dịch chuyển'
+    # Placeholder: {SECONDS} - Số giây còn lại phải chờ
+    cooldown: '<red>Chờ <white>{SECONDS}s</white> trước khi dịch chuyển ngẫu nhiên tiếp.'
+    # Placeholder: {WORLD} - Tên chiều không gian
+    world-locked: '<red>Thế giới <#9CC0D9>{WORLD}</#9CC0D9> <red>hiện đang bị khóa hoặc không khả dụng.'
+  tpa:
+    sent:
+      # Placeholder: {PLAYER} - Tên người nhận
+      tpa-chat: '<white>Bạn đã gửi yêu cầu dịch chuyển tới <#9CC0D9>{PLAYER}'
+      tpahere-chat: '<white>Bạn đã gửi yêu cầu dịch chuyển <#9CC0D9>{PLAYER} <white>tới bạn'
+      actionbar: '<white>Bạn đã gửi một yêu cầu dịch chuyển'
+    received:
+      # Placeholder: {PLAYER} - Tên người gửi
+      tpa-chat: '<#9CC0D9>[NHẤP] {PLAYER} <white>đã gửi yêu cầu dịch chuyển đến bạn'
+      tpahere-chat: '<#9CC0D9>[NHẤP] {PLAYER} <white>đã gửi yêu cầu bạn dịch chuyển đến họ'
+      hover: '<gray>Nhấp để mở giao diện chấp nhận'
+    accepted:
+      # Placeholder: {PLAYER} - Tên người chơi còn lại
+      receiver: '<white>Bạn đã chấp nhận yêu cầu dịch chuyển từ <#9CC0D9>{PLAYER}'
+      sender: '<#9CC0D9>{PLAYER} <white>đã chấp nhận yêu cầu dịch chuyển của bạn'
+    # Placeholder: {PLAYER} - Tên người gửi
+    declined: '<red>Bạn đã từ chối yêu cầu dịch chuyển từ <#9CC0D9>{PLAYER}'
+    cancelled:
+      # Placeholder: {PLAYER} - Tên người chơi còn lại
+      sender: '<yellow>Bạn đã huỷ yêu cầu dịch chuyển tới <#9CC0D9>{PLAYER}'
+      receiver: '<#9CC0D9>{PLAYER} <gray>đã huỷ yêu cầu dịch chuyển.'
+    teleported:
+      # Placeholder: {PLAYER} - Tên người chơi đích
+      chat: '<white>Bạn đã dịch chuyển tới <#9CC0D9>{PLAYER}'
+      actionbar: '<white>Bạn đã dịch chuyển'
+    self: '<red>Bạn không thể gửi yêu cầu dịch chuyển cho chính mình.'
+    no-request: '<red>Bạn không có yêu cầu dịch chuyển nào đang chờ.'
+    # Placeholder: {PLAYER} - Tên người gửi
+    no-request-from: '<red>Không có yêu cầu dịch chuyển nào từ <#9CC0D9>{PLAYER}'
+    no-outgoing: '<red>Bạn không có yêu cầu dịch chuyển nào để huỷ.'
+    # Placeholder: {PLAYER} - Tên người nhận
+    no-outgoing-to: '<red>Bạn không có yêu cầu dịch chuyển nào tới <#9CC0D9>{PLAYER}'
+    # Placeholder: {SECONDS} - Số giây còn lại phải chờ
+    cooldown: '<red>Chờ <white>{SECONDS}s</white> trước khi gửi yêu cầu tiếp.'
+    # Placeholder: {PLAYER} - Tên người chơi mục tiêu
+    target-offline: '<red>Người chơi <#9CC0D9>{PLAYER} <red>đã thoát khỏi máy chủ.'
+    # Placeholder: {PLAYER} - Tên người chơi mục tiêu
+    target-in-combat: '<red>Người chơi <#9CC0D9>{PLAYER} <red>đang trong giao tranh.'
 
 

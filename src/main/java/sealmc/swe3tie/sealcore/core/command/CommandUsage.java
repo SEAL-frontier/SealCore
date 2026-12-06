@@ -24,11 +24,11 @@ public final class CommandUsage {
      * @param usage  usage example string, e.g. {@code "/pay <player> <amount>"}
      */
     public static void send(@NotNull LangService lang, @NotNull CommandSender sender, @NotNull String usage) {
-        var component = lang.component("core.command-usage", sender, Placeholder.unparsed("usage", usage));
+        var component = lang.componentOrNull("core.command-usage", sender, Placeholder.unparsed("usage", usage));
         if (sender instanceof Player player) {
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
-            player.sendActionBar(component);
-        } else {
+            if (component != null) player.sendActionBar(component);
+        } else if (component != null) {
             sender.sendMessage(component);
         }
     }

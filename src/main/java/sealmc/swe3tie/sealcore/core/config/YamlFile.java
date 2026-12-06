@@ -13,14 +13,17 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
  * A YAML file on disk backed by an optional default resource from the jar.
  * <p>
- * On every {@link #load()} the file is created from the default if missing, and any key present in
+ * On every {@link #load()} the file is created from the default if missing, any registered
+ * {@link Migration} steps newer than {@code config-version} are applied, and any key present in
  * the default but missing on disk is copied over with its comments. User values are never
  * overwritten. Paths listed as <em>free sections</em> (for example a user editable map of
  * currencies) are only seeded when the section itself is absent, so deleted entries stay deleted.
@@ -29,24 +32,40 @@ public final class YamlFile {
 
     public static final String VERSION_KEY = "config-version";
 
+    /**
+     * Schema migration step applied to an existing file when its {@code config-version} is below
+     * {@link #targetVersion()}.
+     */
+    public record Migration(int targetVersion, @NotNull Consumer<YamlConfiguration> step) {
+    }
+
     private final Path path;
     private final Supplier<InputStream> defaults;
     private final Set<String> freeSections;
+    private final List<Migration> migrations;
 
     private volatile YamlConfiguration config = new YamlConfiguration();
 
     public YamlFile(@NotNull Path path, @Nullable Supplier<InputStream> defaults, @NotNull Collection<String> freeSections) {
+        this(path, defaults, freeSections, List.of());
+    }
+
+    public YamlFile(@NotNull Path path, @Nullable Supplier<InputStream> defaults,
+                    @NotNull Collection<String> freeSections, @NotNull List<Migration> migrations) {
         this.path = path;
         this.defaults = defaults;
         this.freeSections = Set.copyOf(freeSections);
+        this.migrations = migrations.stream()
+            .sorted(Comparator.comparingInt(Migration::targetVersion))
+            .toList();
     }
 
     public YamlFile(@NotNull Path path, @Nullable Supplier<InputStream> defaults) {
-        this(path, defaults, List.of());
+        this(path, defaults, List.of(), List.of());
     }
 
     /**
-     * Loads (and creates/merges) the file.
+     * Loads (and creates/migrates/merges) the file.
      *
      * @throws ConfigException when the file on disk is not valid YAML or cannot be written
      */
@@ -54,31 +73,60 @@ public final class YamlFile {
     public YamlConfiguration load() throws ConfigException {
         YamlConfiguration defaultConfig = this.loadDefaults();
         YamlConfiguration loaded = new YamlConfiguration();
+        boolean existed = Files.exists(this.path);
 
         try {
-            if (Files.exists(this.path)) {
+            if (existed) {
                 loaded.loadFromString(Files.readString(this.path, StandardCharsets.UTF_8));
             }
         } catch (IOException | InvalidConfigurationException e) {
-            throw new ConfigException("Invalid YAML in " + this.path.getFileName() + ": " + e.getMessage(), e);
+            throw new ConfigException("Invalid YAML in " + this.displayName() + ": " + e.getMessage(), e);
         }
 
-        boolean changed = !Files.exists(this.path) && defaultConfig != null;
+        boolean changed = !existed && defaultConfig != null;
+        if (existed && !this.migrations.isEmpty()) {
+            changed |= this.applyMigrations(loaded);
+        }
         if (defaultConfig != null) {
             changed |= mergeDefaults(loaded, defaultConfig, this.freeSections);
         }
 
         if (changed) {
             try {
-                Files.createDirectories(this.path.getParent());
+                Path parent = this.path.getParent();
+                if (parent != null) Files.createDirectories(parent);
                 Files.writeString(this.path, loaded.saveToString(), StandardCharsets.UTF_8);
             } catch (IOException e) {
-                throw new ConfigException("Could not write " + this.path.getFileName() + ": " + e.getMessage(), e);
+                throw new ConfigException("Could not write " + this.displayName() + ": " + e.getMessage(), e);
             }
         }
 
         this.config = loaded;
         return loaded;
+    }
+
+    private boolean applyMigrations(@NotNull YamlConfiguration loaded) {
+        int currentVersion = loaded.getInt(VERSION_KEY, 0);
+        boolean migrated = false;
+        for (Migration migration : this.migrations) {
+            if (migration.targetVersion() > currentVersion) {
+                migration.step().accept(loaded);
+                loaded.set(VERSION_KEY, migration.targetVersion());
+                currentVersion = migration.targetVersion();
+                migrated = true;
+            }
+        }
+        return migrated;
+    }
+
+    @NotNull
+    private String displayName() {
+        Path parent = this.path.getParent();
+        Path fileName = this.path.getFileName();
+        if (parent != null && parent.getFileName() != null && fileName != null) {
+            return parent.getFileName() + "/" + fileName;
+        }
+        return fileName != null ? fileName.toString() : this.path.toString();
     }
 
     @NotNull

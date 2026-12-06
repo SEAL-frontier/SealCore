@@ -3,10 +3,12 @@ package sealmc.swe3tie.sealcore.core.module;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
+import sealmc.swe3tie.sealcore.core.config.ConfigException;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -23,6 +25,7 @@ public final class ModuleManager {
     private final Object lifecycleLock = new Object();
     private final Map<String, SealModule> modules = new LinkedHashMap<>();
     private final Map<String, String> lastError = new LinkedHashMap<>();
+    private Map<String, String> lastSyncErrors = Map.of();
     private List<String> order = List.of();
 
     public ModuleManager(@NotNull SealCore core) {
@@ -52,12 +55,27 @@ public final class ModuleManager {
     /** Applies config.yml toggles to every module, in dependency order. Also used on reload. */
     public void sync() {
         boolean changed = false;
+        Map<String, String> syncErrors = new LinkedHashMap<>();
         synchronized (this.lifecycleLock) {
             for (String id : this.order) {
-                changed |= this.apply(this.modules.get(id), false);
+                SealModule module = this.modules.get(id);
+                changed |= this.apply(module, false);
+                if (module.state() == ModuleState.FAILED || (module.isActive() && this.lastError.containsKey(id))) {
+                    String err = this.lastError.get(id);
+                    if (err != null) syncErrors.put(module.id(), err);
+                }
             }
+            this.lastSyncErrors = Collections.unmodifiableMap(syncErrors);
         }
         if (changed) this.core.commands().refreshOnlinePlayers();
+    }
+
+    /** Module errors encountered during the most recent {@link #sync()} call. */
+    @NotNull
+    public Map<String, String> lastSyncErrors() {
+        synchronized (this.lifecycleLock) {
+            return this.lastSyncErrors;
+        }
     }
 
     public void disableAll() {
@@ -117,12 +135,9 @@ public final class ModuleManager {
         boolean changed;
         String failure;
         synchronized (this.lifecycleLock) {
-            if (!module.isActive()) {
-                changed = this.apply(module, true);
-            } else {
-                changed = this.apply(module, true);
-            }
-            failure = module.isActive() ? null : this.describeFailure(module);
+            changed = this.apply(module, true);
+            String id = module.id().toLowerCase(Locale.ROOT);
+            failure = (!module.isActive() || this.lastError.containsKey(id)) ? this.describeFailure(module) : null;
         }
         if (changed) this.core.commands().refreshOnlinePlayers();
         return failure;
@@ -195,6 +210,19 @@ public final class ModuleManager {
             }
             this.lastError.remove(id);
             return !wasActive && module.isActive();
+        } catch (ConfigException e) {
+            String message = String.valueOf(e.getMessage());
+            this.lastError.put(id, message);
+            if (wasActive) {
+                // Keep the running module alive with its previous valid config when a reload edit has broken YAML.
+                this.core.getLogger().warning("Module '" + module.id() + "' reload failed (keeping previous config): " + message);
+                return false;
+            }
+            module.release();
+            module.setState(ModuleState.FAILED);
+            this.core.getLogger().log(Level.SEVERE, "Module '" + module.id() + "' failed: " + message, e);
+            this.disableInternal(module, true);
+            return false;
         } catch (Exception | LinkageError e) {
             if (wasActive) {
                 module.disable();

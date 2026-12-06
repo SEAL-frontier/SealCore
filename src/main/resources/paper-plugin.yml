@@ -39,6 +39,13 @@ permissions:
       sealcore.economy.shop: true
       sealcore.economy.worth: true
       sealcore.combat.bypass: true
+      sealcore.teleport.rtp: true
+      sealcore.teleport.rtp.bypass: true
+      sealcore.teleport.tpa: true
+      sealcore.teleport.tpahere: true
+      sealcore.teleport.tpaccept: true
+      sealcore.teleport.tpcancel: true
+      sealcore.teleport.tpa.bypass: true
   sealcore.combat.bypass:
     description: Bypass combat teleport block.
     default: op
@@ -62,4 +69,28 @@ permissions:
     default: true
   sealcore.economy.pay.bypass:
     description: Bypass cooldown and transaction limits for /pay.
+    default: op
+  sealcore.teleport.warmup.bypass:
+    description: Bypass teleport warmup countdown.
+    default: false
+  sealcore.teleport.rtp:
+    description: Allow opening the random teleport GUI via /rtp.
+    default: true
+  sealcore.teleport.rtp.bypass:
+    description: Bypass cooldown for /rtp.
+    default: op
+  sealcore.teleport.tpa:
+    description: Allow sending teleport requests via /tpa.
+    default: true
+  sealcore.teleport.tpahere:
+    description: Allow sending teleport-here requests via /tpahere.
+    default: true
+  sealcore.teleport.tpaccept:
+    description: Allow accepting teleport requests via /tpaccept.
+    default: true
+  sealcore.teleport.tpcancel:
+    description: Allow cancelling outgoing teleport requests via /tpcancel.
+    default: true
+  sealcore.teleport.tpa.bypass:
+    description: Bypass send cooldown for /tpa and /tpahere.
     default: op

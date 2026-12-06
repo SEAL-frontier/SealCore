@@ -15,6 +15,7 @@ import sealmc.swe3tie.sealcore.core.scheduler.SealScheduler;
 import sealmc.swe3tie.sealcore.core.storage.StorageService;
 import sealmc.swe3tie.sealcore.modules.combat.CombatModule;
 import sealmc.swe3tie.sealcore.modules.economy.EconomyModule;
+import sealmc.swe3tie.sealcore.modules.teleport.TeleportModule;
 import java.util.logging.Level;
 
 /** SealCore: all-in-one Economy SMP plugin for Paper and Folia. */
@@ -61,6 +62,7 @@ public final class SealCore extends JavaPlugin {
         this.modules = new ModuleManager(this);
         this.modules.register(new EconomyModule(this));
         this.modules.register(new CombatModule(this));
+        this.modules.register(new TeleportModule(this));
         this.modules.freeze();
         this.modules.sync();
 

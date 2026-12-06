@@ -195,12 +195,12 @@ public final class PayCommand {
                             Placeholder.unparsed("money", unformatted),
                             Placeholder.unparsed("money_formatted", formatted),
                             Placeholder.unparsed("player", targetName));
-                        sender.sendActionBar(lang.component("economy.pay.sender.actionbar", sender,
+                        lang.sendActionBar(sender, "economy.pay.sender.actionbar",
                             Placeholder.unparsed("amount", unformatted),
                             Placeholder.unparsed("amount_formatted", formatted),
                             Placeholder.unparsed("money", unformatted),
                             Placeholder.unparsed("money_formatted", formatted),
-                            Placeholder.unparsed("player", targetName)));
+                            Placeholder.unparsed("player", targetName));
                     });
 
                     // Receiver feedback
@@ -213,12 +213,12 @@ public final class PayCommand {
                                 Placeholder.unparsed("money", unformatted),
                                 Placeholder.unparsed("money_formatted", formatted),
                                 Placeholder.unparsed("player", senderName));
-                            target.sendActionBar(lang.component("economy.pay.receiver.actionbar", target,
+                            lang.sendActionBar(target, "economy.pay.receiver.actionbar",
                                 Placeholder.unparsed("amount", unformatted),
                                 Placeholder.unparsed("amount_formatted", formatted),
                                 Placeholder.unparsed("money", unformatted),
                                 Placeholder.unparsed("money_formatted", formatted),
-                                Placeholder.unparsed("player", senderName)));
+                                Placeholder.unparsed("player", senderName));
                         });
                     } else {
                         // Persist offline notification

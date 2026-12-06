@@ -66,7 +66,7 @@ public final class CombatListener implements Listener {
                 this.endFight(victim, null);
                 return;
             }
-            event.deathMessage(this.core.lang().component(
+            event.deathMessage(this.core.lang().componentOrNull(
                 "combat.death.surrender",
                 null,
                 Placeholder.unparsed("player", victim.getName()),
@@ -94,7 +94,7 @@ public final class CombatListener implements Listener {
             return;
         }
 
-        event.deathMessage(this.core.lang().component(
+        event.deathMessage(this.core.lang().componentOrNull(
             "combat.death.pvp",
             null,
             Placeholder.unparsed("player", victim.getName()),
@@ -285,7 +285,7 @@ public final class CombatListener implements Listener {
                 this.core.scheduler().entity(killer, () -> {
                     if (!killer.isOnline()) return;
                     this.core.lang().send(killer, "combat.kill.reward-chat", resolvers);
-                    killer.sendActionBar(this.core.lang().component("combat.kill.reward-actionbar", killer, resolvers));
+                    this.core.lang().sendActionBar(killer, "combat.kill.reward-actionbar", resolvers);
                 });
             });
         }).exceptionally(ex -> {
