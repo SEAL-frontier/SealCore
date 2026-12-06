@@ -8,13 +8,17 @@ import io.papermc.paper.command.brigadier.Commands;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.config.ConfigException;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.module.SealModule;
+import sealmc.swe3tie.sealcore.modules.teleport.TeleportModule;
+import sealmc.swe3tie.sealcore.modules.teleport.warp.WarpSubmodule;
 
 import java.util.List;
+import java.util.Locale;
 
 /** {@code /sealcore reload | module <list|enable|disable|reload> [id] | version | debug}. */
 public final class SealCommand {
@@ -37,7 +41,8 @@ public final class SealCommand {
             || sender.hasPermission(BASE)
             || sender.hasPermission(BASE + ".reload")
             || sender.hasPermission(BASE + ".debug")
-            || sender.hasPermission(BASE + ".module");
+            || sender.hasPermission(BASE + ".module")
+            || sender.hasPermission(BASE + ".warp");
     }
 
     public void register(@NotNull CommandService commands) {
@@ -51,7 +56,8 @@ public final class SealCommand {
             .then(Commands.literal("debug")
                 .requires(s -> isAdmin(s.getSender()) || s.getSender().hasPermission(BASE + ".debug"))
                 .executes(ctx -> this.debug(ctx.getSource().getSender())))
-            .then(this.moduleNode());
+            .then(this.moduleNode())
+            .then(this.warpNode());
 
         commands.register(() -> true, root, "SealCore administration", List.of("sc"), null);
     }
@@ -67,6 +73,82 @@ public final class SealCommand {
             .then(this.moduleAction("enable", this::enableModule))
             .then(this.moduleAction("disable", this::disableModule))
             .then(this.moduleAction("reload", this::reloadModule));
+    }
+
+    private LiteralArgumentBuilder<CommandSourceStack> warpNode() {
+        return Commands.literal("warp")
+            .requires(s -> isAdmin(s.getSender()) || s.getSender().hasPermission(BASE + ".warp"))
+            .executes(ctx -> {
+                CommandUsage.send(this.core.lang(), ctx.getSource().getSender(), "/sealcore warp <set|remove> <warp_name> [alias]");
+                return 0;
+            })
+            .then(Commands.literal("set")
+                .executes(ctx -> {
+                    CommandUsage.send(this.core.lang(), ctx.getSource().getSender(), "/sealcore warp set <warp_name> [alias]");
+                    return 0;
+                })
+                .then(Commands.argument("warp_name", StringArgumentType.word())
+                    .executes(ctx -> this.setWarp(
+                        ctx.getSource().getSender(),
+                        StringArgumentType.getString(ctx, "warp_name"),
+                        null
+                    ))
+                    .then(Commands.argument("alias", StringArgumentType.word())
+                        .executes(ctx -> this.setWarp(
+                            ctx.getSource().getSender(),
+                            StringArgumentType.getString(ctx, "warp_name"),
+                            StringArgumentType.getString(ctx, "alias")
+                        )))))
+            .then(Commands.literal("remove")
+                .executes(ctx -> {
+                    CommandUsage.send(this.core.lang(), ctx.getSource().getSender(), "/sealcore warp remove <warp_name>");
+                    return 0;
+                })
+                .then(Commands.argument("warp_name", StringArgumentType.word())
+                    .suggests((ctx, builder) -> {
+                        WarpSubmodule warp = this.activeWarpSubmodule();
+                        if (warp != null) {
+                            String rem = builder.getRemainingLowerCase();
+                            warp.store().names().stream()
+                                .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(rem))
+                                .forEach(builder::suggest);
+                        }
+                        return builder.buildFuture();
+                    })
+                    .executes(ctx -> this.removeWarp(
+                        ctx.getSource().getSender(),
+                        StringArgumentType.getString(ctx, "warp_name")
+                    ))));
+    }
+
+    private WarpSubmodule activeWarpSubmodule() {
+        if (!(this.core.modules().find("teleport") instanceof TeleportModule tp) || !tp.isActive()) {
+            return null;
+        }
+        WarpSubmodule warp = tp.warp();
+        return warp.isEnabled() ? warp : null;
+    }
+
+    private int setWarp(CommandSender sender, String warpName, String alias) {
+        if (!(sender instanceof Player player)) {
+            this.core.lang().send(sender, "core.players-only");
+            return 0;
+        }
+        WarpSubmodule warp = this.activeWarpSubmodule();
+        if (warp == null) {
+            this.core.lang().send(player, "core.module-disabled");
+            return 0;
+        }
+        return warp.service().setWarp(player, warpName, alias) ? 1 : 0;
+    }
+
+    private int removeWarp(CommandSender sender, String warpName) {
+        WarpSubmodule warp = this.activeWarpSubmodule();
+        if (warp == null) {
+            this.core.lang().send(sender, "core.module-disabled");
+            return 0;
+        }
+        return warp.service().removeWarp(sender, warpName) ? 1 : 0;
     }
 
     private LiteralArgumentBuilder<CommandSourceStack> moduleAction(String name, ModuleAction action) {

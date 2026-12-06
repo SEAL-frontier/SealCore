@@ -21,28 +21,12 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 
 ---
 
-## ✨ Features
+## ✨ Modules
 
-### 💰 Economy (`economy`)
-- **Sell GUI (`/sell`)**: Drag-and-drop selling with live title value previews, full Shulker Box and Bundle support, and safe item return on unsellable items or failed deposits.
-- **Sell Multipliers (`/sell multiplier`)**: Category-based progression milestones (Crops, Ores, Mobs, Natural, Tools, Fish, Books, Potions, Blocks) that permanently boost sell payouts.
-- **Sell History (`/sell history`)**: Paginated, sortable, and filterable GUI backed by persistent SQL storage.
-- **Server Shop (`/shop`)**: Categorized shop menus (`modules/economy/shop/*.yml`) with a flexible quantity selector, multi-currency support (`money`, `shards`, key rewards), and inventory/balance guards.
-- **Item Worth (`/worth` & Packet Lore)**: Paginated worth browser plus client-side item worth lore injected via PacketEvents without modifying server-side item NBT.
-- **Payments & Balances (`/balance`, `/pay`)**: Shorthand amount parsing (`10k`, `1.5m`, `2b`, `5t`), configurable limits and cooldowns, and offline payment notifications delivered on join.
-
-### ⚔️ Combat (`combat`)
-- **PvP Combat Tagging**: Configurable combat timer with live actionbar countdowns, resolving players from melee, projectiles, TNT, area effect clouds, and lightning.
-- **Command Blocking**: Blocks configurable teleport/escape commands (including namespaced variants like `/essentials:spawn`) while tagged.
-- **Anti-Combat-Log**: Punishes players who disconnect during combat (`punish-quit`), crediting the last attacker with the kill and loot drops, plus optional client-side PacketEvents lightning visible only to the combatants.
-- **Kill Rewards**: Configurable currency rewards (default: `shards`) with SQL-persisted per-killer/victim cooldowns.
-
-### ⚙️ Core Engine
-- **Paper & Folia Native**: Unified region, entity, global, and async scheduling with zero `BukkitScheduler` usage.
-- **Runtime Module Management**: Enable, disable, or reload individual modules and configurations at runtime via `/sealcore reload` and `/sealcore module`.
-- **Auto-Merging YAML Configs**: Missing keys and comments are restored from bundled defaults on load while preserving user values and user-owned sections.
-- **Multi-Language MiniMessage**: Bundled English (`en.yml`) and Vietnamese (`vi.yml`) translations with automatic fallback and PlaceholderAPI support.
-- **Lightweight Packaging**: Runtime libraries (`HikariCP`, `sqlite-jdbc`, `mysql-connector-j`) are resolved at server boot via Paper's `PluginLoader` instead of inflating the plugin JAR.
+- **💰 Economy (`economy`)** — Drag-and-drop `/sell` GUI (Shulker/Bundle support & multipliers), SQL `/sell history`, categorized `/shop`, `/worth` + PacketEvents lore, and `/balance` / `/pay`.
+- **⚔️ Combat (`combat`)** — PvP combat tagging with actionbar countdown, escape-command blocking, anti-combat-log drops + client-side lightning, and SQL-cooldown kill rewards.
+- **🧭 Teleport (`teleport`)** — Shared 5s warmup, `/rtp` (3-row GUI, live world-border & Nether/End safety, background spot cache), `/tpa` / `/tpahere` / `/tpaccept` / `/tpcancel` GUIs, and `/warp` with per-warp aliases and bypass worlds.
+- **⚙️ Core Engine** — Paper & Folia native scheduling, runtime module/submodule toggles (`/sealcore reload`), auto-merging YAML configs, `en.yml`/`vi.yml` MiniMessage localization, and `PluginLoader` library resolution.
 
 ---
 
@@ -50,6 +34,7 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 
 - [x] **economy** — `/sell`, `/sell multiplier`, `/sell history`, `/shop`, `/worth`, packet worth lore, `/balance`, `/pay`
 - [x] **combat** — PvP combat tagging, command blocking, combat-log punishment, fake lightning, kill rewards
+- [x] **teleport** — `/rtp`, `/tpa`, `/tpahere`, `/tpaccept`, `/tpcancel`, `/warp` (shared 5s warmup)
 - [ ] **shards** — AFK shard rewards & custom Amethyst gear
 - [ ] **auction** — Player-to-player auction house
 - [ ] **bounty** — Player bounty hunting system
@@ -58,7 +43,6 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 - [ ] **stats** — Survival statistics & leaderboards
 - [ ] **spawner** — Virtual spawners for lag-free grinding
 - [ ] **team** — Player teams / guilds & shared perks
-- [ ] **teleport** — `/warp`, `/tpa`, `/tpahere`, `/spawn`, `/back`
 
 ---
 
@@ -71,13 +55,18 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 | `/sell [multiplier \| history]` (`/sel`) | Open the sell GUI, multiplier progression, or history | `sealcore.economy.sell` |
 | `/worth` | Open the item worth browser GUI | `sealcore.economy.worth` |
 | `/shop` | Open the server shop GUI | `sealcore.economy.shop` |
+| `/rtp` (`/wild`) | Open the random teleport GUI (Overworld / Nether / The End) | `sealcore.teleport.rtp` (`sealcore.teleport.rtp.bypass`) |
+| `/tpa <player>`, `/tpahere <player>` | Send a teleport request with confirmation GUI | `sealcore.teleport.tpa`, `sealcore.teleport.tpahere` |
+| `/tpaccept [player]`, `/tpcancel [player]` | Accept (GUI) or cancel a pending teleport request | `sealcore.teleport.tpaccept`, `sealcore.teleport.tpcancel` |
+| `/warp [warp]` (`/<alias>`) | List warps or teleport to a warp | `sealcore.teleport.warp` |
+| `/sealcore warp <set\|remove> <name> [alias]` | Create or remove server warps | `sealcore.command.warp` |
 | `/sealcore version` (`/sc`) | Display plugin and server version | *(everyone)* |
 | `/sealcore reload` | Reload configs, languages, hooks, and module toggles | `sealcore.command.reload` |
 | `/sealcore debug` | Show hook, storage, language, and module diagnostics | `sealcore.command.debug` |
 | `/sealcore module <list\|enable\|disable\|reload> [id]` | Manage modules at runtime | `sealcore.command.module` |
 
-- `sealcore.admin` *(default: `op`)* grants all admin subcommands and bypass permissions (`sealcore.combat.bypass`, `sealcore.economy.pay.bypass`).
-- Player economy permissions (`balance`, `pay`, `sell`, `shop`, `worth`) default to `true`.
+- `sealcore.admin` *(default: `op`)* grants all admin subcommands and bypass permissions (`sealcore.combat.bypass`, `sealcore.economy.pay.bypass`, `sealcore.teleport.rtp.bypass`, `sealcore.teleport.tpa.bypass`).
+- Player economy and teleport permissions default to `true`; `sealcore.teleport.warmup.bypass` defaults to `false`.
 
 ---
 
@@ -114,10 +103,15 @@ When **PlaceholderAPI** is installed, SealCore registers the `%sealcore_<module>
    │   └── vi.yml
    └── modules/
        ├── combat/config.yml
-       └── economy/
+       ├── economy/
+       │   ├── config.yml
+       │   ├── prices.yml
+       │   ├── gui/
+       │   └── shop/
+       └── teleport/
            ├── config.yml
-           ├── prices.yml
-           ├── gui/
+           ├── warps.yml
+           └── gui/
            └── shop/
    ```
 3. Configure your language (`en.yml` or `vi.yml`), database (`sqlite` or `mysql`), and module settings, then run `/sealcore reload` (storage backend and command name/alias edits require a restart).

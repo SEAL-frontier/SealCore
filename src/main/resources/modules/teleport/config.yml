@@ -80,3 +80,15 @@ submodules:
     # Cooldown between sending requests in seconds (0 = disabled)
     cooldown-seconds: 5
     bypass-permission: sealcore.teleport.tpa.bypass
+  warp:
+    enabled: true
+    # [restart] Command configuration / Cấu hình lệnh /warp
+    command:
+      name: warp
+      aliases:
+        - warps
+      permission: sealcore.teleport.warp
+    # Worlds where /warp skips the 5s warmup / Thế giới bỏ qua đếm ngược 5s khi dùng /warp
+    warmup-bypass-worlds:
+      - spawn
+      - afk

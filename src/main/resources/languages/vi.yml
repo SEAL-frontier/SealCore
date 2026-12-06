@@ -208,5 +208,23 @@ teleport:
     target-offline: '<red>Người chơi <#9CC0D9>{PLAYER} <red>đã thoát khỏi máy chủ.'
     # Placeholder: {PLAYER} - Tên người chơi mục tiêu
     target-in-combat: '<red>Người chơi <#9CC0D9>{PLAYER} <red>đang trong giao tranh.'
+  warp:
+    teleported:
+      # Placeholder: {WARP} - Tên warp
+      chat: '<white>Bạn đã dịch chuyển tới warp <#9CC0D9>{WARP}'
+      actionbar: '<white>Bạn đã dịch chuyển'
+    # Placeholder: {WARP} - Tên warp
+    not-found: '<red>Không tìm thấy warp <#9CC0D9>{WARP}'
+    # Placeholder: {WARP} - Tên warp
+    world-missing: '<red>Thế giới của warp <#9CC0D9>{WARP} <red>hiện không khả dụng.'
+    list-empty: '<gray>Hiện chưa có warp nào được thiết lập.'
+    # Placeholder: {COUNT} - Số lượng warp; {WARPS} - Danh sách tên warp
+    list: '<gray>Danh sách warp (<white>{COUNT}</white>): <#9CC0D9>{WARPS}'
+    # Placeholder: {WARP} - Tên warp
+    set: '{PREFIX}<green>Đã đặt warp <#9CC0D9>{WARP}</#9CC0D9> tại vị trí hiện tại.'
+    # Placeholder: {WARP} - Tên warp; {ALIAS} - Lệnh tắt
+    set-with-alias: '{PREFIX}<green>Đã đặt warp <#9CC0D9>{WARP}</#9CC0D9> với lệnh tắt <white>/{ALIAS}</white>.'
+    # Placeholder: {WARP} - Tên warp
+    removed: '{PREFIX}<yellow>Đã xóa warp <#9CC0D9>{WARP}</#9CC0D9>.'
 
 

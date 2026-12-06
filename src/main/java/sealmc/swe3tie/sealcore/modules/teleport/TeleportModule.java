@@ -6,15 +6,17 @@ import sealmc.swe3tie.sealcore.core.config.YamlFile;
 import sealmc.swe3tie.sealcore.core.module.SealModule;
 import sealmc.swe3tie.sealcore.modules.teleport.rtp.RtpSubmodule;
 import sealmc.swe3tie.sealcore.modules.teleport.tpa.TpaSubmodule;
+import sealmc.swe3tie.sealcore.modules.teleport.warp.WarpSubmodule;
 
 /**
- * Teleport module hosting shared warmup handling and teleportation submodules (e.g., {@code rtp}, {@code tpa}).
+ * Teleport module hosting shared warmup handling and teleportation submodules (e.g., {@code rtp}, {@code tpa}, {@code warp}).
  */
 public final class TeleportModule extends SealModule {
 
     private final TeleportWarmupService warmup;
     private final RtpSubmodule rtp;
     private final TpaSubmodule tpa;
+    private final WarpSubmodule warp;
     private volatile TeleportConfig teleportConfig = TeleportConfig.load(null);
 
     public TeleportModule(@NotNull SealCore core) {
@@ -22,12 +24,14 @@ public final class TeleportModule extends SealModule {
         this.warmup = new TeleportWarmupService(this);
         this.rtp = this.addSubmodule(new RtpSubmodule(this));
         this.tpa = this.addSubmodule(new TpaSubmodule(this));
+        this.warp = this.addSubmodule(new WarpSubmodule(this));
     }
 
     @Override
     protected void onRegisterCommands() {
         this.rtp.registerCommands();
         this.tpa.registerCommands();
+        this.warp.registerCommands();
     }
 
     @Override
@@ -64,6 +68,11 @@ public final class TeleportModule extends SealModule {
     @NotNull
     public TpaSubmodule tpa() {
         return this.tpa;
+    }
+
+    @NotNull
+    public WarpSubmodule warp() {
+        return this.warp;
     }
 
     @NotNull

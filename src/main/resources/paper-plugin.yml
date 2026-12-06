@@ -46,6 +46,8 @@ permissions:
       sealcore.teleport.tpaccept: true
       sealcore.teleport.tpcancel: true
       sealcore.teleport.tpa.bypass: true
+      sealcore.teleport.warp: true
+      sealcore.command.warp: true
   sealcore.combat.bypass:
     description: Bypass combat teleport block.
     default: op
@@ -93,4 +95,10 @@ permissions:
     default: true
   sealcore.teleport.tpa.bypass:
     description: Bypass send cooldown for /tpa and /tpahere.
+    default: op
+  sealcore.teleport.warp:
+    description: Allow teleporting to warps via /warp.
+    default: true
+  sealcore.command.warp:
+    description: Manage server warps via /sealcore warp.
     default: op

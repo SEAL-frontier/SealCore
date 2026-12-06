@@ -208,5 +208,23 @@ teleport:
     target-offline: '<red>Player <#9CC0D9>{PLAYER} <red>is no longer online.'
     # Placeholder: {PLAYER} - Target player name
     target-in-combat: '<red>Player <#9CC0D9>{PLAYER} <red>is currently in combat.'
+  warp:
+    teleported:
+      # Placeholder: {WARP} - Warp name
+      chat: '<white>Teleported to warp <#9CC0D9>{WARP}'
+      actionbar: '<white>You have been teleported'
+    # Placeholder: {WARP} - Warp name
+    not-found: '<red>Warp <#9CC0D9>{WARP} <red>was not found.'
+    # Placeholder: {WARP} - Warp name
+    world-missing: '<red>The world for warp <#9CC0D9>{WARP} <red>is currently unavailable.'
+    list-empty: '<gray>No warps have been set yet.'
+    # Placeholder: {COUNT} - Warp count; {WARPS} - Comma-separated warp names
+    list: '<gray>Warps (<white>{COUNT}</white>): <#9CC0D9>{WARPS}'
+    # Placeholder: {WARP} - Warp name
+    set: '{PREFIX}<green>Set warp <#9CC0D9>{WARP}</#9CC0D9> at your current location.'
+    # Placeholder: {WARP} - Warp name; {ALIAS} - Shortcut command alias
+    set-with-alias: '{PREFIX}<green>Set warp <#9CC0D9>{WARP}</#9CC0D9> with alias <white>/{ALIAS}</white>.'
+    # Placeholder: {WARP} - Warp name
+    removed: '{PREFIX}<yellow>Removed warp <#9CC0D9>{WARP}</#9CC0D9>.'
 
 
