@@ -52,6 +52,9 @@ permissions:
       sealcore.home.sethome: true
       sealcore.home.delhome: true
       sealcore.home.limit.*: true
+      sealcore.team: true
+      sealcore.team.create: true
+      sealcore.team.size.*: true
   sealcore.combat.bypass:
     description: Bypass combat teleport block.
     default: op
@@ -149,4 +152,33 @@ permissions:
     default: false
   sealcore.home.limit.10:
     description: Unlock up to 10 home slots.
+    default: false
+  sealcore.team:
+    description: Allow using /team and opening the team GUI.
+    default: true
+  sealcore.team.create:
+    description: Allow creating a team via /team create.
+    default: true
+  sealcore.team.size.*:
+    description: Unlock the maximum team member capacity.
+    default: op
+    children:
+      sealcore.team.size.50: true
+  sealcore.team.size.5:
+    description: Allow up to 5 members in owned teams.
+    default: false
+  sealcore.team.size.10:
+    description: Allow up to 10 members in owned teams.
+    default: false
+  sealcore.team.size.15:
+    description: Allow up to 15 members in owned teams.
+    default: false
+  sealcore.team.size.20:
+    description: Allow up to 20 members in owned teams.
+    default: false
+  sealcore.team.size.30:
+    description: Allow up to 30 members in owned teams.
+    default: false
+  sealcore.team.size.50:
+    description: Allow up to 50 members in owned teams.
     default: false

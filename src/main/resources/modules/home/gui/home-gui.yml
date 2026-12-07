@@ -41,6 +41,12 @@ main:
       name: '<red>đã ᴋʜᴏá'
       lore:
         - '<white>Nâng cấp rank để mở khoá thêm home'
+    team-no-team:
+      slot: 20
+      material: GRAY_BANNER
+      name: '<gray>ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+      lore:
+        - '<white>Bạn hiện không thuộc team nào'
 
 delete-confirm:
   rows: 3

@@ -91,7 +91,9 @@ public record HomeGuiConfig(
         @NotNull ItemTemplate homeLocked,
         @NotNull ItemTemplate deleteUnset,
         @NotNull ItemTemplate deleteSet,
-        @NotNull ItemTemplate deleteLocked
+        @NotNull ItemTemplate deleteLocked,
+        int teamHomeSlot,
+        @NotNull ItemTemplate teamNoTeam
     ) {
         public MainConfig {
             homeSlots = List.copyOf(homeSlots);
@@ -172,6 +174,16 @@ public record HomeGuiConfig(
             "<red>đã ᴋʜᴏá",
             List.of("<white>Nâng cấp rank để mở khoá thêm home")
         );
+        ConfigurationSection teamNoTeamSec = itemsSec == null ? null : itemsSec.getConfigurationSection("team-no-team");
+        int teamHomeSlot = teamNoTeamSec != null && teamNoTeamSec.contains("slot")
+            ? Math.clamp(teamNoTeamSec.getInt("slot") - 1, 0, Math.max(0, size - 1))
+            : 19;
+        ItemTemplate teamNoTeam = loadItem(
+            teamNoTeamSec,
+            Material.GRAY_BANNER,
+            "<gray>ᴛᴇᴀᴍ ʜᴏᴍᴇ",
+            List.of("<white>Bạn hiện không thuộc team nào")
+        );
 
         return new MainConfig(
             rows,
@@ -183,7 +195,9 @@ public record HomeGuiConfig(
             homeLocked,
             deleteUnset,
             deleteSet,
-            deleteLocked
+            deleteLocked,
+            teamHomeSlot,
+            teamNoTeam
         );
     }
 

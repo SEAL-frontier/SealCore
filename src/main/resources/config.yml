@@ -92,3 +92,4 @@ modules:
   teleport: true
   rtp: true
   home: true
+  team: true

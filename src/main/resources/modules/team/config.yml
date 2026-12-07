@@ -1,0 +1,49 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - team module                                       │
+# ╰──────────────────────────────────────────────────────────────╯
+# Player teams with SQL storage, 6-row management GUI (search, sort,
+# pagination, Team Home, PvP toggle), per-member permissions, and /home hook.
+
+# Command names and aliases [restart] / Tên lệnh và alias [khởi động lại].
+commands:
+  team:
+    name: team
+    aliases:
+      - teams
+      - t
+    permission: sealcore.team
+
+# Team size limits / Giới hạn số thành viên tối đa trong team (dựa trên quyền của chủ team).
+limits:
+  default-max-members: 10
+  max-members-cap: 50
+  size-permission-prefix: 'sealcore.team.size.'
+
+# Pending /team invite expiration (seconds) / Thời gian hết hạn lời mời vào team (giây).
+invite-expire-seconds: 60
+
+# Default permissions granted to newly joined members:
+# INVITE, KICK, MANAGE_PERMS, USE_HOME, TOGGLE_PVP, TEAM_CHAT
+default-member-permissions:
+  - USE_HOME
+  - TEAM_CHAT
+
+# Worlds where setting Team Home is blocked (case-insensitive; admins bypass).
+blocked-set-home-worlds:
+  - spawn
+  - afk
+
+# Worlds where teleporting to Team Home bypasses the core warmup (case-insensitive).
+bypass-warmup-worlds:
+  - spawn
+  - afk
+
+# Virtual sign search settings / Cài đặt tìm kiếm bằng bảng ảo (tự chuyển nhập chat nếu thiếu PacketEvents).
+search:
+  prefer-virtual-sign: true
+  timeout-seconds: 30
+  sign-lines:
+    - ''
+    - '↑↑↑↑↑↑↑↑↑↑↑↑'
+    - 'Tìm Kiếm'
+    - ''

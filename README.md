@@ -27,8 +27,9 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 - **⚔️ Combat (`combat`)** — PvP combat tagging with actionbar countdown, escape-command blocking, anti-combat-log drops + client-side lightning, and SQL-cooldown kill rewards.
 - **🧭 Teleport (`teleport`)** — `/tpa` / `/tpahere` / `/tpaccept` / `/tpcancel` confirmation GUIs and `/warp` (`/sealcore warp`, custom aliases, bypass worlds) on the core 5s warmup.
 - **🎲 Random Teleport (`rtp`)** — 3-row `/rtp` dimension selector (Overworld / Nether / The End) with live world-border checks, safe Nether/End placement, background spot caching, and core warmup.
-- **🏠 Home (`home`)** — SQL-backed `/home` 6-row GUI (10 rank-limited slots, click-to-set/teleport/delete confirm), virtual sign/chat rename, `/sethome`, and `/delhome` on the core warmup.
-- **⚙️ Core Engine** — Paper & Folia native scheduling, shared teleport warmup, runtime module/submodule toggles (`/sealcore reload`), auto-merging YAML configs, `en.yml`/`vi.yml` MiniMessage localization, and `PluginLoader` library resolution.
+- **🏠 Home (`home`)** — SQL-backed `/home` 6-row GUI (10 rank-limited slots, click-to-set/teleport/delete confirm), virtual sign/chat rename, `/sethome`, `/delhome`, and Team Home hook.
+- **👥 Team (`team`)** — SQL-backed player teams with 6-row `/team` GUI (search, sort, pagination, Team Home, PvP toggle), Edit Player permissions, confirm GUIs, and `/home` integration.
+- **⚙️ Core Engine** — Paper & Folia native scheduling, shared teleport warmup & virtual sign service, runtime module/submodule toggles (`/sealcore reload`), auto-merging YAML configs, `en.yml`/`vi.yml` MiniMessage localization, and `PluginLoader` library resolution.
 
 ---
 
@@ -45,7 +46,7 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 - [ ] **duel** — 1v1 PvP arenas with optional item stakes
 - [ ] **stats** — Survival statistics & leaderboards
 - [ ] **spawner** — Virtual spawners for lag-free grinding
-- [ ] **team** — Player teams / guilds & shared perks
+- [x] **team** — Player teams with 6-row management GUI, per-member permissions, PvP toggle, and Team Home
 
 ---
 
@@ -62,6 +63,7 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 | `/home [name\|1-10]` (`/homes`) | Open the 6-row `/home` GUI or teleport to a home | `sealcore.home` (`sealcore.home.limit.<1-10>`) |
 | `/sethome [name]` | Set a home in the next free slot or update an existing home | `sealcore.home.sethome` |
 | `/delhome <name\|1-10>` | Open the delete confirmation GUI for a home | `sealcore.home.delhome` |
+| `/team [create\|invite\|join\|kick\|leave\|disband\|home\|sethome\|chat]` (`/teams`, `/t`) | Open `/team` GUI or manage team membership, home, PvP, and chat toggle | `sealcore.team`, `sealcore.team.create`, `sealcore.team.size.<N>` |
 | `/tpa <player>`, `/tpahere <player>` | Send a teleport request with confirmation GUI | `sealcore.teleport.tpa`, `sealcore.teleport.tpahere` |
 | `/tpaccept [player]`, `/tpcancel [player]` | Accept (GUI) or cancel a pending teleport request | `sealcore.teleport.tpaccept`, `sealcore.teleport.tpcancel` |
 | `/warp [warp]` (`/<alias>`) | List warps or teleport to a warp | `sealcore.teleport.warp` |
@@ -71,8 +73,8 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 | `/sealcore debug` | Show hook, storage, language, and module diagnostics | `sealcore.command.debug` |
 | `/sealcore module <list\|enable\|disable\|reload> [id]` | Manage modules at runtime | `sealcore.command.module` |
 
-- `sealcore.admin` *(default: `op`)* grants all admin subcommands, bypass permissions (`sealcore.combat.bypass`, `sealcore.economy.pay.bypass`, `sealcore.rtp.bypass`, `sealcore.teleport.tpa.bypass`), and `sealcore.home.limit.*`.
-- Player economy, teleport, and `/home` commands default to `true`; `sealcore.home.limit.<1-10>` (default `2` homes) and `sealcore.teleport.warmup.bypass` default to `false`.
+- `sealcore.admin` *(default: `op`)* grants all admin subcommands, bypass permissions (`sealcore.combat.bypass`, `sealcore.economy.pay.bypass`, `sealcore.rtp.bypass`, `sealcore.teleport.tpa.bypass`), `sealcore.home.limit.*`, and `sealcore.team.size.*`.
+- Player economy, teleport, `/home`, and `/team` commands default to `true`; `sealcore.home.limit.<1-10>` (default `2`), `sealcore.team.size.<N>` (default `10`), and `sealcore.teleport.warmup.bypass` default to `false`.
 
 ---
 
@@ -84,6 +86,7 @@ When **PlaceholderAPI** is installed, SealCore registers the `%sealcore_<module>
 - `%sealcore_economy_balance_compact%` / `%sealcore_economy_balance_formatted%` — Compact formatted balance (`1.5M`)
 - `%sealcore_combat_in_combat%` — `true` or `false`
 - `%sealcore_combat_time_left%` — Remaining combat seconds (`0` when out of combat)
+- `%sealcore_team_name%`, `%sealcore_team_role%`, `%sealcore_team_members%`, `%sealcore_team_online%`, `%sealcore_team_pvp%`, `%sealcore_team_chat%` — Team info & toggle states
 
 ---
 
@@ -118,6 +121,9 @@ When **PlaceholderAPI** is installed, SealCore registers the `%sealcore_<module>
        │   ├── config.yml
        │   └── gui/
        ├── rtp/
+       │   ├── config.yml
+       │   └── gui/
+       ├── team/
        │   ├── config.yml
        │   └── gui/
        └── teleport/

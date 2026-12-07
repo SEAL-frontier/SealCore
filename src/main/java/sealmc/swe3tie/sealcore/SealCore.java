@@ -14,10 +14,12 @@ import sealmc.swe3tie.sealcore.core.module.ModuleManager;
 import sealmc.swe3tie.sealcore.core.scheduler.SealScheduler;
 import sealmc.swe3tie.sealcore.core.storage.StorageService;
 import sealmc.swe3tie.sealcore.core.teleport.WarmupService;
+import sealmc.swe3tie.sealcore.core.ui.VirtualSignService;
 import sealmc.swe3tie.sealcore.modules.combat.CombatModule;
 import sealmc.swe3tie.sealcore.modules.economy.EconomyModule;
 import sealmc.swe3tie.sealcore.modules.home.HomeModule;
 import sealmc.swe3tie.sealcore.modules.rtp.RtpModule;
+import sealmc.swe3tie.sealcore.modules.team.TeamModule;
 import sealmc.swe3tie.sealcore.modules.teleport.TeleportModule;
 import java.util.logging.Level;
 
@@ -31,6 +33,7 @@ public final class SealCore extends JavaPlugin {
     private HookManager hooks;
     private CommandService commands;
     private WarmupService warmup;
+    private VirtualSignService virtualSign;
     private ModuleManager modules;
 
     @Override
@@ -66,12 +69,16 @@ public final class SealCore extends JavaPlugin {
         this.warmup = new WarmupService(this);
         this.warmup.install();
 
+        this.virtualSign = new VirtualSignService(this);
+        this.virtualSign.refresh();
+
         this.modules = new ModuleManager(this);
         this.modules.register(new EconomyModule(this));
         this.modules.register(new CombatModule(this));
         this.modules.register(new TeleportModule(this));
         this.modules.register(new RtpModule(this));
         this.modules.register(new HomeModule(this));
+        this.modules.register(new TeamModule(this));
         this.modules.freeze();
         this.modules.sync();
 
@@ -81,6 +88,7 @@ public final class SealCore extends JavaPlugin {
     @Override
     public void onDisable() {
         if (this.warmup != null) this.warmup.cancelAll();
+        if (this.virtualSign != null) this.virtualSign.shutdown();
         if (this.modules != null) this.modules.disableAll();
         if (this.scheduler != null) this.scheduler.cancelAll();
         if (this.hooks != null) this.hooks.disable();
@@ -97,6 +105,7 @@ public final class SealCore extends JavaPlugin {
         this.lang.load(nextSettings);
         this.config.commit(nextSettings);
         this.hooks.enable(nextSettings);
+        this.virtualSign.refresh();
         this.modules.sync();
     }
 
@@ -138,6 +147,11 @@ public final class SealCore extends JavaPlugin {
     @NotNull
     public WarmupService warmup() {
         return this.warmup;
+    }
+
+    @NotNull
+    public VirtualSignService virtualSign() {
+        return this.virtualSign;
     }
 
     @NotNull

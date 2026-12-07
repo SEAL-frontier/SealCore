@@ -12,9 +12,11 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
+import sealmc.swe3tie.sealcore.modules.team.TeamModule;
 
 import java.util.List;
 import java.util.Map;
@@ -125,6 +127,14 @@ public final class HomeGui implements Listener {
                 inv.setItem(dyeInvSlot, cfg.deleteSet().createItem(player, lang, nameTag));
             }
         }
+
+        if (module.core().modules().find("team") instanceof TeamModule teamMod && teamMod.isActive()) {
+            ItemStack teamBanner = teamMod.createTeamHomeBanner(player);
+            inv.setItem(
+                cfg.teamHomeSlot(),
+                teamBanner != null ? teamBanner : cfg.teamNoTeam().createItem(player, lang)
+            );
+        }
     }
 
     public static void closeAll(@NotNull SealCore core) {
@@ -167,6 +177,13 @@ public final class HomeGui implements Listener {
         int deleteIdx = cfg.deleteSlots().indexOf(rawSlot);
         if (deleteIdx >= 0) {
             this.handleDeleteRowClick(player, top, deleteIdx + 1);
+            return;
+        }
+
+        if (rawSlot == cfg.teamHomeSlot()
+            && this.module.core().modules().find("team") instanceof TeamModule teamMod
+            && teamMod.isActive()) {
+            teamMod.handleTeamHomeBannerClick(player, event.isRightClick(), () -> populate(top, player, this.module));
         }
     }
 

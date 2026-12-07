@@ -11,6 +11,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.command.CommandUsage;
+import sealmc.swe3tie.sealcore.modules.team.TeamModule;
 
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
@@ -132,6 +133,11 @@ public final class HomeCommand {
             return builder.buildFuture();
         }
         String rem = builder.getRemainingLowerCase();
+        if (this.module.core().modules().find("team") instanceof TeamModule teamMod
+            && teamMod.hasTeam(player.getUniqueId())
+            && "team".startsWith(rem)) {
+            builder.suggest("team");
+        }
         for (HomeEntry entry : this.module.store().cachedHomes(player.getUniqueId()).values()) {
             String display = entry.displayName();
             if (display.toLowerCase(Locale.ROOT).startsWith(rem)) {

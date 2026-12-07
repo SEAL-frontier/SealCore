@@ -16,6 +16,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.teleport.WarmupService;
+import sealmc.swe3tie.sealcore.modules.team.TeamModule;
 
 import java.util.Map;
 import java.util.function.IntPredicate;
@@ -194,6 +195,12 @@ public final class HomeService implements Listener {
     }
 
     public void teleportByQuery(@NotNull Player player, @NotNull String query) {
+        if (query.trim().equalsIgnoreCase("team")
+            && this.core.modules().find("team") instanceof TeamModule teamMod
+            && teamMod.isActive()) {
+            teamMod.teleportToTeamHome(player);
+            return;
+        }
         this.withHomesLoaded(player, homes -> {
             if (homes.isEmpty()) {
                 this.sendError(player, "home.no-homes");

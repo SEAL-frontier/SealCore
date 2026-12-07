@@ -1,0 +1,183 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - team GUI configuration                            │
+# ╰──────────────────────────────────────────────────────────────╯
+# Slots use 1-based indexing (1..54 for 6-row GUI, 1..27 for 3-row GUI).
+
+main:
+  rows: 6
+  title: '<dark_gray>ᴛᴇᴀᴍ — {PAGE}/{MAX_PAGE}'
+  member-slots: 45
+  items:
+    member:
+      online-indicator: '<green>⏺'
+      offline-indicator: '<red>⏺'
+      name: '{ONLINE_INDICATOR} {PLAYER}'
+      lore-editable:
+        - '<white>Nhấp để chỉnh sửa'
+      lore-owner:
+        - '<#9CC0D9>ᴄʜủ ᴛᴇᴀᴍ'
+      lore-readonly:
+        - '<gray>ᴛʜàɴʜ ᴠɪêɴ'
+    search:
+      slot: 46
+      material: OAK_SIGN
+      name: '<#9CC0D9>ᴛìᴍ ᴋɪếᴍ'
+      lore:
+        - '<white>Nhấp để tìm kiếm'
+      lore-active:
+        - '<white>Đang lọc: <#9CC0D9>{QUERY}'
+        - '<white>Chuột trái để tìm mới'
+        - '<gray>Chuột phải để xoá lọc'
+    sort:
+      slot: 47
+      material: CAULDRON
+      name: '<#9CC0D9>ѕắᴘ хếᴘ'
+      active-prefix: '<#9CC0D9>▪ '
+      inactive-prefix: '<white>▪ '
+      labels:
+        joined: 'Ngày tham gia'
+        online: 'Trực tuyến'
+        a-z: 'A-Z'
+        z-a: 'Z-A'
+    previous-page:
+      slot: 49
+      material: ARROW
+      name: '<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ'
+      lore:
+        - '<white>Nhấp để quay về trang trước'
+    refresh:
+      slot: 50
+      material: IRON_HELMET
+      name: '<#9CC0D9>ᴛᴇᴀᴍ'
+      lore:
+        - '<white>Nhấp để làm mới'
+    next-page:
+      slot: 51
+      material: ARROW
+      name: '<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ'
+      lore:
+        - '<white>Nhấp để sang trang tiếp theo'
+    team-home:
+      slot: 53
+      unset-owner:
+        material: GRAY_BANNER
+        name: '<gray>ᴄʜưᴀ đặᴛ ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+        lore:
+          - '<white>Nhấp để đặt team home tại đây'
+      set-permitted:
+        material: BLUE_BANNER
+        name: '<#9CC0D9>ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+        lore:
+          - '<white>Nhấp để dịch chuyển đến team home'
+        owner-extra-lore:
+          - '<gray>Chuột phải để đặt lại tại đây'
+      set-no-permission:
+        material: RED_BANNER
+        name: '<red>ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+        lore:
+          - '<white>Bạn không có quyền để về team home'
+      unset-no-permission:
+        material: GRAY_BANNER
+        name: '<gray>ᴄʜưᴀ đặᴛ ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+        lore:
+          - '<white>Bạn không có quyền để đặt team home'
+    pvp:
+      slot: 54
+      material: IRON_SWORD
+      name: '<#9CC0D9>ᴘᴠᴘ'
+      status-on: '<b><green>ʙẬᴛ</b>'
+      status-off: '<b><red>ᴛắᴛ</b>'
+      lore:
+        - '<white>Trạng thái: {STATUS}'
+
+edit-member:
+  rows: 3
+  title: '<dark_gray>ᴄʜỉɴʜ ѕửᴀ {PLAYER_SMALL_CAPS}'
+  enabled-material: LIME_DYE
+  disabled-material: GRAY_DYE
+  status-enabled: '<green>ʙẬᴛ'
+  status-disabled: '<red>ᴛắᴛ'
+  permissions:
+    invite:
+      slot: 11
+      name: '<#9CC0D9>ᴍờɪ ᴛʜàɴʜ ᴠɪêɴ'
+      lore:
+        - '<white>Trạng thái: {STATUS}'
+        - '<gray>Cho phép dùng /team invite'
+    kick:
+      slot: 12
+      name: '<#9CC0D9>đᴜổɪ ᴛʜàɴʜ ᴠɪêɴ'
+      lore:
+        - '<white>Trạng thái: {STATUS}'
+        - '<gray>Cho phép đuổi thành viên khác'
+    manage-perms:
+      slot: 13
+      name: '<#9CC0D9>ǫᴜảɴ ʟý ǫᴜʏềɴ'
+      lore:
+        - '<white>Trạng thái: {STATUS}'
+        - '<gray>Cho phép chỉnh sửa quyền thành viên'
+    use-home:
+      slot: 14
+      name: '<#9CC0D9>ᴠề ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+      lore:
+        - '<white>Trạng thái: {STATUS}'
+        - '<gray>Cho phép dịch chuyển đến team home'
+    toggle-pvp:
+      slot: 15
+      name: '<#9CC0D9>ʙậᴛ/ᴛắᴛ ᴘᴠᴘ'
+      lore:
+        - '<white>Trạng thái: {STATUS}'
+        - '<gray>Cho phép bật/tắt PvP nội bộ team'
+    team-chat:
+      slot: 16
+      name: '<#9CC0D9>ᴛʀò ᴄʜᴜʏệɴ ᴛᴇᴀᴍ'
+      lore:
+        - '<white>Trạng thái: {STATUS}'
+        - '<gray>Cho phép dùng /team chat'
+  kick-action:
+    slot: 17
+    material: BARRIER
+    name: '<red>đᴜổɪ ᴋʜỏɪ ᴛᴇᴀᴍ'
+    lore:
+      - '<white>Nhấp để đuổi <#9CC0D9>{PLAYER}</#9CC0D9> khỏi team'
+
+confirm:
+  rows: 3
+  leave-title: '<dark_gray>хáᴄ ɴʜậɴ ʀờɪ ᴛᴇᴀᴍ'
+  disband-title: '<dark_gray>хáᴄ ɴʜậɴ ɢɪảɪ ᴛáɴ'
+  kick-title: '<dark_gray>хáᴄ ɴʜậɴ đᴜổɪ ᴛʜàɴʜ ᴠɪêɴ'
+  items:
+    cancel:
+      slot: 12
+      material: RED_STAINED_GLASS_PANE
+      name: '<red>ʜᴜỷ ʙỏ'
+      lore:
+        - '<white>Nhấp để huỷ'
+    leave-info:
+      slot: 14
+      material: IRON_HELMET
+      name: '<#9CC0D9>ʀờɪ ᴛᴇᴀᴍ {TEAM}'
+      lore:
+        - '<white>Bạn đang xác nhận rời khỏi team này'
+    disband-info:
+      slot: 14
+      material: TNT
+      name: '<red>ɢɪảɪ ᴛáɴ ᴛᴇᴀᴍ {TEAM}'
+      lore:
+        - '<white>Toàn bộ thành viên và team home sẽ bị xoá'
+    kick-info:
+      slot: 14
+      material: PLAYER_HEAD
+      name: '<#9CC0D9>đᴜổɪ {PLAYER}'
+      lore:
+        - '<white>Bạn đang đuổi người chơi này khỏi team'
+    confirm:
+      slot: 16
+      material: LIME_STAINED_GLASS_PANE
+      name: '<green>хáᴄ ɴʜậɴ'
+      leave-lore:
+        - '<white>Nhấp để rời team <#9CC0D9>{TEAM}'
+      disband-lore:
+        - '<white>Nhấp để giải tán team <#9CC0D9>{TEAM}'
+      kick-lore:
+        - '<white>Nhấp để đuổi <#9CC0D9>{PLAYER}'

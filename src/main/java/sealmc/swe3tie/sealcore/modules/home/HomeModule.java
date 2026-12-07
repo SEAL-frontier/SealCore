@@ -6,7 +6,6 @@ import org.jetbrains.annotations.NotNull;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.config.ConfigException;
 import sealmc.swe3tie.sealcore.core.config.YamlFile;
-import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.module.SealModule;
 
 import java.sql.SQLException;
@@ -45,7 +44,6 @@ public final class HomeModule extends SealModule {
         }
 
         this.loadConfigs();
-        this.refreshSignBridge();
 
         this.listen(this.service);
         this.listen(this.renameService);
@@ -63,7 +61,6 @@ public final class HomeModule extends SealModule {
     @Override
     protected void onReload() throws ConfigException {
         this.loadConfigs();
-        this.refreshSignBridge();
     }
 
     @Override
@@ -72,23 +69,12 @@ public final class HomeModule extends SealModule {
         HomeDeleteGui.closeAll(this.core);
         HomeGui.closeAll(this.core);
         this.renameService.clearAll();
-        this.renameService.setSignOpener(null);
         this.store.clearCache();
     }
 
     private void loadConfigs() throws ConfigException {
         this.homeConfig = HomeConfig.load(this.config());
         this.guiConfig = HomeGuiConfig.load(this.guiFile.load());
-    }
-
-    private void refreshSignBridge() {
-        if (this.homeConfig.rename().preferVirtualSign() && this.core.hooks().isAvailable(Hook.PACKETEVENTS)) {
-            HomePacketSignBridge bridge = new HomePacketSignBridge(this.core);
-            bridge.register();
-            this.renameService.setSignOpener(bridge);
-        } else {
-            this.renameService.setSignOpener(null);
-        }
     }
 
     @NotNull

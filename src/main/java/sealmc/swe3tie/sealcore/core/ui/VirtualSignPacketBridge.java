@@ -1,4 +1,4 @@
-package sealmc.swe3tie.sealcore.modules.home;
+package sealmc.swe3tie.sealcore.core.ui;
 
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
@@ -29,10 +29,10 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.function.Consumer;
 
 /**
- * Isolated PacketEvents bridge for client-side virtual sign editing when renaming a home.
- * Never loaded unless {@code Hook.PACKET_EVENTS} is available.
+ * Isolated PacketEvents bridge for client-side virtual sign input.
+ * Never loaded unless {@code Hook.PACKETEVENTS} is available.
  */
-public final class HomePacketSignBridge extends PacketListenerAbstract implements HomeRenameService.SignOpener {
+final class VirtualSignPacketBridge extends PacketListenerAbstract implements VirtualSignService.SignBridge {
 
     private static final class PendingSign {
         final UUID worldId;
@@ -63,11 +63,12 @@ public final class HomePacketSignBridge extends PacketListenerAbstract implement
     private final SealCore core;
     private final ConcurrentMap<UUID, PendingSign> pending = new ConcurrentHashMap<>();
 
-    public HomePacketSignBridge(@NotNull SealCore core) {
+    VirtualSignPacketBridge(@NotNull SealCore core) {
         super(PacketListenerPriority.NORMAL);
         this.core = core;
     }
 
+    @Override
     public void register() {
         PacketEvents.getAPI().getEventManager().registerListener(this);
     }
@@ -81,7 +82,6 @@ public final class HomePacketSignBridge extends PacketListenerAbstract implement
     @Override
     public void open(
         @NotNull Player player,
-        int slot,
         @NotNull List<String> lines,
         long timeoutSeconds,
         @NotNull Consumer<String> onInput,
