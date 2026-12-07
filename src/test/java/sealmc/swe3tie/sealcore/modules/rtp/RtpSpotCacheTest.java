@@ -1,4 +1,4 @@
-package sealmc.swe3tie.sealcore.modules.teleport.rtp;
+package sealmc.swe3tie.sealcore.modules.rtp;
 
 import org.junit.jupiter.api.Test;
 

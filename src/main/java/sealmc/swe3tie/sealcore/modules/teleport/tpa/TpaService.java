@@ -12,7 +12,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
-import sealmc.swe3tie.sealcore.modules.teleport.TeleportWarmupService;
+import sealmc.swe3tie.sealcore.core.teleport.WarmupService;
 
 import java.util.List;
 import java.util.Map;
@@ -46,7 +46,7 @@ public final class TpaService {
             return false;
         }
 
-        TeleportWarmupService warmup = this.submodule.parent().warmup();
+        WarmupService warmup = this.core.warmup();
         if (warmup.isInCombatBlocked(sender)) {
             warmup.sendCombatBlocked(sender);
             return false;
@@ -166,7 +166,7 @@ public final class TpaService {
 
         Player teleportee = req.type() == TpaType.TPA ? sender : receiver;
         Player destination = req.type() == TpaType.TPA ? receiver : sender;
-        TeleportWarmupService warmup = this.submodule.parent().warmup();
+        WarmupService warmup = this.core.warmup();
 
         if (warmup.isInCombatBlocked(teleportee)) {
             if (teleportee.getUniqueId().equals(receiver.getUniqueId())) {
@@ -187,7 +187,7 @@ public final class TpaService {
         }
 
         if (warmup.isWarmingUp(teleportee.getUniqueId())) {
-            this.sendErrorWithSound(receiver, "teleport.warmup.already-teleporting");
+            this.sendErrorWithSound(receiver, "core.warmup.already-teleporting");
             return;
         }
 
@@ -229,7 +229,7 @@ public final class TpaService {
             return;
         }
 
-        TeleportWarmupService warmup = this.submodule.parent().warmup();
+        WarmupService warmup = this.core.warmup();
         this.core.scheduler().entity(destPlayer, () -> {
             if (!this.isSubmoduleActive() || !teleportee.isOnline()) return;
             if (!destPlayer.isOnline()) {
@@ -285,14 +285,14 @@ public final class TpaService {
         if (!this.isSubmoduleActive()) return;
         this.store.purgeExpired(System.currentTimeMillis());
 
-        TeleportWarmupService warmup = this.submodule.parent().warmup();
+        WarmupService warmup = this.core.warmup();
         for (Map.Entry<UUID, UUID> entry : this.activeDestinationByTeleportee.entrySet()) {
             UUID teleporteeId = entry.getKey();
             UUID destId = entry.getValue();
             Player dest = Bukkit.getPlayer(destId);
             if (dest == null || !dest.isOnline()) {
                 if (this.activeDestinationByTeleportee.remove(teleporteeId, destId)) {
-                    warmup.cancel(teleporteeId, TeleportWarmupService.CancelReason.DISABLED);
+                    warmup.cancel(teleporteeId, WarmupService.CancelReason.DISABLED);
                     Player tp = Bukkit.getPlayer(teleporteeId);
                     if (tp != null && tp.isOnline()) {
                         this.sendErrorWithSound(tp, "teleport.tpa.target-offline",
@@ -301,7 +301,7 @@ public final class TpaService {
                 }
             } else if (warmup.isInCombatBlocked(dest)) {
                 if (this.activeDestinationByTeleportee.remove(teleporteeId, destId)) {
-                    warmup.cancel(teleporteeId, TeleportWarmupService.CancelReason.DISABLED);
+                    warmup.cancel(teleporteeId, WarmupService.CancelReason.DISABLED);
                     Player tp = Bukkit.getPlayer(teleporteeId);
                     if (tp != null && tp.isOnline()) {
                         this.sendErrorWithSound(tp, "teleport.tpa.target-in-combat", Placeholder.unparsed("player", dest.getName()));
@@ -315,12 +315,12 @@ public final class TpaService {
         this.store.removeAllForPlayer(playerId);
         this.activeDestinationByTeleportee.remove(playerId);
 
-        TeleportWarmupService warmup = this.submodule.parent().warmup();
+        WarmupService warmup = this.core.warmup();
         for (Map.Entry<UUID, UUID> entry : this.activeDestinationByTeleportee.entrySet()) {
             if (entry.getValue().equals(playerId)) {
                 UUID teleporteeId = entry.getKey();
                 if (this.activeDestinationByTeleportee.remove(teleporteeId, playerId)) {
-                    warmup.cancel(teleporteeId, TeleportWarmupService.CancelReason.DISABLED);
+                    warmup.cancel(teleporteeId, WarmupService.CancelReason.DISABLED);
                     Player tp = Bukkit.getPlayer(teleporteeId);
                     if (tp != null && tp.isOnline()) {
                         this.sendErrorWithSound(tp, "teleport.tpa.target-offline", Placeholder.unparsed("player", playerName));

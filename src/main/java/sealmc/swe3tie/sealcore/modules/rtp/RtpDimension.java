@@ -1,4 +1,4 @@
-package sealmc.swe3tie.sealcore.modules.teleport.rtp;
+package sealmc.swe3tie.sealcore.modules.rtp;
 
 import org.bukkit.World;
 import org.jetbrains.annotations.NotNull;

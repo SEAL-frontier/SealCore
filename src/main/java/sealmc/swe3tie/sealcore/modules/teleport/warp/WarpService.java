@@ -10,7 +10,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
-import sealmc.swe3tie.sealcore.modules.teleport.TeleportWarmupService;
+import sealmc.swe3tie.sealcore.core.teleport.WarmupService;
 
 import java.io.IOException;
 import java.util.List;
@@ -71,7 +71,7 @@ public final class WarpService {
             return;
         }
 
-        TeleportWarmupService warmup = this.submodule.parent().warmup();
+        WarmupService warmup = this.core.warmup();
         if (warmup.isInCombatBlocked(player)) {
             warmup.sendCombatBlocked(player);
             return;
@@ -80,7 +80,7 @@ public final class WarpService {
         String currentWorld = player.getWorld().getName();
         if (this.submodule.config().bypassesWarmup(currentWorld)) {
             if (warmup.isWarmingUp(player.getUniqueId())) {
-                this.sendErrorWithSound(player, "teleport.warmup.already-teleporting");
+                this.sendErrorWithSound(player, "core.warmup.already-teleporting");
                 return;
             }
             this.performTeleport(player, warp);

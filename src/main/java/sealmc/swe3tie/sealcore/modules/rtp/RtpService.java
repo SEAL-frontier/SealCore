@@ -1,4 +1,4 @@
-package sealmc.swe3tie.sealcore.modules.teleport.rtp;
+package sealmc.swe3tie.sealcore.modules.rtp;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -12,7 +12,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
-import sealmc.swe3tie.sealcore.modules.teleport.TeleportWarmupService;
+import sealmc.swe3tie.sealcore.core.teleport.WarmupService;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -46,15 +46,15 @@ public final class RtpService {
         {6, 14}, {14, 14}
     };
 
-    private final RtpSubmodule submodule;
+    private final RtpModule module;
     private final SealCore core;
     private final RtpSpotCache cache = new RtpSpotCache();
     private final Map<RtpDimension, AtomicInteger> inFlightProbes = new EnumMap<>(RtpDimension.class);
     private final Set<UUID> pendingTeleports = ConcurrentHashMap.newKeySet();
 
-    public RtpService(@NotNull RtpSubmodule submodule) {
-        this.submodule = submodule;
-        this.core = submodule.parent().core();
+    public RtpService(@NotNull RtpModule module) {
+        this.module = module;
+        this.core = module.core();
         for (RtpDimension dim : RtpDimension.values()) {
             this.inFlightProbes.put(dim, new AtomicInteger());
         }
@@ -62,7 +62,7 @@ public final class RtpService {
 
     @Nullable
     public World resolveWorld(@NotNull RtpDimension dim) {
-        RtpConfig cfg = this.submodule.config();
+        RtpConfig cfg = this.module.rtpConfig();
         RtpConfig.DimensionConfig dimCfg = cfg.dimension(dim);
         if (!dimCfg.enabled()) return null;
 
@@ -92,7 +92,7 @@ public final class RtpService {
     }
 
     public boolean isInsideLiveBorder(@NotNull World world, int x, int z) {
-        RtpConfig cfg = this.submodule.config();
+        RtpConfig cfg = this.module.rtpConfig();
         double bx = x + 0.5;
         double bz = z + 0.5;
         if (!this.liveBounds(world).isInside(bx, bz, cfg.borderMargin(), cfg.maxRadius())) {
@@ -102,8 +102,8 @@ public final class RtpService {
     }
 
     public void tickRefill() {
-        if (!this.isSubmoduleActive()) return;
-        RtpConfig cfg = this.submodule.config();
+        if (!this.module.isActive()) return;
+        RtpConfig cfg = this.module.rtpConfig();
         int targetSize = cfg.cache().sizePerDimension();
         if (targetSize <= 0) return;
         int maxInFlight = cfg.cache().maxInFlightPerDimension();
@@ -126,9 +126,9 @@ public final class RtpService {
     }
 
     public void teleport(@NotNull Player player, @NotNull RtpDimension dim) {
-        if (!this.isSubmoduleActive()) return;
+        if (!this.module.isActive()) return;
 
-        TeleportWarmupService warmup = this.submodule.parent().warmup();
+        WarmupService warmup = this.core.warmup();
         if (warmup.isInCombatBlocked(player)) {
             warmup.sendCombatBlocked(player);
             return;
@@ -136,11 +136,11 @@ public final class RtpService {
 
         World world = this.resolveWorld(dim);
         if (world == null) {
-            this.sendErrorWithSound(player, "teleport.rtp.world-locked", Placeholder.unparsed("world", dim.displayName()));
+            this.sendErrorWithSound(player, "rtp.world-locked", Placeholder.unparsed("world", dim.displayName()));
             return;
         }
 
-        RtpConfig cfg = this.submodule.config();
+        RtpConfig cfg = this.module.rtpConfig();
         UUID uuid = player.getUniqueId();
         boolean bypassCooldown = player.isOp()
             || player.hasPermission("sealcore.admin")
@@ -148,13 +148,13 @@ public final class RtpService {
         if (!bypassCooldown && cfg.cooldownSeconds() > 0L) {
             long remaining = this.cache.remainingCooldownSeconds(uuid, cfg.cooldownSeconds(), System.currentTimeMillis());
             if (remaining > 0L) {
-                this.sendErrorWithSound(player, "teleport.rtp.cooldown", Placeholder.unparsed("seconds", String.valueOf(remaining)));
+                this.sendErrorWithSound(player, "rtp.cooldown", Placeholder.unparsed("seconds", String.valueOf(remaining)));
                 return;
             }
         }
 
         if (warmup.isWarmingUp(uuid) || !this.pendingTeleports.add(uuid)) {
-            this.sendErrorWithSound(player, "teleport.warmup.already-teleporting");
+            this.sendErrorWithSound(player, "core.warmup.already-teleporting");
             return;
         }
 
@@ -176,7 +176,7 @@ public final class RtpService {
             this.pendingTeleports.remove(uuid);
             RtpSpotCache.CachedSpot unused = preparedSpot.getNow(null);
             if (unused != null && spotReclaimed.compareAndSet(false, true)) {
-                this.cache.offer(dim, unused, this.submodule.config().cache().sizePerDimension());
+                this.cache.offer(dim, unused, this.module.rtpConfig().cache().sizePerDimension());
             }
         };
 
@@ -214,12 +214,12 @@ public final class RtpService {
         @NotNull AtomicBoolean spotReclaimed,
         int remainingCacheBudget
     ) {
-        if (cancelled.get() || !this.isSubmoduleActive()) {
+        if (cancelled.get() || !this.module.isActive()) {
             target.complete(null);
             return;
         }
 
-        RtpConfig cfg = this.submodule.config();
+        RtpConfig cfg = this.module.rtpConfig();
         if (remainingCacheBudget > 0) {
             long ttlMs = cfg.cache().ttlSeconds() * 1000L;
             long nowMs = System.currentTimeMillis();
@@ -249,14 +249,14 @@ public final class RtpService {
         @NotNull AtomicBoolean spotReclaimed,
         int remainingCacheBudget
     ) {
-        RtpConfig cfg = this.submodule.config();
+        RtpConfig cfg = this.module.rtpConfig();
         int cx = spot.x() >> 4;
         int cz = spot.z() >> 4;
         try {
             world.getChunkAtAsync(cx, cz, cfg.generateChunks()).whenComplete((chunk, err) -> {
-                if (cancelled.get() || !this.isSubmoduleActive()) {
+                if (cancelled.get() || !this.module.isActive()) {
                     if (spotReclaimed.compareAndSet(false, true)) {
-                        this.cache.offer(dim, spot, this.submodule.config().cache().sizePerDimension());
+                        this.cache.offer(dim, spot, this.module.rtpConfig().cache().sizePerDimension());
                     }
                     target.complete(null);
                     return;
@@ -269,9 +269,9 @@ public final class RtpService {
                 Location loc = new Location(world, spot.x() + 0.5, spot.y(), spot.z() + 0.5);
                 try {
                     this.core.scheduler().at(loc, () -> {
-                        if (cancelled.get() || !this.isSubmoduleActive()) {
+                        if (cancelled.get() || !this.module.isActive()) {
                             if (spotReclaimed.compareAndSet(false, true)) {
-                                this.cache.offer(dim, spot, this.submodule.config().cache().sizePerDimension());
+                                this.cache.offer(dim, spot, this.module.rtpConfig().cache().sizePerDimension());
                             }
                             target.complete(null);
                             return;
@@ -302,12 +302,12 @@ public final class RtpService {
         int attempt,
         int maxAttempts
     ) {
-        if (cancelled.get() || !this.isSubmoduleActive() || attempt >= maxAttempts) {
+        if (cancelled.get() || !this.module.isActive() || attempt >= maxAttempts) {
             target.complete(null);
             return;
         }
 
-        RtpConfig cfg = this.submodule.config();
+        RtpConfig cfg = this.module.rtpConfig();
         RtpCoordinates.BlockXZ sample = this.liveBounds(world).sampleRandom(
             ThreadLocalRandom.current(),
             cfg.minRadius(),
@@ -319,7 +319,7 @@ public final class RtpService {
 
         try {
             world.getChunkAtAsync(cx, cz, cfg.generateChunks()).whenComplete((chunk, err) -> {
-                if (cancelled.get() || !this.isSubmoduleActive()) {
+                if (cancelled.get() || !this.module.isActive()) {
                     target.complete(null);
                     return;
                 }
@@ -331,7 +331,7 @@ public final class RtpService {
                 Location regionLoc = new Location(world, (cx << 4) + 8.0, 64.0, (cz << 4) + 8.0);
                 try {
                     this.core.scheduler().at(regionLoc, () -> {
-                        if (cancelled.get() || !this.isSubmoduleActive()) {
+                        if (cancelled.get() || !this.module.isActive()) {
                             target.complete(null);
                             return;
                         }
@@ -360,14 +360,14 @@ public final class RtpService {
     ) {
         if (cancelled.get()) {
             if (spotReclaimed.compareAndSet(false, true)) {
-                this.cache.offer(dim, spot, this.submodule.config().cache().sizePerDimension());
+                this.cache.offer(dim, spot, this.module.rtpConfig().cache().sizePerDimension());
             }
             target.complete(null);
             return;
         }
         target.complete(spot);
         if (cancelled.get() && spotReclaimed.compareAndSet(false, true)) {
-            this.cache.offer(dim, spot, this.submodule.config().cache().sizePerDimension());
+            this.cache.offer(dim, spot, this.module.rtpConfig().cache().sizePerDimension());
         }
     }
 
@@ -391,7 +391,7 @@ public final class RtpService {
     ) {
         UUID uuid = player.getUniqueId();
         preparedSpot.whenComplete((spot, err) -> {
-            if (cancelled.get() || !this.isSubmoduleActive() || !player.isOnline()) {
+            if (cancelled.get() || !this.module.isActive() || !player.isOnline()) {
                 this.pendingTeleports.remove(uuid);
                 return;
             }
@@ -408,11 +408,11 @@ public final class RtpService {
             Location verifyLoc = new Location(world, spot.x() + 0.5, spot.y(), spot.z() + 0.5);
             try {
                 this.core.scheduler().at(verifyLoc, () -> {
-                    if (cancelled.get() || !this.isSubmoduleActive() || !player.isOnline()) {
+                    if (cancelled.get() || !this.module.isActive() || !player.isOnline()) {
                         this.pendingTeleports.remove(uuid);
                         return;
                     }
-                    TeleportWarmupService warmup = this.submodule.parent().warmup();
+                    WarmupService warmup = this.core.warmup();
                     if (warmup.isInCombatBlocked(player)) {
                         this.pendingTeleports.remove(uuid);
                         warmup.sendCombatBlocked(player);
@@ -420,7 +420,7 @@ public final class RtpService {
                     }
                     if (!this.isAccessible(dim)) {
                         this.pendingTeleports.remove(uuid);
-                        this.sendErrorWithSound(player, "teleport.rtp.world-locked", Placeholder.unparsed("world", dim.displayName()));
+                        this.sendErrorWithSound(player, "rtp.world-locked", Placeholder.unparsed("world", dim.displayName()));
                         return;
                     }
                     if (!this.isInsideLiveBorder(world, spot.x(), spot.z())
@@ -437,7 +437,7 @@ public final class RtpService {
                             retrySpot,
                             cancelled,
                             retryReclaimed,
-                            Math.max(0, this.submodule.config().cache().sizePerDimension())
+                            Math.max(0, this.module.rtpConfig().cache().sizePerDimension())
                         );
                         this.completeAfterWarmup(player, dim, world, retrySpot, cancelled, false);
                         return;
@@ -464,7 +464,7 @@ public final class RtpService {
         player.teleportAsync(destination).whenComplete((ok, err) -> {
             this.pendingTeleports.remove(uuid);
             if (err == null && Boolean.TRUE.equals(ok)) {
-                RtpConfig cfg = this.submodule.config();
+                RtpConfig cfg = this.module.rtpConfig();
                 boolean bypassCooldown = player.isOp()
                     || player.hasPermission("sealcore.admin")
                     || player.hasPermission(cfg.bypassPermission());
@@ -473,8 +473,8 @@ public final class RtpService {
                 }
 
                 this.runOnEntity(player, () -> {
-                    this.core.lang().send(player, "teleport.rtp.teleported.chat");
-                    this.core.lang().sendActionBar(player, "teleport.rtp.teleported.actionbar");
+                    this.core.lang().send(player, "rtp.teleported.chat");
+                    this.core.lang().sendActionBar(player, "rtp.teleported.actionbar");
                     player.playSound(player.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.0f);
                 });
             } else if (err != null) {
@@ -484,7 +484,7 @@ public final class RtpService {
     }
 
     private void triggerSingleRefill(@NotNull RtpDimension dim, @NotNull World world) {
-        RtpConfig cfg = this.submodule.config();
+        RtpConfig cfg = this.module.rtpConfig();
         int targetSize = cfg.cache().sizePerDimension();
         if (targetSize <= 0 || this.cache.size(dim) >= targetSize) return;
         AtomicInteger counter = this.inFlightProbes.get(dim);
@@ -503,8 +503,8 @@ public final class RtpService {
         int attempt,
         int maxAttempts
     ) {
-        RtpConfig cfg = this.submodule.config();
-        if (!this.isSubmoduleActive() || attempt >= maxAttempts || this.cache.size(dim) >= cfg.cache().sizePerDimension()) {
+        RtpConfig cfg = this.module.rtpConfig();
+        if (!this.module.isActive() || attempt >= maxAttempts || this.cache.size(dim) >= cfg.cache().sizePerDimension()) {
             counter.decrementAndGet();
             return;
         }
@@ -520,7 +520,7 @@ public final class RtpService {
 
         try {
             world.getChunkAtAsync(cx, cz, cfg.generateChunks()).whenComplete((chunk, err) -> {
-                if (err != null || chunk == null || !this.isSubmoduleActive()) {
+                if (err != null || chunk == null || !this.module.isActive()) {
                     counter.decrementAndGet();
                     return;
                 }
@@ -529,10 +529,10 @@ public final class RtpService {
                     this.core.scheduler().at(regionLoc, () -> {
                         boolean handedOff = false;
                         try {
-                            if (!this.isSubmoduleActive()) return;
+                            if (!this.module.isActive()) return;
                             RtpSpotCache.CachedSpot spot = this.findSafeSpotInChunk(dim, world, cx, cz);
                             if (spot != null) {
-                                this.cache.offer(dim, spot, this.submodule.config().cache().sizePerDimension());
+                                this.cache.offer(dim, spot, this.module.rtpConfig().cache().sizePerDimension());
                             } else if (attempt + 1 < maxAttempts) {
                                 handedOff = true;
                                 this.probeForCacheAsync(dim, world, counter, attempt + 1, maxAttempts);
@@ -554,7 +554,7 @@ public final class RtpService {
 
     @Nullable
     private RtpSpotCache.CachedSpot findSafeSpotInChunk(@NotNull RtpDimension dim, @NotNull World world, int cx, int cz) {
-        RtpConfig cfg = this.submodule.config();
+        RtpConfig cfg = this.module.rtpConfig();
         RtpConfig.DimensionConfig dimCfg = cfg.dimension(dim);
         int minY = Math.max(world.getMinHeight() + 1, dimCfg.minY());
         int maxY = Math.min(world.getMaxHeight() - 2, dimCfg.maxY());
@@ -611,9 +611,5 @@ public final class RtpService {
         this.core.scheduler().entity(player, () -> {
             if (player.isOnline()) task.run();
         });
-    }
-
-    private boolean isSubmoduleActive() {
-        return this.submodule.parent().isActive() && this.submodule.isEnabled();
     }
 }

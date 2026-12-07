@@ -1,4 +1,4 @@
-package sealmc.swe3tie.sealcore.modules.teleport.rtp;
+package sealmc.swe3tie.sealcore.modules.rtp;
 
 import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.NotNull;
@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Immutable configuration snapshot for the {@code teleport} module's {@code rtp} submodule.
+ * Immutable configuration snapshot for {@code modules/rtp/config.yml}.
  */
 public record RtpConfig(
     @NotNull CommandConfig command,
@@ -54,13 +54,13 @@ public record RtpConfig(
         List<String> aliases = cmdSec == null || !cmdSec.contains("aliases")
             ? List.of("wild")
             : cmdSec.getStringList("aliases");
-        String cmdPerm = cmdSec == null ? "sealcore.teleport.rtp" : cmdSec.getString("permission", "sealcore.teleport.rtp");
-        if (cmdPerm == null) cmdPerm = "sealcore.teleport.rtp";
+        String cmdPerm = cmdSec == null ? "sealcore.rtp" : cmdSec.getString("permission", "sealcore.rtp");
+        if (cmdPerm == null) cmdPerm = "sealcore.rtp";
 
         long cooldownSeconds = section == null ? 30L : Math.max(0L, section.getLong("cooldown-seconds", 30L));
         String bypassPerm = section == null
-            ? "sealcore.teleport.rtp.bypass"
-            : nonBlankOr(section.getString("bypass-permission"), "sealcore.teleport.rtp.bypass");
+            ? "sealcore.rtp.bypass"
+            : nonBlankOr(section.getString("bypass-permission"), "sealcore.rtp.bypass");
 
         double borderMargin = section == null ? 16.0 : Math.max(0.0, section.getDouble("border-margin", 16.0));
         double maxRadius = section == null ? 0.0 : Math.max(0.0, section.getDouble("max-radius", 0.0));

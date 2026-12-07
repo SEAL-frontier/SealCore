@@ -1,5 +1,5 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Module: teleport / GUI: rtp-gui                              │
+# │ Module: rtp / GUI: rtp-gui                                   │
 # ╰──────────────────────────────────────────────────────────────╯
 # All slots use 1-based numbering. MiniMessage supported.
 config-version: 1

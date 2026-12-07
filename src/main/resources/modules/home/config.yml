@@ -1,0 +1,60 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - home module                                       │
+# ╰──────────────────────────────────────────────────────────────╯
+# Rank-based personal homes with GUI management, PacketEvents sign
+# rename (chat fallback), and shared core teleport warmup.
+# Hệ thống /home theo rank với GUI quản lý, đổi tên qua bảng PacketEvents
+# (dự phòng nhập chat) và dùng chung đếm ngược dịch chuyển cốt lõi.
+
+# Command names and aliases [restart] / Tên lệnh và alias [khởi động lại].
+commands:
+  home:
+    name: home
+    aliases:
+      - homes
+    permission: sealcore.home
+  sethome:
+    name: sethome
+    aliases: []
+    permission: sealcore.home.sethome
+  delhome:
+    name: delhome
+    aliases:
+      - deletehome
+      - rmhome
+    permission: sealcore.home.delhome
+
+# Home slot limits (1..10) / Giới hạn số home tối đa theo quyền (1..10).
+# Players check permissions: sealcore.home.limit.1 .. sealcore.home.limit.10 (or sealcore.home.limit.*).
+limits:
+  default-limit: 2
+  max-slots: 10
+  permission-prefix: 'sealcore.home.limit.'
+
+# Worlds where setting homes is blocked (admins with sealcore.admin bypass this).
+# Các thế giới không cho phép đặt home (admin có quyền sealcore.admin sẽ bỏ qua).
+blocked-set-worlds:
+  - spawn
+  - afk
+
+# Worlds where teleporting to a home bypasses warmup (case-insensitive).
+# Các thế giới bỏ qua thời gian đếm ngược khi dịch chuyển về home.
+bypass-warmup-worlds:
+  - spawn
+  - afk
+
+# Home rename settings / Cài đặt đổi tên home.
+rename:
+  # Prefer virtual PacketEvents sign editor when PacketEvents is hooked.
+  # Ưu tiên mở bảng PacketEvents ảo khi có PacketEvents (tự động chuyển sang nhập chat nếu không có).
+  prefer-virtual-sign: true
+  # Seconds before a pending chat/sign rename session expires.
+  # Số giây chờ tối đa khi đang nhập tên home mới.
+  timeout-seconds: 30
+  # Sign lines shown in virtual sign editor (line 1 is player input).
+  # Nội dung các dòng trên bảng đổi tên ảo (dòng 1 là chỗ nhập).
+  sign-lines:
+    - ''
+    - '↑↑↑↑↑↑↑↑↑↑↑↑'
+    - 'Tên Home'
+    - ''

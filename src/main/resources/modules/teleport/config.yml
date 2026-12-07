@@ -3,58 +3,7 @@
 # ╰──────────────────────────────────────────────────────────────╯
 config-version: 1
 
-# Shared warmup applied to all teleport submodules (rtp, tpa, spawn, warp, back, etc.).
-# Thời gian chờ đếm ngược trước khi dịch chuyển (áp dụng cho toàn bộ tính năng dịch chuyển).
-warmup:
-  seconds: 5
-  bypass-permission: sealcore.teleport.warmup.bypass
-  cancel-on-move: true
-  cancel-on-damage: true
-
 submodules:
-  rtp:
-    enabled: true
-    # [restart] Command configuration / Cấu hình lệnh /rtp
-    command:
-      name: rtp
-      aliases:
-        - wild
-      permission: sealcore.teleport.rtp
-    # Cooldown between successful RTPs in seconds (0 = disabled)
-    cooldown-seconds: 30
-    bypass-permission: sealcore.teleport.rtp.bypass
-    # Stay this many blocks inside the live world border edge
-    border-margin: 16
-    # Optional max radius cap from world border center (0 = full live world border)
-    max-radius: 0
-    # Optional min radius from world border center (0 = anywhere inside border)
-    min-radius: 0
-    # Max chunk attempts per search when finding a safe location
-    max-attempts: 32
-    # Allow generating chunks if a sampled chunk is not pre-generated yet
-    generate-chunks: true
-    # Background safe-spot cache per dimension for instant RTP
-    cache:
-      size-per-dimension: 10
-      refill-interval-ticks: 20
-      max-in-flight-per-dimension: 3
-      ttl-seconds: 600
-    dimensions:
-      overworld:
-        enabled: true
-        world: world
-        min-y: -60
-        max-y: 318
-      nether:
-        enabled: true
-        world: world_nether
-        min-y: 32
-        max-y: 120
-      the-end:
-        enabled: true
-        world: world_the_end
-        min-y: 40
-        max-y: 120
   tpa:
     enabled: true
     # [restart] Command configuration / Cấu hình lệnh TPA

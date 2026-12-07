@@ -1,4 +1,4 @@
-package sealmc.swe3tie.sealcore.modules.teleport.rtp;
+package sealmc.swe3tie.sealcore.modules.rtp;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -20,7 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Immutable GUI configuration for {@code modules/teleport/gui/rtp-gui.yml}.
+ * Immutable GUI configuration for {@code modules/rtp/gui/rtp-gui.yml}.
  */
 public record RtpGuiConfig(
     @NotNull String title,

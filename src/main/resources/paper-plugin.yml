@@ -39,8 +39,8 @@ permissions:
       sealcore.economy.shop: true
       sealcore.economy.worth: true
       sealcore.combat.bypass: true
-      sealcore.teleport.rtp: true
-      sealcore.teleport.rtp.bypass: true
+      sealcore.rtp: true
+      sealcore.rtp.bypass: true
       sealcore.teleport.tpa: true
       sealcore.teleport.tpahere: true
       sealcore.teleport.tpaccept: true
@@ -48,6 +48,10 @@ permissions:
       sealcore.teleport.tpa.bypass: true
       sealcore.teleport.warp: true
       sealcore.command.warp: true
+      sealcore.home: true
+      sealcore.home.sethome: true
+      sealcore.home.delhome: true
+      sealcore.home.limit.*: true
   sealcore.combat.bypass:
     description: Bypass combat teleport block.
     default: op
@@ -75,10 +79,10 @@ permissions:
   sealcore.teleport.warmup.bypass:
     description: Bypass teleport warmup countdown.
     default: false
-  sealcore.teleport.rtp:
+  sealcore.rtp:
     description: Allow opening the random teleport GUI via /rtp.
     default: true
-  sealcore.teleport.rtp.bypass:
+  sealcore.rtp.bypass:
     description: Bypass cooldown for /rtp.
     default: op
   sealcore.teleport.tpa:
@@ -102,3 +106,47 @@ permissions:
   sealcore.command.warp:
     description: Manage server warps via /sealcore warp.
     default: op
+  sealcore.home:
+    description: Allow opening /home GUI and teleporting to own homes.
+    default: true
+  sealcore.home.sethome:
+    description: Allow setting homes via /sethome.
+    default: true
+  sealcore.home.delhome:
+    description: Allow deleting homes via /delhome.
+    default: true
+  sealcore.home.limit.*:
+    description: Unlock all 10 home slots.
+    default: op
+    children:
+      sealcore.home.limit.10: true
+  sealcore.home.limit.1:
+    description: Unlock up to 1 home slot.
+    default: false
+  sealcore.home.limit.2:
+    description: Unlock up to 2 home slots.
+    default: false
+  sealcore.home.limit.3:
+    description: Unlock up to 3 home slots.
+    default: false
+  sealcore.home.limit.4:
+    description: Unlock up to 4 home slots.
+    default: false
+  sealcore.home.limit.5:
+    description: Unlock up to 5 home slots.
+    default: false
+  sealcore.home.limit.6:
+    description: Unlock up to 6 home slots.
+    default: false
+  sealcore.home.limit.7:
+    description: Unlock up to 7 home slots.
+    default: false
+  sealcore.home.limit.8:
+    description: Unlock up to 8 home slots.
+    default: false
+  sealcore.home.limit.9:
+    description: Unlock up to 9 home slots.
+    default: false
+  sealcore.home.limit.10:
+    description: Unlock up to 10 home slots.
+    default: false

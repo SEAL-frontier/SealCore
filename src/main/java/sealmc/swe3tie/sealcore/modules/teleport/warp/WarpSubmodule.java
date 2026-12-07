@@ -48,7 +48,7 @@ public final class WarpSubmodule extends SealSubmodule<TeleportModule> {
 
     @Override
     protected void onDisable() {
-        this.parent.warmup().cancelByOwner("warp");
+        this.parent.core().warmup().cancelByOwner("warp");
         if (this.listenerRegistered) {
             HandlerList.unregisterAll(this.command);
             this.listenerRegistered = false;

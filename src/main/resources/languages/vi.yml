@@ -76,6 +76,16 @@ core:
     - '<white>/sealcore module list|enable|disable|reload <id></white> <dark_gray>-</dark_gray> <gray>quản lý các module</gray>'
     - '<white>/sealcore version</white> <dark_gray>|</dark_gray> <white>/sealcore debug</white>'
 
+  # Đếm ngược dịch chuyển dùng chung giữa các module (teleport, rtp, home, ...).
+  warmup:
+    # Placeholder: {SECONDS} - Số giây còn lại
+    actionbar: '<white>Dịch chuyển trong <#9CC0D9>{SECONDS}s'
+    cancelled:
+      moved: '<red>Đã hủy dịch chuyển vì bạn đã di chuyển.'
+      damaged: '<red>Đã hủy dịch chuyển vì bạn bị tấn công.'
+      actionbar: '<red>Đã hủy dịch chuyển'
+    already-teleporting: '<red>Bạn đang trong quá trình dịch chuyển.'
+
 # ╭──────────────────────────────────────────────────────────────╮
 # │ Module: economy                                              │
 # ╰──────────────────────────────────────────────────────────────╯
@@ -150,26 +160,21 @@ combat:
     surrender: '<red>☠ {PLAYER} đã đầu hàng khi chiến đấu với {KILLER}'
 
 # ╭──────────────────────────────────────────────────────────────╮
+# │ Module: rtp                                                  │
+# ╰──────────────────────────────────────────────────────────────╯
+rtp:
+  teleported:
+    chat: '<white>Bạn đã dịch chuyển ngẫu nhiên'
+    actionbar: '<white>Bạn đã dịch chuyển'
+  # Placeholder: {SECONDS} - Số giây còn lại phải chờ
+  cooldown: '<red>Chờ <white>{SECONDS}s</white> trước khi dịch chuyển ngẫu nhiên tiếp.'
+  # Placeholder: {WORLD} - Tên chiều không gian
+  world-locked: '<red>Thế giới <#9CC0D9>{WORLD}</#9CC0D9> <red>hiện đang bị khóa hoặc không khả dụng.'
+
+# ╭──────────────────────────────────────────────────────────────╮
 # │ Module: teleport                                             │
 # ╰──────────────────────────────────────────────────────────────╯
 teleport:
-  warmup:
-    # Hiển thị trên actionbar mỗi giây trong lúc đếm ngược trước khi dịch chuyển.
-    # Placeholder: {SECONDS} - Số giây còn lại
-    actionbar: '<white>Dịch chuyển trong <#9CC0D9>{SECONDS}s'
-    cancelled:
-      moved: '<red>Đã hủy dịch chuyển vì bạn đã di chuyển.'
-      damaged: '<red>Đã hủy dịch chuyển vì bạn bị tấn công.'
-      actionbar: '<red>Đã hủy dịch chuyển'
-    already-teleporting: '<red>Bạn đang trong quá trình dịch chuyển.'
-  rtp:
-    teleported:
-      chat: '<white>Bạn đã dịch chuyển ngẫu nhiên'
-      actionbar: '<white>Bạn đã dịch chuyển'
-    # Placeholder: {SECONDS} - Số giây còn lại phải chờ
-    cooldown: '<red>Chờ <white>{SECONDS}s</white> trước khi dịch chuyển ngẫu nhiên tiếp.'
-    # Placeholder: {WORLD} - Tên chiều không gian
-    world-locked: '<red>Thế giới <#9CC0D9>{WORLD}</#9CC0D9> <red>hiện đang bị khóa hoặc không khả dụng.'
   tpa:
     sent:
       # Placeholder: {PLAYER} - Tên người nhận
@@ -226,5 +231,42 @@ teleport:
     set-with-alias: '{PREFIX}<green>Đã đặt warp <#9CC0D9>{WARP}</#9CC0D9> với lệnh tắt <white>/{ALIAS}</white>.'
     # Placeholder: {WARP} - Tên warp
     removed: '{PREFIX}<yellow>Đã xóa warp <#9CC0D9>{WARP}</#9CC0D9>.'
+
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: home                                                 │
+# ╰──────────────────────────────────────────────────────────────╯
+home:
+  teleported:
+    # Placeholder: {NAME} - Tên hoặc số thứ tự home
+    chat: '<white>Bạn đã dịch chuyển đến home <#9CC0D9>{NAME}'
+    actionbar: '<white>Bạn đã dịch chuyển'
+  # Placeholder: {NAME} - Tên hoặc số thứ tự home
+  set: '<white>Đã đặt home <#9CC0D9>{NAME}</#9CC0D9> tại vị trí hiện tại.'
+  # Placeholder: {NAME} - Tên hoặc số thứ tự home
+  updated: '<white>Đã cập nhật vị trí home <#9CC0D9>{NAME}</#9CC0D9>.'
+  # Placeholder: {NAME} - Tên hoặc số thứ tự home
+  deleted: '<white>Đã xoá home <#9CC0D9>{NAME}</#9CC0D9>.'
+  # Placeholder: {NAME} - Tên mới của home
+  renamed: '<white>Đã đổi tên home thành <#9CC0D9>{NAME}</#9CC0D9>.'
+  # Placeholder: {NAME} - Số thứ tự home
+  rename-reset: '<white>Đã đặt lại tên mặc định cho home <#9CC0D9>{NAME}</#9CC0D9>.'
+  # Placeholder: {NAME} - Tên hoặc số thứ tự home hiện tại
+  rename-prompt: '<white>Nhập tên mới cho home <#9CC0D9>{NAME}</#9CC0D9> vào khung chat <gray>(gõ <white>cancel</white> để huỷ, <white>reset</white> để dùng số)</gray>.'
+  rename-cancelled: '<yellow>Đã huỷ đổi tên home.'
+  rename-timeout: '<red>Hết thời gian nhập tên home.'
+  rename-invalid: '<red>Tên home không hợp lệ! Dùng 1-16 ký tự (chữ, số, khoảng trắng, _ hoặc -).'
+  # Placeholder: {NAME} - Tên home bị trùng
+  rename-duplicate: '<red>Bạn đã có một home khác mang tên <#9CC0D9>{NAME}</#9CC0D9>.'
+  # Placeholder: {NAME} - Tên hoặc số thứ tự home
+  not-found: '<red>Không tìm thấy home <#9CC0D9>{NAME}</#9CC0D9>.'
+  # Placeholder: {NAME} - Tên hoặc số thứ tự home
+  world-missing: '<red>Thế giới của home <#9CC0D9>{NAME}</#9CC0D9> hiện không khả dụng.'
+  # Placeholder: {WORLD} - Tên thế giới
+  world-blocked: '<red>Bạn không thể đặt home trong thế giới <#9CC0D9>{WORLD}</#9CC0D9>.'
+  # Placeholder: {LIMIT} - Số home tối đa
+  limit-reached: '<red>Bạn đã đạt giới hạn <#9CC0D9>{LIMIT}</#9CC0D9> home.'
+  # Placeholder: {LIMIT} - Số home tối đa
+  slot-locked: '<red>Ô home này đã bị khoá! Giới hạn hiện tại của bạn là <#9CC0D9>{LIMIT}</#9CC0D9>.'
+  no-homes: '<gray>Bạn chưa đặt home nào.'
 
 

@@ -1,4 +1,4 @@
-package sealmc.swe3tie.sealcore.modules.teleport.rtp;
+package sealmc.swe3tie.sealcore.modules.rtp;
 
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -54,15 +54,15 @@ public final class RtpGui implements Listener {
         }
     }
 
-    private final RtpSubmodule submodule;
+    private final RtpModule module;
 
-    public RtpGui(@NotNull RtpSubmodule submodule) {
-        this.submodule = submodule;
+    public RtpGui(@NotNull RtpModule module) {
+        this.module = module;
     }
 
-    public static void open(@NotNull Player player, @NotNull RtpSubmodule submodule) {
-        SealCore core = submodule.parent().core();
-        RtpGuiConfig cfg = submodule.guiConfig();
+    public static void open(@NotNull Player player, @NotNull RtpModule module) {
+        SealCore core = module.core();
+        RtpGuiConfig cfg = module.guiConfig();
         Component title = core.lang().parse(cfg.title(), player);
 
         Holder holder = new Holder(player, cfg);
@@ -73,7 +73,7 @@ public final class RtpGui implements Listener {
             RtpDimension dim = entry.getKey();
             RtpGuiConfig.GuiItem item = entry.getValue();
             if (item.slot() >= 0 && item.slot() < inv.getSize()) {
-                boolean accessible = submodule.service().isAccessible(dim);
+                boolean accessible = module.service().isAccessible(dim);
                 inv.setItem(item.slot(), item.createItemStack(player, core.lang(), accessible));
             }
         }
@@ -110,7 +110,7 @@ public final class RtpGui implements Listener {
         for (Map.Entry<RtpDimension, RtpGuiConfig.GuiItem> entry : holder.config().items().entrySet()) {
             if (entry.getValue().slot() == rawSlot) {
                 player.closeInventory();
-                this.submodule.service().teleport(player, entry.getKey());
+                this.module.service().teleport(player, entry.getKey());
                 return;
             }
         }
@@ -125,6 +125,6 @@ public final class RtpGui implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerQuit(@NotNull PlayerQuitEvent event) {
-        this.submodule.service().onPlayerQuit(event.getPlayer().getUniqueId());
+        this.module.service().onPlayerQuit(event.getPlayer().getUniqueId());
     }
 }

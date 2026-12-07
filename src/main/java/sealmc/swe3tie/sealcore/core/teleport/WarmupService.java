@@ -1,4 +1,4 @@
-package sealmc.swe3tie.sealcore.modules.teleport;
+package sealmc.swe3tie.sealcore.core.teleport;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -14,6 +14,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
+import sealmc.swe3tie.sealcore.core.config.CoreSettings;
 import sealmc.swe3tie.sealcore.core.scheduler.SealTask;
 import sealmc.swe3tie.sealcore.modules.combat.CombatModule;
 
@@ -26,12 +27,12 @@ import java.util.function.Consumer;
 import java.util.logging.Level;
 
 /**
- * Shared teleport warmup service used by all {@link TeleportModule} submodules.
+ * Shared teleport warmup service available across all modules ({@code teleport}, {@code rtp}, {@code home}, etc.).
  * <p>
  * Runs per-entity region timers (Folia-safe), renders countdown actionbars, and cancels pending
  * teleports when a player moves blocks, takes damage, enters combat, or quits.
  */
-public final class TeleportWarmupService implements Listener {
+public final class WarmupService implements Listener {
 
     public enum CancelReason {
         MOVED,
@@ -78,13 +79,15 @@ public final class TeleportWarmupService implements Listener {
         }
     }
 
-    private final TeleportModule module;
     private final SealCore core;
     private final Map<UUID, WarmupSession> active = new ConcurrentHashMap<>();
 
-    public TeleportWarmupService(@NotNull TeleportModule module) {
-        this.module = module;
-        this.core = module.core();
+    public WarmupService(@NotNull SealCore core) {
+        this.core = core;
+    }
+
+    public void install() {
+        this.core.getServer().getPluginManager().registerEvents(this, this.core);
     }
 
     public boolean isWarmingUp(@NotNull UUID playerId) {
@@ -117,6 +120,10 @@ public final class TeleportWarmupService implements Listener {
         });
     }
 
+    public boolean begin(@NotNull String ownerId, @NotNull Player player, @NotNull Consumer<Player> onComplete) {
+        return this.begin(ownerId, player, null, onComplete, null);
+    }
+
     /**
      * Starts a teleport warmup for {@code player}.
      * <p>
@@ -130,7 +137,7 @@ public final class TeleportWarmupService implements Listener {
         @NotNull Consumer<Player> onComplete,
         @Nullable Runnable onCancel
     ) {
-        if (!this.module.isActive() || !player.isOnline()) return false;
+        if (!this.core.isEnabled() || !player.isOnline()) return false;
 
         if (this.isInCombatBlocked(player)) {
             this.sendCombatBlocked(player);
@@ -140,16 +147,16 @@ public final class TeleportWarmupService implements Listener {
         UUID uuid = player.getUniqueId();
         if (this.active.containsKey(uuid)) {
             this.runOnEntity(player, () -> {
-                this.core.lang().send(player, "teleport.warmup.already-teleporting");
+                this.core.lang().send(player, "core.warmup.already-teleporting");
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             });
             return false;
         }
 
-        TeleportConfig cfg = this.module.teleportConfig();
-        boolean hasBypassPerm = !cfg.warmupBypassPermission().isBlank()
-            && player.hasPermission(cfg.warmupBypassPermission());
-        if (shouldBypass(cfg.warmupSeconds(), hasBypassPerm)) {
+        CoreSettings.WarmupSettings cfg = this.core.settings().warmup();
+        boolean hasBypassPerm = !cfg.bypassPermission().isBlank()
+            && player.hasPermission(cfg.bypassPermission());
+        if (shouldBypass(cfg.seconds(), hasBypassPerm)) {
             if (onStartPrepare != null) {
                 onStartPrepare.run();
             }
@@ -160,14 +167,14 @@ public final class TeleportWarmupService implements Listener {
         if (!this.core.scheduler().owns(player)) {
             // Ensure start location snapshot and entityTimer run on the player's owning entity thread.
             SealTask scheduled = this.core.scheduler().entity(player, () -> {
-                if (!this.beginOnEntityThread(ownerId, player, cfg.warmupSeconds(), onStartPrepare, onComplete, onCancel)) {
+                if (!this.beginOnEntityThread(ownerId, player, cfg.seconds(), onStartPrepare, onComplete, onCancel)) {
                     runQuietly(onCancel);
                 }
             }, () -> runQuietly(onCancel));
             return scheduled != SealTask.NONE;
         }
 
-        return this.beginOnEntityThread(ownerId, player, cfg.warmupSeconds(), onStartPrepare, onComplete, onCancel);
+        return this.beginOnEntityThread(ownerId, player, cfg.seconds(), onStartPrepare, onComplete, onCancel);
     }
 
     private boolean beginOnEntityThread(
@@ -178,7 +185,7 @@ public final class TeleportWarmupService implements Listener {
         @NotNull Consumer<Player> onComplete,
         @Nullable Runnable onCancel
     ) {
-        if (!this.module.isActive() || !player.isOnline()) return false;
+        if (!this.core.isEnabled() || !player.isOnline()) return false;
         if (this.isInCombatBlocked(player)) {
             this.sendCombatBlocked(player);
             return false;
@@ -199,7 +206,7 @@ public final class TeleportWarmupService implements Listener {
         );
 
         if (this.active.putIfAbsent(uuid, session) != null) {
-            this.core.lang().send(player, "teleport.warmup.already-teleporting");
+            this.core.lang().send(player, "core.warmup.already-teleporting");
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             return false;
         }
@@ -241,7 +248,7 @@ public final class TeleportWarmupService implements Listener {
             if (task != null) task.cancel();
             return;
         }
-        if (!this.module.isActive()) {
+        if (!this.core.isEnabled()) {
             this.cancel(session.playerId, CancelReason.DISABLED);
             return;
         }
@@ -290,13 +297,13 @@ public final class TeleportWarmupService implements Listener {
 
         switch (reason) {
             case MOVED -> this.runOnEntity(player, () -> {
-                this.core.lang().send(player, "teleport.warmup.cancelled.moved");
-                this.core.lang().sendActionBar(player, "teleport.warmup.cancelled.actionbar");
+                this.core.lang().send(player, "core.warmup.cancelled.moved");
+                this.core.lang().sendActionBar(player, "core.warmup.cancelled.actionbar");
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             });
             case DAMAGED -> this.runOnEntity(player, () -> {
-                this.core.lang().send(player, "teleport.warmup.cancelled.damaged");
-                this.core.lang().sendActionBar(player, "teleport.warmup.cancelled.actionbar");
+                this.core.lang().send(player, "core.warmup.cancelled.damaged");
+                this.core.lang().sendActionBar(player, "core.warmup.cancelled.actionbar");
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
             });
             case COMBAT -> this.sendCombatBlocked(player);
@@ -322,7 +329,7 @@ public final class TeleportWarmupService implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerMove(@NotNull PlayerMoveEvent event) {
-        if (!this.module.teleportConfig().cancelOnMove()) return;
+        if (!this.core.settings().warmup().cancelOnMove()) return;
         Player player = event.getPlayer();
         WarmupSession session = this.active.get(player.getUniqueId());
         if (session == null) return;
@@ -348,7 +355,7 @@ public final class TeleportWarmupService implements Listener {
         WarmupSession session = this.active.get(player.getUniqueId());
         if (session == null) return;
 
-        if (this.module.teleportConfig().cancelOnDamage()) {
+        if (this.core.settings().warmup().cancelOnDamage()) {
             this.cancel(player.getUniqueId(), CancelReason.DAMAGED);
         } else if (this.isInCombatBlocked(player)) {
             this.cancel(player.getUniqueId(), CancelReason.COMBAT);
@@ -360,11 +367,11 @@ public final class TeleportWarmupService implements Listener {
         this.cancel(event.getPlayer().getUniqueId(), CancelReason.QUIT);
     }
 
-    static boolean shouldBypass(int warmupSeconds, boolean hasBypassPermission) {
+    public static boolean shouldBypass(int warmupSeconds, boolean hasBypassPermission) {
         return warmupSeconds <= 0 || hasBypassPermission;
     }
 
-    static boolean hasMovedBlock(
+    public static boolean hasMovedBlock(
         @NotNull UUID startWorldId,
         int startX,
         int startY,
@@ -383,7 +390,7 @@ public final class TeleportWarmupService implements Listener {
     private void sendCountdownActionBar(@NotNull Player player, int seconds) {
         this.core.lang().sendActionBar(
             player,
-            "teleport.warmup.actionbar",
+            "core.warmup.actionbar",
             Placeholder.unparsed("seconds", String.valueOf(seconds))
         );
     }

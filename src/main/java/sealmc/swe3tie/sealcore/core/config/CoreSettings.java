@@ -15,6 +15,7 @@ public record CoreSettings(
     boolean debug,
     @NotNull StorageSettings storage,
     @NotNull EconomySettings economy,
+    @NotNull WarmupSettings warmup,
     boolean parsePlaceholdersInMessages,
     boolean packetsEnabled,
     @NotNull Map<String, Boolean> moduleToggles
@@ -41,6 +42,16 @@ public record CoreSettings(
     }
 
     public record EconomySettings(boolean required, @NotNull Map<String, String> currencies, @NotNull String defaultCurrency) {
+    }
+
+    public record WarmupSettings(
+        int seconds,
+        @NotNull String bypassPermission,
+        boolean cancelOnMove,
+        boolean cancelOnDamage
+    ) {
+        public static final int DEFAULT_SECONDS = 5;
+        public static final String DEFAULT_BYPASS_PERMISSION = "sealcore.teleport.warmup.bypass";
     }
 
     public boolean isModuleEnabled(@NotNull String id) {
@@ -86,6 +97,15 @@ public record CoreSettings(
             c.getString("hooks.excellent-economy.default-currency", "money").toLowerCase(Locale.ROOT)
         );
 
+        String warmupBypass = c.getString("warmup.bypass-permission", WarmupSettings.DEFAULT_BYPASS_PERMISSION);
+        if (warmupBypass == null) warmupBypass = "";
+        WarmupSettings warmup = new WarmupSettings(
+            Math.max(0, c.getInt("warmup.seconds", WarmupSettings.DEFAULT_SECONDS)),
+            warmupBypass.trim(),
+            c.getBoolean("warmup.cancel-on-move", true),
+            c.getBoolean("warmup.cancel-on-damage", true)
+        );
+
         Map<String, Boolean> toggles = new LinkedHashMap<>();
         ConfigurationSection modules = c.getConfigurationSection("modules");
         if (modules != null) {
@@ -97,6 +117,7 @@ public record CoreSettings(
             c.getBoolean("general.debug", false),
             storage,
             economy,
+            warmup,
             c.getBoolean("hooks.placeholderapi.parse-in-messages", true),
             c.getBoolean("hooks.packetevents.enabled", true),
             Collections.unmodifiableMap(toggles)

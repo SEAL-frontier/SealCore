@@ -1,0 +1,66 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - home GUI configuration                            │
+# ╰──────────────────────────────────────────────────────────────╯
+# Slots use 1-based indexing (1..54 for 6-row GUI, 1..27 for 3-row GUI).
+# Ô sử dụng chỉ số bắt đầu từ 1 (1..54 cho GUI 6 hàng, 1..27 cho GUI 3 hàng).
+
+main:
+  rows: 6
+  title: '<dark_gray>ʜᴏᴍᴇ'
+  home-slots: [13, 14, 15, 16, 17, 31, 32, 33, 34, 35]
+  delete-slots: [22, 23, 24, 25, 26, 40, 41, 42, 43, 44]
+  items:
+    home-unset:
+      material: GRAY_BED
+      name: '<gray>ᴄʜưᴀ đặᴛ ʜᴏᴍᴇ'
+      lore:
+        - '<white>Nhấp để đặt home tại đây'
+    home-set:
+      material: BLUE_BED
+      name: '<#9CC0D9>ʜᴏᴍᴇ {NAME}'
+      lore:
+        - '<white>Nhấp để dịch chuyển đến home <#9CC0D9>{NAME}'
+        - '<gray>Chuột phải để đổi tên'
+    home-locked:
+      material: RED_BED
+      name: '<red>đã ᴋʜᴏá'
+      lore:
+        - '<white>Nâng cấp rank để mở khoá thêm home'
+    delete-unset:
+      material: GRAY_DYE
+      name: '<gray>ᴄʜưᴀ đặᴛ ʜᴏᴍᴇ'
+      lore:
+        - '<white>Nhấp để đặt home tại đây'
+    delete-set:
+      material: BLUE_DYE
+      name: '<#9CC0D9>хᴏá ʜᴏᴍᴇ {NAME}'
+      lore:
+        - '<white>Nhấp để xoá home <#9CC0D9>{NAME}'
+    delete-locked:
+      material: RED_DYE
+      name: '<red>đã ᴋʜᴏá'
+      lore:
+        - '<white>Nâng cấp rank để mở khoá thêm home'
+
+delete-confirm:
+  rows: 3
+  title: '<dark_gray>хáᴄ ɴʜậɴ хᴏá ʜᴏᴍᴇ'
+  items:
+    cancel:
+      slot: 12
+      material: RED_STAINED_GLASS_PANE
+      name: '<red>ʜᴜỷ ʙỏ'
+      lore:
+        - '<white>Nhấp để huỷ'
+    info:
+      slot: 14
+      material: BLUE_BED
+      name: '<#9CC0D9>хᴏá ʜᴏᴍᴇ {NAME}'
+      lore:
+        - '<white>Bạn đang xoá home này'
+    confirm:
+      slot: 16
+      material: LIME_STAINED_GLASS_PANE
+      name: '<green>хáᴄ ɴʜậɴ'
+      lore:
+        - '<white>Nhấp để xoá home <#9CC0D9>{NAME}'

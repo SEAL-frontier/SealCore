@@ -75,6 +75,14 @@ hooks:
     # [restart] Enable or disable PacketEvents hook / Bật hoặc tắt hook PacketEvents.
     enabled: true
 
+# Shared teleport warmup used across modules (teleport, rtp, home, etc.).
+# Thời gian đếm ngược dịch chuyển dùng chung giữa các module (teleport, rtp, home, ...).
+warmup:
+  seconds: 5
+  bypass-permission: sealcore.teleport.warmup.bypass
+  cancel-on-move: true
+  cancel-on-damage: true
+
 # Enable or disable feature modules (takes effect immediately on /sealcore reload).
 # Bật/tắt các module tính năng (áp dụng ngay sau khi chạy /sealcore reload).
 # Module settings / Cấu hình chi tiết nằm tại: modules/<module_id>/config.yml
@@ -82,3 +90,5 @@ modules:
   economy: true
   combat: true
   teleport: true
+  rtp: true
+  home: true

@@ -1,4 +1,4 @@
-package sealmc.swe3tie.sealcore.modules.teleport.rtp;
+package sealmc.swe3tie.sealcore.modules.rtp;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -12,19 +12,19 @@ import org.jetbrains.annotations.NotNull;
  */
 public final class RtpCommand {
 
-    private final RtpSubmodule submodule;
+    private final RtpModule module;
 
-    public RtpCommand(@NotNull RtpSubmodule submodule) {
-        this.submodule = submodule;
+    public RtpCommand(@NotNull RtpModule module) {
+        this.module = module;
     }
 
     public void register() {
-        RtpConfig.CommandConfig cmd = this.submodule.config().command();
+        RtpConfig.CommandConfig cmd = this.module.rtpConfig().command();
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal(cmd.name())
             .executes(ctx -> this.openGui(ctx.getSource().getSender()));
 
-        this.submodule.parent().core().commands().register(
-            () -> this.submodule.parent().isActive() && this.submodule.isEnabled(),
+        this.module.core().commands().register(
+            this.module::isActive,
             root,
             "Open random teleport GUI",
             cmd.aliases(),
@@ -34,10 +34,10 @@ public final class RtpCommand {
 
     private int openGui(@NotNull CommandSender sender) {
         if (!(sender instanceof Player player)) {
-            this.submodule.parent().core().lang().send(sender, "core.players-only");
+            this.module.core().lang().send(sender, "core.players-only");
             return 0;
         }
-        RtpGui.open(player, this.submodule);
+        RtpGui.open(player, this.module);
         return 1;
     }
 }

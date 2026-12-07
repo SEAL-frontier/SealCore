@@ -25,8 +25,10 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 
 - **💰 Economy (`economy`)** — Drag-and-drop `/sell` GUI (Shulker/Bundle support & multipliers), SQL `/sell history`, categorized `/shop`, `/worth` + PacketEvents lore, and `/balance` / `/pay`.
 - **⚔️ Combat (`combat`)** — PvP combat tagging with actionbar countdown, escape-command blocking, anti-combat-log drops + client-side lightning, and SQL-cooldown kill rewards.
-- **🧭 Teleport (`teleport`)** — Shared 5s warmup, `/rtp` (3-row GUI, live world-border & Nether/End safety, background spot cache), `/tpa` / `/tpahere` / `/tpaccept` / `/tpcancel` GUIs, and `/warp` with per-warp aliases and bypass worlds.
-- **⚙️ Core Engine** — Paper & Folia native scheduling, runtime module/submodule toggles (`/sealcore reload`), auto-merging YAML configs, `en.yml`/`vi.yml` MiniMessage localization, and `PluginLoader` library resolution.
+- **🧭 Teleport (`teleport`)** — `/tpa` / `/tpahere` / `/tpaccept` / `/tpcancel` confirmation GUIs and `/warp` (`/sealcore warp`, custom aliases, bypass worlds) on the core 5s warmup.
+- **🎲 Random Teleport (`rtp`)** — 3-row `/rtp` dimension selector (Overworld / Nether / The End) with live world-border checks, safe Nether/End placement, background spot caching, and core warmup.
+- **🏠 Home (`home`)** — SQL-backed `/home` 6-row GUI (10 rank-limited slots, click-to-set/teleport/delete confirm), virtual sign/chat rename, `/sethome`, and `/delhome` on the core warmup.
+- **⚙️ Core Engine** — Paper & Folia native scheduling, shared teleport warmup, runtime module/submodule toggles (`/sealcore reload`), auto-merging YAML configs, `en.yml`/`vi.yml` MiniMessage localization, and `PluginLoader` library resolution.
 
 ---
 
@@ -34,12 +36,13 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 
 - [x] **economy** — `/sell`, `/sell multiplier`, `/sell history`, `/shop`, `/worth`, packet worth lore, `/balance`, `/pay`
 - [x] **combat** — PvP combat tagging, command blocking, combat-log punishment, fake lightning, kill rewards
-- [x] **teleport** — `/rtp`, `/tpa`, `/tpahere`, `/tpaccept`, `/tpcancel`, `/warp` (shared 5s warmup)
+- [x] **teleport** — `/tpa`, `/tpahere`, `/tpaccept`, `/tpcancel`, `/warp` (`/sealcore warp` & custom aliases)
+- [x] **rtp** — `/rtp` dimension GUI, live border & safety checks, background spot cache
+- [x] **home** — Rank-based `/home` GUI, `/sethome`, `/delhome`, virtual sign/chat rename, SQL persistence
 - [ ] **shards** — AFK shard rewards & custom Amethyst gear
 - [ ] **auction** — Player-to-player auction house
 - [ ] **bounty** — Player bounty hunting system
 - [ ] **duel** — 1v1 PvP arenas with optional item stakes
-- [ ] **home** — Rank-based personal `/sethome` & `/home`
 - [ ] **stats** — Survival statistics & leaderboards
 - [ ] **spawner** — Virtual spawners for lag-free grinding
 - [ ] **team** — Player teams / guilds & shared perks
@@ -55,7 +58,10 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 | `/sell [multiplier \| history]` (`/sel`) | Open the sell GUI, multiplier progression, or history | `sealcore.economy.sell` |
 | `/worth` | Open the item worth browser GUI | `sealcore.economy.worth` |
 | `/shop` | Open the server shop GUI | `sealcore.economy.shop` |
-| `/rtp` (`/wild`) | Open the random teleport GUI (Overworld / Nether / The End) | `sealcore.teleport.rtp` (`sealcore.teleport.rtp.bypass`) |
+| `/rtp` (`/wild`) | Open the random teleport GUI (Overworld / Nether / The End) | `sealcore.rtp` (`sealcore.rtp.bypass`) |
+| `/home [name\|1-10]` (`/homes`) | Open the 6-row `/home` GUI or teleport to a home | `sealcore.home` (`sealcore.home.limit.<1-10>`) |
+| `/sethome [name]` | Set a home in the next free slot or update an existing home | `sealcore.home.sethome` |
+| `/delhome <name\|1-10>` | Open the delete confirmation GUI for a home | `sealcore.home.delhome` |
 | `/tpa <player>`, `/tpahere <player>` | Send a teleport request with confirmation GUI | `sealcore.teleport.tpa`, `sealcore.teleport.tpahere` |
 | `/tpaccept [player]`, `/tpcancel [player]` | Accept (GUI) or cancel a pending teleport request | `sealcore.teleport.tpaccept`, `sealcore.teleport.tpcancel` |
 | `/warp [warp]` (`/<alias>`) | List warps or teleport to a warp | `sealcore.teleport.warp` |
@@ -65,8 +71,8 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 | `/sealcore debug` | Show hook, storage, language, and module diagnostics | `sealcore.command.debug` |
 | `/sealcore module <list\|enable\|disable\|reload> [id]` | Manage modules at runtime | `sealcore.command.module` |
 
-- `sealcore.admin` *(default: `op`)* grants all admin subcommands and bypass permissions (`sealcore.combat.bypass`, `sealcore.economy.pay.bypass`, `sealcore.teleport.rtp.bypass`, `sealcore.teleport.tpa.bypass`).
-- Player economy and teleport permissions default to `true`; `sealcore.teleport.warmup.bypass` defaults to `false`.
+- `sealcore.admin` *(default: `op`)* grants all admin subcommands, bypass permissions (`sealcore.combat.bypass`, `sealcore.economy.pay.bypass`, `sealcore.rtp.bypass`, `sealcore.teleport.tpa.bypass`), and `sealcore.home.limit.*`.
+- Player economy, teleport, and `/home` commands default to `true`; `sealcore.home.limit.<1-10>` (default `2` homes) and `sealcore.teleport.warmup.bypass` default to `false`.
 
 ---
 
@@ -108,11 +114,16 @@ When **PlaceholderAPI** is installed, SealCore registers the `%sealcore_<module>
        │   ├── prices.yml
        │   ├── gui/
        │   └── shop/
+       ├── home/
+       │   ├── config.yml
+       │   └── gui/
+       ├── rtp/
+       │   ├── config.yml
+       │   └── gui/
        └── teleport/
            ├── config.yml
            ├── warps.yml
            └── gui/
-           └── shop/
    ```
 3. Configure your language (`en.yml` or `vi.yml`), database (`sqlite` or `mysql`), and module settings, then run `/sealcore reload` (storage backend and command name/alias edits require a restart).
 

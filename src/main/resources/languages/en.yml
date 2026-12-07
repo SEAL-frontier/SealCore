@@ -76,6 +76,16 @@ core:
     - '<white>/sealcore module list|enable|disable|reload <id></white> <dark_gray>-</dark_gray> <gray>manage modules</gray>'
     - '<white>/sealcore version</white> <dark_gray>|</dark_gray> <white>/sealcore debug</white>'
 
+  # Shared teleport warmup used across modules (teleport, rtp, home, ...).
+  warmup:
+    # Placeholder: {SECONDS} - Seconds remaining
+    actionbar: '<white>Teleporting in <#9CC0D9>{SECONDS}s'
+    cancelled:
+      moved: '<red>Teleport cancelled because you moved.'
+      damaged: '<red>Teleport cancelled because you took damage.'
+      actionbar: '<red>Teleport cancelled'
+    already-teleporting: '<red>You are already waiting to teleport.'
+
 # ╭──────────────────────────────────────────────────────────────╮
 # │ Module: economy                                              │
 # ╰──────────────────────────────────────────────────────────────╯
@@ -150,26 +160,21 @@ combat:
     surrender: '<red>☠ {PLAYER} surrendered to {KILLER}'
 
 # ╭──────────────────────────────────────────────────────────────╮
+# │ Module: rtp                                                  │
+# ╰──────────────────────────────────────────────────────────────╯
+rtp:
+  teleported:
+    chat: '<white>You have been randomly teleported'
+    actionbar: '<white>You have been teleported'
+  # Placeholder: {SECONDS} - Cooldown seconds remaining
+  cooldown: '<red>Wait <white>{SECONDS}s</white> before using RTP again.'
+  # Placeholder: {WORLD} - Dimension display name
+  world-locked: '<red>World <#9CC0D9>{WORLD}</#9CC0D9> <red>is currently locked or unavailable.'
+
+# ╭──────────────────────────────────────────────────────────────╮
 # │ Module: teleport                                             │
 # ╰──────────────────────────────────────────────────────────────╯
 teleport:
-  warmup:
-    # Shown on actionbar every second during teleport warmup countdown.
-    # Placeholder: {SECONDS} - Seconds remaining
-    actionbar: '<white>Teleporting in <#9CC0D9>{SECONDS}s'
-    cancelled:
-      moved: '<red>Teleport cancelled because you moved.'
-      damaged: '<red>Teleport cancelled because you took damage.'
-      actionbar: '<red>Teleport cancelled'
-    already-teleporting: '<red>You are already waiting to teleport.'
-  rtp:
-    teleported:
-      chat: '<white>You have been randomly teleported'
-      actionbar: '<white>You have been teleported'
-    # Placeholder: {SECONDS} - Cooldown seconds remaining
-    cooldown: '<red>Wait <white>{SECONDS}s</white> before using RTP again.'
-    # Placeholder: {WORLD} - Dimension display name
-    world-locked: '<red>World <#9CC0D9>{WORLD}</#9CC0D9> <red>is currently locked or unavailable.'
   tpa:
     sent:
       # Placeholder: {PLAYER} - Target player name
@@ -226,5 +231,42 @@ teleport:
     set-with-alias: '{PREFIX}<green>Set warp <#9CC0D9>{WARP}</#9CC0D9> with alias <white>/{ALIAS}</white>.'
     # Placeholder: {WARP} - Warp name
     removed: '{PREFIX}<yellow>Removed warp <#9CC0D9>{WARP}</#9CC0D9>.'
+
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: home                                                 │
+# ╰──────────────────────────────────────────────────────────────╯
+home:
+  teleported:
+    # Placeholder: {NAME} - Home name or slot number
+    chat: '<white>Teleported to home <#9CC0D9>{NAME}'
+    actionbar: '<white>You have been teleported'
+  # Placeholder: {NAME} - Home name or slot number
+  set: '<white>Set home <#9CC0D9>{NAME}</#9CC0D9> at your current location.'
+  # Placeholder: {NAME} - Home name or slot number
+  updated: '<white>Updated home <#9CC0D9>{NAME}</#9CC0D9> to your current location.'
+  # Placeholder: {NAME} - Home name or slot number
+  deleted: '<white>Deleted home <#9CC0D9>{NAME}</#9CC0D9>.'
+  # Placeholder: {NAME} - New home name
+  renamed: '<white>Renamed home to <#9CC0D9>{NAME}</#9CC0D9>.'
+  # Placeholder: {NAME} - Slot number
+  rename-reset: '<white>Reset name for home <#9CC0D9>{NAME}</#9CC0D9>.'
+  # Placeholder: {NAME} - Current home name or slot number
+  rename-prompt: '<white>Type the new name for home <#9CC0D9>{NAME}</#9CC0D9> in chat <gray>(type <white>cancel</white> to abort, <white>reset</white> for slot number)</gray>.'
+  rename-cancelled: '<yellow>Home rename cancelled.'
+  rename-timeout: '<red>Home rename timed out.'
+  rename-invalid: '<red>Invalid home name! Use 1-16 characters (letters, digits, spaces, _ or -).'
+  # Placeholder: {NAME} - Duplicate home name
+  rename-duplicate: '<red>You already have another home named <#9CC0D9>{NAME}</#9CC0D9>.'
+  # Placeholder: {NAME} - Home name or slot number
+  not-found: '<red>Home <#9CC0D9>{NAME}</#9CC0D9> was not found.'
+  # Placeholder: {NAME} - Home name or slot number
+  world-missing: '<red>The world for home <#9CC0D9>{NAME}</#9CC0D9> is currently unavailable.'
+  # Placeholder: {WORLD} - World name
+  world-blocked: '<red>You cannot set homes in world <#9CC0D9>{WORLD}</#9CC0D9>.'
+  # Placeholder: {LIMIT} - Max home count
+  limit-reached: '<red>You have reached your limit of <#9CC0D9>{LIMIT}</#9CC0D9> homes.'
+  # Placeholder: {LIMIT} - Max home count
+  slot-locked: '<red>This home slot is locked! Your current limit is <#9CC0D9>{LIMIT}</#9CC0D9>.'
+  no-homes: '<gray>You have not set any homes yet.'
 
 

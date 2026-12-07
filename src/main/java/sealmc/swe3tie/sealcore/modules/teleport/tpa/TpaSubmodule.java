@@ -49,7 +49,7 @@ public final class TpaSubmodule extends SealSubmodule<TeleportModule> {
 
     @Override
     protected void onDisable() {
-        this.parent.warmup().cancelByOwner("tpa");
+        this.parent.core().warmup().cancelByOwner("tpa");
         TpaGui.closeAll(this.parent.core());
         if (this.maintenanceTask != null) {
             this.maintenanceTask.cancel();
