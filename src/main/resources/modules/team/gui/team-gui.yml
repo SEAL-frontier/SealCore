@@ -70,7 +70,7 @@ main:
         lore:
           - '<white>Nhấp để dịch chuyển đến team home'
         owner-extra-lore:
-          - '<gray>Chuột phải để đặt lại tại đây'
+          - '<gray>Chuột phải để xoá team home'
       set-no-permission:
         material: RED_BANNER
         name: '<red>ᴛᴇᴀᴍ ʜᴏᴍᴇ'
@@ -146,6 +146,7 @@ confirm:
   leave-title: '<dark_gray>хáᴄ ɴʜậɴ ʀờɪ ᴛᴇᴀᴍ'
   disband-title: '<dark_gray>хáᴄ ɴʜậɴ ɢɪảɪ ᴛáɴ'
   kick-title: '<dark_gray>хáᴄ ɴʜậɴ đᴜổɪ ᴛʜàɴʜ ᴠɪêɴ'
+  delete-home-title: '<dark_gray>хáᴄ ɴʜậɴ хᴏá ᴛᴇᴀᴍ ʜᴏᴍᴇ'
   items:
     cancel:
       slot: 12
@@ -171,6 +172,12 @@ confirm:
       name: '<#9CC0D9>đᴜổɪ {PLAYER}'
       lore:
         - '<white>Bạn đang đuổi người chơi này khỏi team'
+    delete-home-info:
+      slot: 14
+      material: BLUE_BANNER
+      name: '<#9CC0D9>хᴏá ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+      lore:
+        - '<white>Bạn đang xoá team home của <#9CC0D9>{TEAM}'
     confirm:
       slot: 16
       material: LIME_STAINED_GLASS_PANE
@@ -181,3 +188,5 @@ confirm:
         - '<white>Nhấp để giải tán team <#9CC0D9>{TEAM}'
       kick-lore:
         - '<white>Nhấp để đuổi <#9CC0D9>{PLAYER}'
+      delete-home-lore:
+        - '<white>Nhấp để xoá team home của <#9CC0D9>{TEAM}'

@@ -1,0 +1,179 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - auction GUI configuration                         │
+# ╰──────────────────────────────────────────────────────────────╯
+# Slots use 1-based numbering (1..54 for 6-row GUI, 1..27 for 3-row GUI, 1..5 for Hopper GUI).
+
+main:
+  rows: 6
+  title: '<dark_gray>ᴄʜợ ᴛʀờɪ — {PAGE}/{MAX_PAGE}'
+  listing-slots: 45
+  item-lore:
+    - '<white>Giá: <green>${PRICE_FORMATTED}'
+    - '<white>Người bán: <#9CC0D9>{SELLER}'
+    - '<white>Hết hạn trong: <#9CC0D9>{EXPIRE_IN}'
+  items:
+    previous-page:
+      slot: 46
+      material: ARROW
+      name: '<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ'
+      lore:
+        - '<white>Nhấp để quay về trang trước'
+    sort:
+      slot: 48
+      material: CAULDRON
+      name: '<#9CC0D9>ѕắᴘ хếᴘ'
+      active-prefix: '<#9CC0D9>▪ '
+      inactive-prefix: '<white>▪ '
+      labels:
+        newest: 'Mới nhất'
+        oldest: 'Cũ nhất'
+        price-asc: 'Giá thấp nhất'
+        price-desc: 'Giá cao nhất'
+    filter:
+      slot: 49
+      material: HOPPER
+      name: '<#9CC0D9>ʟọᴄ'
+      active-prefix: '<#9CC0D9>▪ '
+      inactive-prefix: '<white>▪ '
+      labels:
+        all: 'Tất cả'
+        crops: 'Cây trồng'
+        ores: 'Khoáng sản'
+        mobs: 'Sinh vật'
+        natural: 'Tự nhiên'
+        tools: 'Giáp và công cụ'
+        fish: 'Cá'
+        books: 'Sách và sách phù phép'
+        potions: 'Thuốc'
+        blocks: 'Khối'
+        other: 'Khác'
+    refresh:
+      slot: 50
+      material: ANVIL
+      name: '<#9CC0D9>ᴄʜợ ᴛʀờɪ'
+      lore:
+        - '<white>Nhấp để làm mới'
+    search:
+      slot: 51
+      material: OAK_SIGN
+      name: '<#9CC0D9>ᴛìᴍ ᴋɪếᴍ'
+      lore:
+        - '<white>Nhấp để tìm kiếm'
+      lore-active:
+        - '<white>Đang lọc: <#9CC0D9>{QUERY}'
+        - '<white>Chuột trái để tìm mới'
+        - '<gray>Chuột phải để xoá lọc'
+    your-items:
+      slot: 52
+      material: CHEST
+      name: '<#9CC0D9>ᴋʜᴏ đồ'
+      lore:
+        - '<white>Nhấp để xem vật phẩm đang bán của bạn'
+    next-page:
+      slot: 54
+      material: ARROW
+      name: '<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ'
+      lore:
+        - '<white>Nhấp để sang trang sau'
+
+confirm-buy:
+  rows: 3
+  title: '<dark_gray>хáᴄ ɴʜậɴ ᴍᴜᴀ'
+  cancel:
+    slot: 12
+    material: RED_STAINED_GLASS_PANE
+    name: '<red>ʜᴜỷ ʙỏ'
+    lore:
+      - '<white>Nhấp để huỷ'
+  preview:
+    slot: 14
+    extra-lore:
+      - '<white>Bạn đang mua vật phẩm này'
+      - '<white>Giá: <green>${PRICE_FORMATTED}'
+      - '<white>Người bán: <#9CC0D9>{SELLER}'
+  confirm:
+    slot: 16
+    material: LIME_STAINED_GLASS_PANE
+    name: '<green>хáᴄ ɴʜậɴ'
+    lore:
+      - '<white>Nhấp để mua vật phẩm với giá <green>${PRICE_FORMATTED}'
+
+your-items:
+  rows: 3
+  title: '<dark_gray>ᴋʜᴏ đồ'
+  listing-slots: 17
+  active-lore:
+    - '<white>Giá: <green>${PRICE_FORMATTED}'
+    - '<white>Hết hạn trong: <#9CC0D9>{EXPIRE_IN}'
+    - ''
+    - '<gray>Nhấp để thu hồi'
+  expired-lore:
+    - '<white>Giá: <green>${PRICE_FORMATTED}'
+    - '<red>Đã hết hạn'
+    - ''
+    - '<gray>Nhấp để thu hồi'
+  sell-item:
+    material: MAP
+    name: '<#9CC0D9>đăɴɢ ʙáɴ ᴠậᴛ ᴘʜẩᴍ'
+    lore:
+      - '<white>Nhấp để đăng bán vật phẩm mới'
+      - '<gray>Đang bán: <#9CC0D9>{COUNT}/{LIMIT}'
+  history-button:
+    slot: 27
+    material: WRITTEN_BOOK
+    name: '<#9CC0D9>ʟịᴄʜ ѕử ɢɪᴀᴏ ᴅịᴄʜ'
+    lore:
+      - '<white>Nhấp để xem lịch sử mua và bán của bạn'
+
+sell-hopper:
+  title: '<dark_gray>ᴄʜᴏ ᴠậᴛ ᴘʜẩᴍ ᴠàᴏ đâʏ để ʙáɴ'
+  cancel:
+    slot: 1
+    material: RED_STAINED_GLASS_PANE
+    name: '<red>ʜᴜỷ ʙỏ'
+    lore:
+      - '<white>Nhấp để huỷ bỏ'
+  item-slot: 3
+  placeholder:
+    material: ITEM_FRAME
+    name: '<#9CC0D9>ᴄʜᴏ ᴠậᴛ ᴘʜẩᴍ ᴠàᴏ đâʏ để ʙáɴ'
+    lore:
+      - '<white>Nhấp vật phẩm ở túi đồ để đặt vào đây'
+  staged-lore:
+    - '<white>Bạn đang bán vật phẩm này'
+    - '<gray>Nhấp để lấy lại vật phẩm'
+  confirm:
+    slot: 5
+    material: LIME_STAINED_GLASS_PANE
+    name: '<green>хáᴄ ɴʜậɴ'
+    lore:
+      - '<white>Nhấp để xác nhận bán vật phẩm này'
+
+history:
+  rows: 6
+  title: '<dark_gray>ʟịᴄʜ ѕử ɢɪᴀᴏ ᴅịᴄʜ — {PAGE}/{MAX_PAGE}'
+  item-slots: 45
+  bought-lore:
+    - '<white>Bạn đã mua <#9CC0D9>{ITEM_NAME} <white>của <#9CC0D9>{SELLER} <white>với giá <green>${PRICE_FORMATTED}'
+  sold-lore:
+    - '<#9CC0D9>{BUYER} <white>đã mua <#9CC0D9>{ITEM_NAME} <white>của bạn với giá <green>${PRICE_FORMATTED}'
+  items:
+    previous-page:
+      slot: 46
+      material: ARROW
+      name: '<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ'
+      lore:
+        - '<white>Nhấp để quay về trang trước'
+    refresh:
+      slot: 50
+      material: WRITTEN_BOOK
+      name: '<#9CC0D9>ʟịᴄʜ ѕử ɢɪᴀᴏ ᴅịᴄʜ'
+      lore:
+        - '<white>Tổng chi: <green>${TOTAL_SPENT_FORMATTED}'
+        - '<white>Tổng thu: <green>${TOTAL_EARNED_FORMATTED}'
+    next-page:
+      slot: 54
+      material: ARROW
+      name: '<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ'
+      lore:
+        - '<white>Nhấp để sang trang sau'

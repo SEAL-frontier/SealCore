@@ -302,6 +302,7 @@ team:
   pvp-on: '<b><green>ʙẬᴛ</b>'
   pvp-off: '<b><red>ᴛắᴛ</b>'
   home-set: '<white>Đã đặt team home tại vị trí hiện tại.'
+  home-deleted: '<white>Đã xoá team home của team <#9CC0D9>{TEAM}</#9CC0D9>.'
   home-not-set: '<red>Team của bạn chưa đặt team home.'
   home-owner-only: '<red>Chỉ chủ team mới có thể đặt hoặc chỉnh sửa team home.'
   home-world-blocked: '<red>Bạn không thể đặt team home trong thế giới <#9CC0D9>{WORLD}</#9CC0D9>.'
@@ -315,5 +316,36 @@ team:
   search-cancelled: '<yellow>Đã huỷ tìm kiếm.'
   search-timeout: '<red>Hết thời gian nhập từ khoá tìm kiếm.'
   search-cleared: '<gray>Đã xoá bộ lọc tìm kiếm.'
+
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: auction                                              │
+# ╰──────────────────────────────────────────────────────────────╯
+auction:
+  listed: '<white>Đã đăng bán <#9CC0D9>{ITEM}</#9CC0D9> với giá <green>${PRICE_FORMATTED}</green> trên chợ trời.'
+  reclaimed: '<white>Đã thu hồi <#9CC0D9>{ITEM}</#9CC0D9> về túi đồ.'
+  bought: '<white>Bạn đã mua <#9CC0D9>{ITEM}</#9CC0D9> từ <#9CC0D9>{SELLER}</#9CC0D9> với giá <green>${PRICE_FORMATTED}</green>.'
+  sold-online: '<#9CC0D9>{BUYER}</#9CC0D9> <white>đã mua <#9CC0D9>{ITEM}</#9CC0D9> <white>của bạn trên chợ trời với giá <green>${PRICE_FORMATTED}</green>!'
+  sold-offline: '<white>Khi bạn vắng mặt, <#9CC0D9>{BUYER}</#9CC0D9> đã mua <#9CC0D9>{ITEM}</#9CC0D9> với giá <green>${PRICE_FORMATTED}</green>.'
+  buy-self: '<red>Bạn không thể tự mua vật phẩm của chính mình! Hãy mở <white>Kho đồ</white> để thu hồi.'
+  already-sold: '<red>Vật phẩm này đã được người khác mua hoặc đã bị thu hồi.'
+  listing-expired: '<red>Vật phẩm này đã hết hạn bán.'
+  not-enough-money: '<red>Bạn không đủ tiền! Cần <green>${PRICE_FORMATTED}</green> để mua vật phẩm này.'
+  inventory-full: '<red>Túi đồ của bạn đang đầy! Hãy chừa ít nhất 1 ô trống.'
+  inventory-full-dropped: '<yellow>Túi đồ đầy, vật phẩm đã được thả xuống chân bạn.'
+  limit-reached: '<red>Bạn đã đạt giới hạn <#9CC0D9>{LIMIT}</#9CC0D9> vật phẩm đang bán (tính cả đồ hết hạn chưa thu hồi).'
+  hold-item: '<red>Bạn phải cầm một vật phẩm trên tay để đăng bán!'
+  no-item-selected: '<red>Vui lòng đặt vật phẩm cần bán vào ô ở giữa trước khi xác nhận!'
+  slot-occupied: '<gray>Đã thay thế vật phẩm đang chờ bán; vật phẩm cũ được trả lại túi đồ.'
+  price-invalid: '<red>Giá bán không hợp lệ! Hãy nhập số dương (hỗ trợ hậu tố k, m, b, t).'
+  price-out-of-range: '<red>Giá bán phải nằm trong khoảng <green>${MIN}</green> đến <green>${MAX}</green>.'
+  search-prompt: '<white>Nhập từ khoá tìm kiếm vào khung chat <gray>(gõ <white>cancel</white> để huỷ, <white>clear</white> để xoá lọc)</gray>.'
+  search-cancelled: '<yellow>Đã huỷ tìm kiếm.'
+  search-timeout: '<red>Hết thời gian nhập từ khoá tìm kiếm.'
+  search-cleared: '<gray>Đã xoá bộ lọc tìm kiếm.'
+  price-prompt: '<white>Nhập giá bán vào khung chat <gray>(hỗ trợ <white>10k, 1.5m...</white>, gõ <white>cancel</white> để huỷ)</gray>.'
+  price-cancelled: '<yellow>Đã huỷ đăng bán.'
+  price-timeout: '<red>Hết thời gian nhập giá bán.'
+  transaction-failed: '<red>Giao dịch thất bại, không thể trừ tiền. Vui lòng thử lại.'
+
 
 

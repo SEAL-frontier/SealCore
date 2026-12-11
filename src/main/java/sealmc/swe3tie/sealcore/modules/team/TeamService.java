@@ -441,6 +441,24 @@ public final class TeamService implements Listener {
         return true;
     }
 
+    public boolean deleteTeamHome(@NotNull Player actor) {
+        if (!this.module.isActive()) return false;
+        TeamRecord team = this.requireTeam(actor);
+        if (team == null) return false;
+        if (!team.isOwner(actor.getUniqueId())) {
+            this.sendError(actor, "team.home-owner-only");
+            return false;
+        }
+        if (team.home() == null) {
+            this.sendError(actor, "team.home-not-set");
+            return false;
+        }
+        this.module.store().updateHome(team.id(), null);
+        this.core.lang().send(actor, "team.home-deleted", Placeholder.unparsed("team", team.name()));
+        actor.playSound(actor.getLocation(), Sound.BLOCK_ANVIL_LAND, 0.5f, 1.3f);
+        return true;
+    }
+
     public void teleportTeamHome(@NotNull Player player) {
         if (!this.module.isActive()) return;
         TeamRecord team = this.requireTeam(player);

@@ -302,6 +302,7 @@ team:
   pvp-on: '<b><green>ON</b>'
   pvp-off: '<b><red>OFF</b>'
   home-set: '<white>Set team home at your current location.'
+  home-deleted: '<white>Deleted team home for team <#9CC0D9>{TEAM}</#9CC0D9>.'
   home-not-set: '<red>Your team does not have a team home set yet.'
   home-owner-only: '<red>Only the team owner can set or edit the team home.'
   home-world-blocked: '<red>You cannot set a team home in world <#9CC0D9>{WORLD}</#9CC0D9>.'
@@ -315,5 +316,36 @@ team:
   search-cancelled: '<yellow>Search cancelled.'
   search-timeout: '<red>Search input timed out.'
   search-cleared: '<gray>Cleared member search filter.'
+
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: auction                                              │
+# ╰──────────────────────────────────────────────────────────────╯
+auction:
+  listed: '<white>Listed <#9CC0D9>{ITEM}</#9CC0D9> for <green>${PRICE_FORMATTED}</green> on the auction house.'
+  reclaimed: '<white>Reclaimed <#9CC0D9>{ITEM}</#9CC0D9> to your inventory.'
+  bought: '<white>You bought <#9CC0D9>{ITEM}</#9CC0D9> from <#9CC0D9>{SELLER}</#9CC0D9> for <green>${PRICE_FORMATTED}</green>.'
+  sold-online: '<#9CC0D9>{BUYER}</#9CC0D9> <white>bought your <#9CC0D9>{ITEM}</#9CC0D9> <white>for <green>${PRICE_FORMATTED}</green>!'
+  sold-offline: '<white>While you were away, <#9CC0D9>{BUYER}</#9CC0D9> bought your <#9CC0D9>{ITEM}</#9CC0D9> for <green>${PRICE_FORMATTED}</green>.'
+  buy-self: '<red>You cannot buy your own listing! Open <white>Your Items</white> to reclaim it.'
+  already-sold: '<red>This listing is no longer available.'
+  listing-expired: '<red>This listing has expired.'
+  not-enough-money: '<red>Insufficient funds! You need <green>${PRICE_FORMATTED}</green>.'
+  inventory-full: '<red>Your inventory is full! Free at least 1 slot first.'
+  inventory-full-dropped: '<yellow>Your inventory was full, so the item was dropped at your feet.'
+  limit-reached: '<red>You have reached your listing limit of <#9CC0D9>{LIMIT}</#9CC0D9> items (including unreclaimed expired items).'
+  hold-item: '<red>Hold an item in your main hand to list it!'
+  no-item-selected: '<red>Place an item in the middle slot before confirming!'
+  slot-occupied: '<gray>Swapped the staged item; your previous item was returned.'
+  price-invalid: '<red>Invalid price! Enter a positive amount (supports k, m, b, t suffixes).'
+  price-out-of-range: '<red>Price must be between <green>${MIN}</green> and <green>${MAX}</green>.'
+  search-prompt: '<white>Type a search keyword in chat <gray>(type <white>cancel</white> to abort, <white>clear</white> to reset)</gray>.'
+  search-cancelled: '<yellow>Search cancelled.'
+  search-timeout: '<red>Search input timed out.'
+  search-cleared: '<gray>Cleared search filter.'
+  price-prompt: '<white>Type the selling price in chat <gray>(supports <white>10k, 1.5m...</white>, type <white>cancel</white> to abort)</gray>.'
+  price-cancelled: '<yellow>Listing cancelled.'
+  price-timeout: '<red>Price input timed out.'
+  transaction-failed: '<red>Transaction failed while withdrawing currency. Please try again.'
+
 
 

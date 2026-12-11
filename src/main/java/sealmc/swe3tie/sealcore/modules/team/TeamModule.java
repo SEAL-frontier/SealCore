@@ -91,19 +91,38 @@ public final class TeamModule extends SealModule {
         return this.isActive() && this.service.isTeamChatEnabled(playerId);
     }
 
+    public enum TeamHomeState {
+        NO_TEAM,
+        UNSET_OWNER,
+        UNSET_NO_PERMISSION,
+        SET_OWNER,
+        SET_NO_PERMISSION
+    }
+
+    @NotNull
+    public TeamHomeState teamHomeState(@NotNull Player viewer) {
+        TeamRecord team = this.store.teamOf(viewer.getUniqueId());
+        if (team == null) return TeamHomeState.NO_TEAM;
+        boolean isOwner = team.isOwner(viewer.getUniqueId());
+        if (team.home() == null) {
+            return isOwner ? TeamHomeState.UNSET_OWNER : TeamHomeState.UNSET_NO_PERMISSION;
+        }
+        return isOwner ? TeamHomeState.SET_OWNER : TeamHomeState.SET_NO_PERMISSION;
+    }
+
     /**
      * Builds the Team Home banner matching the 4 states used by both {@link TeamGui} Slot 53 and {@code /home} Slot 20.
      * Returns {@code null} if {@code viewer} is not currently in a team.
      */
     @Nullable
-    public ItemStack createTeamHomeBanner(@NotNull Player viewer) {
+    public ItemStack createTeamHomeBanner(@NotNull Player viewer, boolean includeRightClickDeleteHint) {
         TeamRecord team = this.store.teamOf(viewer.getUniqueId());
         if (team == null) return null;
-        return this.createTeamHomeBanner(viewer, team);
+        return this.createTeamHomeBanner(viewer, team, includeRightClickDeleteHint);
     }
 
     @NotNull
-    public ItemStack createTeamHomeBanner(@NotNull Player viewer, @NotNull TeamRecord team) {
+    public ItemStack createTeamHomeBanner(@NotNull Player viewer, @NotNull TeamRecord team, boolean includeRightClickDeleteHint) {
         TeamHomeConfig cfg = this.guiConfig.main().teamHome();
         LangService lang = this.core.lang();
         boolean isOwner = team.isOwner(viewer.getUniqueId());
@@ -114,7 +133,7 @@ public final class TeamModule extends SealModule {
                 : cfg.unsetNoPermission().createItem(viewer, lang);
         }
         if (team.hasPermission(viewer.getUniqueId(), TeamPermission.USE_HOME)) {
-            return isOwner
+            return (isOwner && includeRightClickDeleteHint)
                 ? cfg.setPermitted().createItemWithExtraLore(viewer, lang, cfg.ownerExtraLore())
                 : cfg.setPermitted().createItem(viewer, lang);
         }
@@ -123,8 +142,15 @@ public final class TeamModule extends SealModule {
 
     /**
      * Handles clicks on the Team Home banner in {@link TeamGui} Slot 53 or {@code /home} Slot 20.
+     * Right-clicking never immediately overwrites an existing Team Home; in {@link TeamGui} it opens
+     * {@link TeamConfirmGui} to confirm deletion.
      */
-    public void handleTeamHomeBannerClick(@NotNull Player viewer, boolean rightClick, @NotNull Runnable onUpdatedInPlace) {
+    public void handleTeamHomeBannerClick(
+        @NotNull Player viewer,
+        boolean rightClick,
+        boolean allowRightClickDelete,
+        @NotNull Runnable onUpdatedInPlace
+    ) {
         TeamRecord team = this.store.teamOf(viewer.getUniqueId());
         if (team == null) {
             this.service.sendError(viewer, "team.not-in-team");
@@ -143,10 +169,9 @@ public final class TeamModule extends SealModule {
             return;
         }
 
-        if (rightClick && isOwner) {
-            if (this.service.setTeamHome(viewer)) {
-                onUpdatedInPlace.run();
-            }
+        if (rightClick && allowRightClickDelete && isOwner) {
+            viewer.playSound(viewer.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.0f);
+            TeamConfirmGui.openDeleteHome(viewer, TeamConfirmGui.ReturnTarget.TEAM_MAIN, this);
             return;
         }
 
@@ -158,6 +183,29 @@ public final class TeamModule extends SealModule {
         viewer.closeInventory();
         viewer.playSound(viewer.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.0f);
         this.service.teleportTeamHome(viewer);
+    }
+
+    /**
+     * Handles clicks on the Team Home dye under Slot 20 in {@code /home} (Slot 29).
+     */
+    public void handleTeamHomeDeleteClick(@NotNull Player viewer, @NotNull Runnable onUpdatedInPlace) {
+        TeamRecord team = this.store.teamOf(viewer.getUniqueId());
+        if (team == null) {
+            this.service.sendError(viewer, "team.not-in-team");
+            return;
+        }
+        if (!team.isOwner(viewer.getUniqueId())) {
+            this.service.sendError(viewer, "team.home-owner-only");
+            return;
+        }
+        if (team.home() == null) {
+            if (this.service.setTeamHome(viewer)) {
+                onUpdatedInPlace.run();
+            }
+            return;
+        }
+        viewer.playSound(viewer.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.0f);
+        TeamConfirmGui.openDeleteHome(viewer, TeamConfirmGui.ReturnTarget.HOME_MAIN, this);
     }
 
     public void teleportToTeamHome(@NotNull Player player) {

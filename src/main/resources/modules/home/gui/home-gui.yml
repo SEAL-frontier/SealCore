@@ -47,6 +47,32 @@ main:
       name: '<gray>ᴛᴇᴀᴍ ʜᴏᴍᴇ'
       lore:
         - '<white>Bạn hiện không thuộc team nào'
+    team-delete-no-team:
+      slot: 29
+      material: GRAY_DYE
+      name: '<gray>ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+      lore:
+        - '<white>Bạn hiện không thuộc team nào'
+    team-delete-unset-owner:
+      material: GRAY_DYE
+      name: '<gray>ᴄʜưᴀ đặᴛ ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+      lore:
+        - '<white>Nhấp để đặt team home tại đây'
+    team-delete-unset-no-permission:
+      material: GRAY_DYE
+      name: '<gray>ᴄʜưᴀ đặᴛ ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+      lore:
+        - '<white>Bạn không có quyền để đặt team home'
+    team-delete-set-owner:
+      material: BLUE_DYE
+      name: '<#9CC0D9>хᴏá ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+      lore:
+        - '<white>Nhấp để xoá team home'
+    team-delete-set-no-permission:
+      material: RED_DYE
+      name: '<red>хᴏá ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+      lore:
+        - '<white>Chỉ chủ team mới có thể xoá team home'
 
 delete-confirm:
   rows: 3

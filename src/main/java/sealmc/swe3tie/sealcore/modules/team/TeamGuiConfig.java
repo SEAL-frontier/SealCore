@@ -221,12 +221,14 @@ public record TeamGuiConfig(
         @NotNull String name,
         @NotNull List<String> leaveLore,
         @NotNull List<String> disbandLore,
-        @NotNull List<String> kickLore
+        @NotNull List<String> kickLore,
+        @NotNull List<String> deleteHomeLore
     ) {
         public ConfirmItemConfig {
             leaveLore = List.copyOf(leaveLore);
             disbandLore = List.copyOf(disbandLore);
             kickLore = List.copyOf(kickLore);
+            deleteHomeLore = List.copyOf(deleteHomeLore);
         }
     }
 
@@ -235,10 +237,12 @@ public record TeamGuiConfig(
         @NotNull String leaveTitle,
         @NotNull String disbandTitle,
         @NotNull String kickTitle,
+        @NotNull String deleteHomeTitle,
         @NotNull ButtonTemplate cancel,
         @NotNull ButtonTemplate leaveInfo,
         @NotNull ButtonTemplate disbandInfo,
         @NotNull ButtonTemplate kickInfo,
+        @NotNull ButtonTemplate deleteHomeInfo,
         @NotNull ConfirmItemConfig confirm
     ) {
         public int size() {
@@ -312,7 +316,7 @@ public record TeamGuiConfig(
         ConfigurationSection setPermSec = homeSec == null ? null : homeSec.getConfigurationSection("set-permitted");
         ItemTemplate setPermitted = loadItem(setPermSec,
             Material.BLUE_BANNER, "<#9CC0D9>ᴛᴇᴀᴍ ʜᴏᴍᴇ", List.of("<white>Nhấp để dịch chuyển đến team home"));
-        List<String> ownerExtra = listOr(setPermSec, "owner-extra-lore", List.of("<gray>Chuột phải để đặt lại tại đây"));
+        List<String> ownerExtra = listOr(setPermSec, "owner-extra-lore", List.of("<gray>Chuột phải để xoá team home"));
         ItemTemplate setNoPerm = loadItem(homeSec == null ? null : homeSec.getConfigurationSection("set-no-permission"),
             Material.RED_BANNER, "<red>ᴛᴇᴀᴍ ʜᴏᴍᴇ", List.of("<white>Bạn không có quyền để về team home"));
         ItemTemplate unsetNoPerm = loadItem(homeSec == null ? null : homeSec.getConfigurationSection("unset-no-permission"),
@@ -371,6 +375,7 @@ public record TeamGuiConfig(
         String leaveTitle = nonNullOr(sec == null ? null : sec.getString("leave-title"), "<dark_gray>хáᴄ ɴʜậɴ ʀờɪ ᴛᴇᴀᴍ");
         String disbandTitle = nonNullOr(sec == null ? null : sec.getString("disband-title"), "<dark_gray>хáᴄ ɴʜậɴ ɢɪảɪ ᴛáɴ");
         String kickTitle = nonNullOr(sec == null ? null : sec.getString("kick-title"), "<dark_gray>хáᴄ ɴʜậɴ đᴜổɪ ᴛʜàɴʜ ᴠɪêɴ");
+        String deleteHomeTitle = nonNullOr(sec == null ? null : sec.getString("delete-home-title"), "<dark_gray>хáᴄ ɴʜậɴ хᴏá ᴛᴇᴀᴍ ʜᴏᴍᴇ");
 
         ConfigurationSection items = sec == null ? null : sec.getConfigurationSection("items");
         ButtonTemplate cancel = loadButton(items == null ? null : items.getConfigurationSection("cancel"), 11, size,
@@ -381,6 +386,8 @@ public record TeamGuiConfig(
             Material.TNT, "<red>ɢɪảɪ ᴛáɴ ᴛᴇᴀᴍ {TEAM}", List.of("<white>Toàn bộ thành viên và team home sẽ bị xoá"));
         ButtonTemplate kickInfo = loadButton(items == null ? null : items.getConfigurationSection("kick-info"), 13, size,
             Material.PLAYER_HEAD, "<#9CC0D9>đᴜổɪ {PLAYER}", List.of("<white>Bạn đang đuổi người chơi này khỏi team"));
+        ButtonTemplate deleteHomeInfo = loadButton(items == null ? null : items.getConfigurationSection("delete-home-info"), 13, size,
+            Material.BLUE_BANNER, "<#9CC0D9>хᴏá ᴛᴇᴀᴍ ʜᴏᴍᴇ", List.of("<white>Bạn đang xoá team home của <#9CC0D9>{TEAM}"));
 
         ConfigurationSection confSec = items == null ? null : items.getConfigurationSection("confirm");
         ConfirmItemConfig confirm = new ConfirmItemConfig(
@@ -389,10 +396,23 @@ public record TeamGuiConfig(
             nonNullOr(confSec == null ? null : confSec.getString("name"), "<green>хáᴄ ɴʜậɴ"),
             listOr(confSec, "leave-lore", List.of("<white>Nhấp để rời team <#9CC0D9>{TEAM}")),
             listOr(confSec, "disband-lore", List.of("<white>Nhấp để giải tán team <#9CC0D9>{TEAM}")),
-            listOr(confSec, "kick-lore", List.of("<white>Nhấp để đuổi <#9CC0D9>{PLAYER}"))
+            listOr(confSec, "kick-lore", List.of("<white>Nhấp để đuổi <#9CC0D9>{PLAYER}")),
+            listOr(confSec, "delete-home-lore", List.of("<white>Nhấp để xoá team home của <#9CC0D9>{TEAM}"))
         );
 
-        return new ConfirmConfig(rows, leaveTitle, disbandTitle, kickTitle, cancel, leaveInfo, disbandInfo, kickInfo, confirm);
+        return new ConfirmConfig(
+            rows,
+            leaveTitle,
+            disbandTitle,
+            kickTitle,
+            deleteHomeTitle,
+            cancel,
+            leaveInfo,
+            disbandInfo,
+            kickInfo,
+            deleteHomeInfo,
+            confirm
+        );
     }
 
     @NotNull

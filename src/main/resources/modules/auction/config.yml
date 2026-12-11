@@ -1,0 +1,49 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - auction module configuration                      │
+# ╰──────────────────────────────────────────────────────────────╯
+
+config-version: 1
+
+# Currency key mapped under hooks.excellent-economy.currencies in config.yml.
+currency: money
+
+# Default listing lifetime in hours (72h = 3 days) before moving out of public /ah.
+expire-hours: 72
+
+# Default and hard maximum listing slots per player (overrides come from sealcore.auction.limit.<1-17>).
+default-limit: 5
+max-limit: 17
+
+# Allowed price range (supports k, m, b, t, q suffixes in /ah sell & Virtual Sign input).
+min-price: 1.0
+max-price: 1000000000.0
+
+# Timeout for virtual sign or chat input (search & sell price).
+input-timeout-seconds: 30
+chat-cancel-keyword: cancel
+
+# Virtual sign usage (falls back to chat when PacketEvents is absent).
+input:
+  prefer-virtual-sign: true
+  search-lines:
+    - ''
+    - '↑↑↑↑↑↑↑↑↑↑↑↑'
+    - 'Tìm Kiếm'
+  price-lines:
+    - ''
+    - '↑↑↑↑↑↑↑↑↑↑↑↑'
+    - 'Giá Bán'
+
+# {EXPIRE_IN} formatting templates by remaining time bucket.
+time-format:
+  days-hours: '{DAYS} ngày, {HOURS} tiếng'
+  hours-minutes: '{HOURS} tiếng, {MINUTES} phút'
+  minutes-seconds: '{MINUTES} phút {SECONDS} giây'
+
+commands:
+  auction:
+    name: ah
+    aliases:
+      - auction
+    permission: sealcore.auction
+    sell-permission: sealcore.auction.sell

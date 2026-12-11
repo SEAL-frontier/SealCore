@@ -129,11 +129,19 @@ public final class HomeGui implements Listener {
         }
 
         if (module.core().modules().find("team") instanceof TeamModule teamMod && teamMod.isActive()) {
-            ItemStack teamBanner = teamMod.createTeamHomeBanner(player);
+            ItemStack teamBanner = teamMod.createTeamHomeBanner(player, false);
             inv.setItem(
                 cfg.teamHomeSlot(),
                 teamBanner != null ? teamBanner : cfg.teamNoTeam().createItem(player, lang)
             );
+            HomeGuiConfig.ItemTemplate deleteTemplate = switch (teamMod.teamHomeState(player)) {
+                case NO_TEAM -> cfg.teamDeleteNoTeam();
+                case UNSET_OWNER -> cfg.teamDeleteUnsetOwner();
+                case UNSET_NO_PERMISSION -> cfg.teamDeleteUnsetNoPermission();
+                case SET_OWNER -> cfg.teamDeleteSetOwner();
+                case SET_NO_PERMISSION -> cfg.teamDeleteSetNoPermission();
+            };
+            inv.setItem(cfg.teamDeleteSlot(), deleteTemplate.createItem(player, lang));
         }
     }
 
@@ -180,10 +188,14 @@ public final class HomeGui implements Listener {
             return;
         }
 
-        if (rawSlot == cfg.teamHomeSlot()
-            && this.module.core().modules().find("team") instanceof TeamModule teamMod
-            && teamMod.isActive()) {
-            teamMod.handleTeamHomeBannerClick(player, event.isRightClick(), () -> populate(top, player, this.module));
+        if (this.module.core().modules().find("team") instanceof TeamModule teamMod && teamMod.isActive()) {
+            if (rawSlot == cfg.teamHomeSlot()) {
+                teamMod.handleTeamHomeBannerClick(player, event.isRightClick(), false, () -> populate(top, player, this.module));
+                return;
+            }
+            if (rawSlot == cfg.teamDeleteSlot()) {
+                teamMod.handleTeamHomeDeleteClick(player, () -> populate(top, player, this.module));
+            }
         }
     }
 

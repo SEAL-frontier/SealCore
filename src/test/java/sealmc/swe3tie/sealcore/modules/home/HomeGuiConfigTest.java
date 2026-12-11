@@ -26,6 +26,11 @@ class HomeGuiConfigTest {
         assertEquals(Material.GRAY_DYE, cfg.main().deleteUnset().material());
         assertEquals(Material.BLUE_DYE, cfg.main().deleteSet().material());
         assertEquals(Material.RED_DYE, cfg.main().deleteLocked().material());
+        assertEquals(19, cfg.main().teamHomeSlot());
+        assertEquals(28, cfg.main().teamDeleteSlot());
+        assertEquals(Material.GRAY_DYE, cfg.main().teamDeleteNoTeam().material());
+        assertEquals(Material.BLUE_DYE, cfg.main().teamDeleteSetOwner().material());
+        assertEquals(Material.RED_DYE, cfg.main().teamDeleteSetNoPermission().material());
 
         assertEquals(3, cfg.deleteConfirm().rows());
         assertEquals(27, cfg.deleteConfirm().size());

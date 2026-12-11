@@ -55,6 +55,9 @@ permissions:
       sealcore.team: true
       sealcore.team.create: true
       sealcore.team.size.*: true
+      sealcore.auction: true
+      sealcore.auction.sell: true
+      sealcore.auction.limit.*: true
   sealcore.combat.bypass:
     description: Bypass combat teleport block.
     default: op
@@ -181,4 +184,66 @@ permissions:
     default: false
   sealcore.team.size.50:
     description: Allow up to 50 members in owned teams.
+    default: false
+  sealcore.auction:
+    description: Allow opening the auction house GUI via /ah or /auction.
+    default: true
+  sealcore.auction.sell:
+    description: Allow listing items on the auction house via GUI or /ah sell.
+    default: true
+  sealcore.auction.limit.*:
+    description: Unlock all 17 auction listing slots.
+    default: op
+    children:
+      sealcore.auction.limit.17: true
+  sealcore.auction.limit.1:
+    description: Allow up to 1 auction listing.
+    default: false
+  sealcore.auction.limit.2:
+    description: Allow up to 2 auction listings.
+    default: false
+  sealcore.auction.limit.3:
+    description: Allow up to 3 auction listings.
+    default: false
+  sealcore.auction.limit.4:
+    description: Allow up to 4 auction listings.
+    default: false
+  sealcore.auction.limit.5:
+    description: Allow up to 5 auction listings.
+    default: false
+  sealcore.auction.limit.6:
+    description: Allow up to 6 auction listings.
+    default: false
+  sealcore.auction.limit.7:
+    description: Allow up to 7 auction listings.
+    default: false
+  sealcore.auction.limit.8:
+    description: Allow up to 8 auction listings.
+    default: false
+  sealcore.auction.limit.9:
+    description: Allow up to 9 auction listings.
+    default: false
+  sealcore.auction.limit.10:
+    description: Allow up to 10 auction listings.
+    default: false
+  sealcore.auction.limit.11:
+    description: Allow up to 11 auction listings.
+    default: false
+  sealcore.auction.limit.12:
+    description: Allow up to 12 auction listings.
+    default: false
+  sealcore.auction.limit.13:
+    description: Allow up to 13 auction listings.
+    default: false
+  sealcore.auction.limit.14:
+    description: Allow up to 14 auction listings.
+    default: false
+  sealcore.auction.limit.15:
+    description: Allow up to 15 auction listings.
+    default: false
+  sealcore.auction.limit.16:
+    description: Allow up to 16 auction listings.
+    default: false
+  sealcore.auction.limit.17:
+    description: Allow up to 17 auction listings.
     default: false

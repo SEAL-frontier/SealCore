@@ -273,7 +273,7 @@ public final class TeamGui implements Listener {
         }
 
         // Slot 53 (52): Team Home
-        inv.setItem(cfg.teamHome().slot(), module.createTeamHomeBanner(viewer, team));
+        inv.setItem(cfg.teamHome().slot(), module.createTeamHomeBanner(viewer, team, true));
 
         // Slot 54 (53): PvP Toggle
         Component pvpStatus = lang.parse(TeamGuiConfig.replaceAccent(team.pvpEnabled() ? cfg.pvp().statusOn() : cfg.pvp().statusOff()), viewer);
@@ -387,7 +387,7 @@ public final class TeamGui implements Listener {
         }
 
         if (rawSlot == cfg.teamHome().slot()) {
-            this.module.handleTeamHomeBannerClick(player, event.isRightClick(), () -> open(player, this.module));
+            this.module.handleTeamHomeBannerClick(player, event.isRightClick(), true, () -> open(player, this.module));
             return;
         }
 

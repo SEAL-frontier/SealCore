@@ -118,6 +118,8 @@ public final class TeamCommand {
                 .executes(ctx -> this.executeHome(ctx.getSource().getSender())))
             .then(Commands.literal("sethome")
                 .executes(ctx -> this.executeSetHome(ctx.getSource().getSender())))
+            .then(Commands.literal("delhome")
+                .executes(ctx -> this.executeDeleteHome(ctx.getSource().getSender())))
             .then(Commands.literal("chat")
                 .executes(ctx -> this.executeChatToggle(ctx.getSource().getSender())));
 
@@ -221,6 +223,15 @@ public final class TeamCommand {
             return 0;
         }
         this.module.service().setTeamHome(player);
+        return 1;
+    }
+
+    private int executeDeleteHome(@NotNull CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            this.module.core().lang().send(sender, "core.players-only");
+            return 0;
+        }
+        TeamConfirmGui.openDeleteHome(player, TeamConfirmGui.ReturnTarget.NONE, this.module);
         return 1;
     }
 

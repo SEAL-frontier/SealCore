@@ -15,6 +15,7 @@ import sealmc.swe3tie.sealcore.core.scheduler.SealScheduler;
 import sealmc.swe3tie.sealcore.core.storage.StorageService;
 import sealmc.swe3tie.sealcore.core.teleport.WarmupService;
 import sealmc.swe3tie.sealcore.core.ui.VirtualSignService;
+import sealmc.swe3tie.sealcore.modules.auction.AuctionModule;
 import sealmc.swe3tie.sealcore.modules.combat.CombatModule;
 import sealmc.swe3tie.sealcore.modules.economy.EconomyModule;
 import sealmc.swe3tie.sealcore.modules.home.HomeModule;
@@ -79,6 +80,7 @@ public final class SealCore extends JavaPlugin {
         this.modules.register(new RtpModule(this));
         this.modules.register(new HomeModule(this));
         this.modules.register(new TeamModule(this));
+        this.modules.register(new AuctionModule(this));
         this.modules.freeze();
         this.modules.sync();
 

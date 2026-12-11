@@ -43,8 +43,11 @@ class TeamGuiConfigTest {
         assertEquals(16, cfg.editMember().kickAction().slot());
         assertEquals(Material.BARRIER, cfg.editMember().kickAction().material());
 
+        assertEquals("<dark_gray>хáᴄ ɴʜậɴ хᴏá ᴛᴇᴀᴍ ʜᴏᴍᴇ", cfg.confirm().deleteHomeTitle());
         assertEquals(11, cfg.confirm().cancel().slot());
         assertEquals(13, cfg.confirm().leaveInfo().slot());
+        assertEquals(13, cfg.confirm().deleteHomeInfo().slot());
+        assertEquals(Material.BLUE_BANNER, cfg.confirm().deleteHomeInfo().material());
         assertEquals(15, cfg.confirm().confirm().slot());
     }
 

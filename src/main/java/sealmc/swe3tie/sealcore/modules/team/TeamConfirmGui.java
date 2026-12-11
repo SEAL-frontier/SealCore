@@ -18,6 +18,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
+import sealmc.swe3tie.sealcore.modules.home.HomeGui;
+import sealmc.swe3tie.sealcore.modules.home.HomeModule;
 import sealmc.swe3tie.sealcore.modules.team.TeamData.TeamRecord;
 import sealmc.swe3tie.sealcore.modules.team.TeamGuiConfig.ConfirmConfig;
 
@@ -25,16 +27,26 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * 3-row confirmation GUI for leaving a team, disbanding a team, or kicking a member.
+ * 3-row confirmation GUI for leaving a team, disbanding a team, kicking a member,
+ * or deleting a team home.
  * <p>
- * Closing with ESC returns to the previous GUI when opened from {@link TeamGui} or {@link TeamEditMemberGui}.
+ * Closing with ESC returns to the previous GUI ({@link TeamGui}, {@link TeamEditMemberGui}, or {@link HomeGui})
+ * when opened from a GUI.
  */
 public final class TeamConfirmGui implements Listener {
 
     public enum Mode {
         LEAVE,
         DISBAND,
-        KICK
+        KICK,
+        DELETE_HOME
+    }
+
+    public enum ReturnTarget {
+        NONE,
+        TEAM_MAIN,
+        TEAM_EDIT_MEMBER,
+        HOME_MAIN
     }
 
     public static final class Holder implements InventoryHolder {
@@ -45,7 +57,7 @@ public final class TeamConfirmGui implements Listener {
         private final UUID targetId;
         @Nullable
         private final String targetName;
-        private final boolean returnToPreviousGui;
+        private final ReturnTarget returnTarget;
         private final ConfirmConfig config;
         private Inventory inventory;
         private boolean returnOnClose = true;
@@ -56,7 +68,7 @@ public final class TeamConfirmGui implements Listener {
             @NotNull String teamId,
             @Nullable UUID targetId,
             @Nullable String targetName,
-            boolean returnToPreviousGui,
+            @NotNull ReturnTarget returnTarget,
             @NotNull ConfirmConfig config
         ) {
             this.viewer = viewer;
@@ -64,7 +76,7 @@ public final class TeamConfirmGui implements Listener {
             this.teamId = teamId;
             this.targetId = targetId;
             this.targetName = targetName;
-            this.returnToPreviousGui = returnToPreviousGui;
+            this.returnTarget = returnTarget;
             this.config = config;
         }
 
@@ -73,7 +85,7 @@ public final class TeamConfirmGui implements Listener {
         }
 
         public boolean shouldReturnOnClose() {
-            return this.returnOnClose && this.returnToPreviousGui;
+            return this.returnOnClose && this.returnTarget != ReturnTarget.NONE;
         }
 
         @Override
@@ -103,7 +115,16 @@ public final class TeamConfirmGui implements Listener {
             module.service().sendError(player, "team.owner-must-disband");
             return;
         }
-        openInternal(player, Mode.LEAVE, team.id(), team.name(), null, null, fromGui, module);
+        openInternal(
+            player,
+            Mode.LEAVE,
+            team.id(),
+            team.name(),
+            null,
+            null,
+            fromGui ? ReturnTarget.TEAM_MAIN : ReturnTarget.NONE,
+            module
+        );
     }
 
     public static void openDisband(@NotNull Player owner, boolean fromGui, @NotNull TeamModule module) {
@@ -114,7 +135,16 @@ public final class TeamConfirmGui implements Listener {
             module.service().sendError(owner, "team.no-permission");
             return;
         }
-        openInternal(owner, Mode.DISBAND, team.id(), team.name(), null, null, fromGui, module);
+        openInternal(
+            owner,
+            Mode.DISBAND,
+            team.id(),
+            team.name(),
+            null,
+            null,
+            fromGui ? ReturnTarget.TEAM_MAIN : ReturnTarget.NONE,
+            module
+        );
     }
 
     public static void openKick(
@@ -128,7 +158,35 @@ public final class TeamConfirmGui implements Listener {
         if (!module.isActive() || !actor.isOnline()) return;
         TeamRecord team = module.store().teamById(teamId);
         if (team == null) return;
-        openInternal(actor, Mode.KICK, team.id(), team.name(), targetId, targetName, fromGui, module);
+        openInternal(
+            actor,
+            Mode.KICK,
+            team.id(),
+            team.name(),
+            targetId,
+            targetName,
+            fromGui ? ReturnTarget.TEAM_EDIT_MEMBER : ReturnTarget.NONE,
+            module
+        );
+    }
+
+    public static void openDeleteHome(
+        @NotNull Player owner,
+        @NotNull ReturnTarget returnTarget,
+        @NotNull TeamModule module
+    ) {
+        if (!module.isActive() || !owner.isOnline()) return;
+        TeamRecord team = module.service().requireTeam(owner);
+        if (team == null) return;
+        if (!team.isOwner(owner.getUniqueId())) {
+            module.service().sendError(owner, "team.home-owner-only");
+            return;
+        }
+        if (team.home() == null) {
+            module.service().sendError(owner, "team.home-not-set");
+            return;
+        }
+        openInternal(owner, Mode.DELETE_HOME, team.id(), team.name(), null, null, returnTarget, module);
     }
 
     private static void openInternal(
@@ -138,7 +196,7 @@ public final class TeamConfirmGui implements Listener {
         @NotNull String teamName,
         @Nullable UUID targetId,
         @Nullable String targetName,
-        boolean fromGui,
+        @NotNull ReturnTarget returnTarget,
         @NotNull TeamModule module
     ) {
         ConfirmConfig cfg = module.guiConfig().confirm();
@@ -153,10 +211,11 @@ public final class TeamConfirmGui implements Listener {
             case LEAVE -> cfg.leaveTitle();
             case DISBAND -> cfg.disbandTitle();
             case KICK -> cfg.kickTitle();
+            case DELETE_HOME -> cfg.deleteHomeTitle();
         };
         Component title = lang.parse(TeamGuiConfig.replaceAccent(titleRaw), viewer, resolvers);
 
-        Holder holder = new Holder(viewer, mode, teamId, targetId, safeTargetName, fromGui, cfg);
+        Holder holder = new Holder(viewer, mode, teamId, targetId, safeTargetName, returnTarget, cfg);
         Inventory inv = Bukkit.createInventory(holder, cfg.size(), title);
         holder.setInventory(inv);
 
@@ -165,6 +224,7 @@ public final class TeamConfirmGui implements Listener {
         switch (mode) {
             case LEAVE -> inv.setItem(cfg.leaveInfo().slot(), cfg.leaveInfo().createItem(viewer, lang, resolvers));
             case DISBAND -> inv.setItem(cfg.disbandInfo().slot(), cfg.disbandInfo().createItem(viewer, lang, resolvers));
+            case DELETE_HOME -> inv.setItem(cfg.deleteHomeInfo().slot(), cfg.deleteHomeInfo().createItem(viewer, lang, resolvers));
             case KICK -> {
                 if (targetId != null) {
                     inv.setItem(cfg.kickInfo().slot(), TeamGuiConfig.createPlayerHead(
@@ -186,6 +246,7 @@ public final class TeamConfirmGui implements Listener {
             case LEAVE -> cfg.confirm().leaveLore();
             case DISBAND -> cfg.confirm().disbandLore();
             case KICK -> cfg.confirm().kickLore();
+            case DELETE_HOME -> cfg.confirm().deleteHomeLore();
         };
         inv.setItem(cfg.confirm().slot(), TeamGuiConfig.createItemWithLore(
             viewer,
@@ -254,11 +315,15 @@ public final class TeamConfirmGui implements Listener {
                     if (holder.targetId != null) {
                         this.module.service().kickMember(player, holder.targetId);
                     }
-                    if (holder.returnToPreviousGui && this.module.store().teamOf(player.getUniqueId()) != null) {
+                    if (holder.returnTarget != ReturnTarget.NONE && this.module.store().teamOf(player.getUniqueId()) != null) {
                         TeamGui.open(player, this.module);
                     } else {
                         player.closeInventory();
                     }
+                }
+                case DELETE_HOME -> {
+                    this.module.service().deleteTeamHome(player);
+                    this.reopenAfterDeleteHome(player, holder.returnTarget);
                 }
             }
         }
@@ -282,15 +347,46 @@ public final class TeamConfirmGui implements Listener {
         });
     }
 
-    private void reopenPrevious(@NotNull Player player, @NotNull Holder holder) {
-        if (!holder.returnToPreviousGui || this.module.store().teamOf(player.getUniqueId()) == null) {
-            player.closeInventory();
-            return;
+    private void reopenAfterDeleteHome(@NotNull Player player, @NotNull ReturnTarget returnTarget) {
+        switch (returnTarget) {
+            case HOME_MAIN -> this.reopenHomeGui(player);
+            case TEAM_MAIN, TEAM_EDIT_MEMBER -> {
+                if (this.module.store().teamOf(player.getUniqueId()) != null) {
+                    TeamGui.open(player, this.module);
+                } else {
+                    player.closeInventory();
+                }
+            }
+            case NONE -> player.closeInventory();
         }
-        if (holder.mode == Mode.KICK && holder.targetId != null) {
-            TeamEditMemberGui.open(player, holder.teamId, holder.targetId, this.module);
+    }
+
+    private void reopenPrevious(@NotNull Player player, @NotNull Holder holder) {
+        switch (holder.returnTarget) {
+            case HOME_MAIN -> this.reopenHomeGui(player);
+            case TEAM_EDIT_MEMBER -> {
+                if (this.module.store().teamOf(player.getUniqueId()) != null && holder.targetId != null) {
+                    TeamEditMemberGui.open(player, holder.teamId, holder.targetId, this.module);
+                } else {
+                    player.closeInventory();
+                }
+            }
+            case TEAM_MAIN -> {
+                if (this.module.store().teamOf(player.getUniqueId()) != null) {
+                    TeamGui.open(player, this.module);
+                } else {
+                    player.closeInventory();
+                }
+            }
+            case NONE -> player.closeInventory();
+        }
+    }
+
+    private void reopenHomeGui(@NotNull Player player) {
+        if (this.module.core().modules().find("home") instanceof HomeModule homeMod && homeMod.isActive()) {
+            HomeGui.open(player, homeMod);
         } else {
-            TeamGui.open(player, this.module);
+            player.closeInventory();
         }
     }
 

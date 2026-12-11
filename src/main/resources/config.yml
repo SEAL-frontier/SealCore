@@ -93,3 +93,4 @@ modules:
   rtp: true
   home: true
   team: true
+  auction: true

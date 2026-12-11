@@ -93,7 +93,13 @@ public record HomeGuiConfig(
         @NotNull ItemTemplate deleteSet,
         @NotNull ItemTemplate deleteLocked,
         int teamHomeSlot,
-        @NotNull ItemTemplate teamNoTeam
+        @NotNull ItemTemplate teamNoTeam,
+        int teamDeleteSlot,
+        @NotNull ItemTemplate teamDeleteNoTeam,
+        @NotNull ItemTemplate teamDeleteUnsetOwner,
+        @NotNull ItemTemplate teamDeleteUnsetNoPermission,
+        @NotNull ItemTemplate teamDeleteSetOwner,
+        @NotNull ItemTemplate teamDeleteSetNoPermission
     ) {
         public MainConfig {
             homeSlots = List.copyOf(homeSlots);
@@ -185,6 +191,41 @@ public record HomeGuiConfig(
             List.of("<white>Bạn hiện không thuộc team nào")
         );
 
+        ConfigurationSection teamDelNoTeamSec = itemsSec == null ? null : itemsSec.getConfigurationSection("team-delete-no-team");
+        int teamDeleteSlot = teamDelNoTeamSec != null && teamDelNoTeamSec.contains("slot")
+            ? Math.clamp(teamDelNoTeamSec.getInt("slot") - 1, 0, Math.max(0, size - 1))
+            : Math.min(teamHomeSlot + 9, Math.max(0, size - 1));
+        ItemTemplate teamDeleteNoTeam = loadItem(
+            teamDelNoTeamSec,
+            Material.GRAY_DYE,
+            "<gray>ᴛᴇᴀᴍ ʜᴏᴍᴇ",
+            List.of("<white>Bạn hiện không thuộc team nào")
+        );
+        ItemTemplate teamDeleteUnsetOwner = loadItem(
+            itemsSec == null ? null : itemsSec.getConfigurationSection("team-delete-unset-owner"),
+            Material.GRAY_DYE,
+            "<gray>ᴄʜưᴀ đặᴛ ᴛᴇᴀᴍ ʜᴏᴍᴇ",
+            List.of("<white>Nhấp để đặt team home tại đây")
+        );
+        ItemTemplate teamDeleteUnsetNoPerm = loadItem(
+            itemsSec == null ? null : itemsSec.getConfigurationSection("team-delete-unset-no-permission"),
+            Material.GRAY_DYE,
+            "<gray>ᴄʜưᴀ đặᴛ ᴛᴇᴀᴍ ʜᴏᴍᴇ",
+            List.of("<white>Bạn không có quyền để đặt team home")
+        );
+        ItemTemplate teamDeleteSetOwner = loadItem(
+            itemsSec == null ? null : itemsSec.getConfigurationSection("team-delete-set-owner"),
+            Material.BLUE_DYE,
+            "<#9CC0D9>хᴏá ᴛᴇᴀᴍ ʜᴏᴍᴇ",
+            List.of("<white>Nhấp để xoá team home")
+        );
+        ItemTemplate teamDeleteSetNoPerm = loadItem(
+            itemsSec == null ? null : itemsSec.getConfigurationSection("team-delete-set-no-permission"),
+            Material.RED_DYE,
+            "<red>хᴏá ᴛᴇᴀᴍ ʜᴏᴍᴇ",
+            List.of("<white>Chỉ chủ team mới có thể xoá team home")
+        );
+
         return new MainConfig(
             rows,
             title,
@@ -197,7 +238,13 @@ public record HomeGuiConfig(
             deleteSet,
             deleteLocked,
             teamHomeSlot,
-            teamNoTeam
+            teamNoTeam,
+            teamDeleteSlot,
+            teamDeleteNoTeam,
+            teamDeleteUnsetOwner,
+            teamDeleteUnsetNoPerm,
+            teamDeleteSetOwner,
+            teamDeleteSetNoPerm
         );
     }
 
