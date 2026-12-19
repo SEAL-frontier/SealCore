@@ -216,7 +216,7 @@ public record SecurityConfig(
         "balance", "bal", "pay", "sell", "sel", "worth", "shop",
         "tpa", "tpahere", "tpaccept", "tpcancel", "warp", "warps", "rtp", "wild",
         "home", "homes", "sethome", "delhome", "deletehome", "rmhome",
-        "team", "teams", "t", "ah", "auction",
+        "team", "teams", "t", "ah", "auction", "order", "donhang",
         "msg", "w", "whisper", "tell", "r", "reply",
         "discord", "huongdan", "guide", "rank", "ranks",
         // nLogin

@@ -1,7 +1,7 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Module: economy / GUI: shop-main                             │
+# │ SealCore - Giao diện chính cửa hàng (/shop)                  │
 # ╰──────────────────────────────────────────────────────────────╯
-# All slots use 1-based numbering. MiniMessage and {PLACEHOLDER} syntax supported.
+# Tất cả ô dùng chỉ số 1-based. Hỗ trợ MiniMessage và {PLACEHOLDER}.
 # Các danh mục và vị trí slot hiển thị được nạp tự động từ thư mục modules/economy/shop/*.yml.
 
 config-version: 1

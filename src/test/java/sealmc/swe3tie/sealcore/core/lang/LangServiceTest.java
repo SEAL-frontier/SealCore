@@ -101,6 +101,53 @@ class LangServiceTest {
     }
 
     @Test
+    void convertsNestedBracesWithoutSwallowingInnerPlaceholder() {
+        Component rendered = LangService.renderLine("{{PLAYER}}", null,
+            TagResolver.resolver(Placeholder.unparsed("player", "Alex")));
+        assertEquals("{Alex}", PLAIN.serialize(rendered));
+    }
+
+    @Test
+    void rendersPapiNormallyAfterLiteralLessThan() {
+        Function<String, String> papi = token -> "%player_name%".equals(token) ? "§bSteve" : token;
+
+        Component rendered = LangService.renderLine("1 < 2 %player_name%", papi, TagResolver.empty());
+        assertEquals("1 < 2 Steve", PLAIN.serialize(rendered));
+        assertEquals(NamedTextColor.AQUA, firstColor(rendered));
+    }
+
+    @Test
+    void escapesQuotesAndBackslashesInsideAttributePapi() {
+        Function<String, String> papi = token -> switch (token) {
+            case "%msg%" -> "a'b\"c\\<red>";
+            case "%end%" -> "end'";
+            default -> token;
+        };
+
+        Component hover = LangService.renderLine("<hover:show_text:'%msg%'>Info</hover>", papi, TagResolver.empty());
+        assertNotNull(hover.hoverEvent());
+        assertEquals("a'b\"c\\<red>", PLAIN.serialize((Component) hover.hoverEvent().value()));
+
+        Component hoverEnd = LangService.renderLine("<hover:show_text:'%end%'>Info</hover>", papi, TagResolver.empty());
+        assertNotNull(hoverEnd.hoverEvent());
+        assertEquals("end'", PLAIN.serialize((Component) hoverEnd.hoverEvent().value()));
+
+        Component click = LangService.renderLine("<click:suggest_command:'%msg%'>Run</click>", papi, TagResolver.empty());
+        assertNotNull(click.clickEvent());
+        assertEquals("a'b\"c\\<red>", ((ClickEvent.Payload.Text) click.clickEvent().payload()).value());
+    }
+
+    @Test
+    void rendersMixedSectionAndAmpersandCodes() {
+        Function<String, String> papi = token -> "%rank%".equals(token) ? "§a[A]&c[B]" : token;
+
+        Component rendered = LangService.renderLine("%rank%", papi, TagResolver.empty());
+        assertEquals("[A][B]", PLAIN.serialize(rendered));
+        assertEquals(NamedTextColor.GREEN, firstColor(rendered));
+        assertEquals(NamedTextColor.RED, lastColor(rendered));
+    }
+
+    @Test
     void detectsEmptyLinesUniformly() {
         assertTrue(LangService.isEmptyLines(null));
         assertTrue(LangService.isEmptyLines(List.of()));
@@ -116,6 +163,15 @@ class LangServiceTest {
             if (found != null) return found;
         }
         return null;
+    }
+
+    private static TextColor lastColor(Component component) {
+        TextColor last = component.color();
+        for (Component child : component.children()) {
+            TextColor childColor = lastColor(child);
+            if (childColor != null) last = childColor;
+        }
+        return last;
     }
 
     private static ClickEvent findClickEvent(Component component) {

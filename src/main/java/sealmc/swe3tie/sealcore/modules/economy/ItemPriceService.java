@@ -110,10 +110,17 @@ public final class ItemPriceService {
             materialPrices.put(key, price);
             if (category != null) materialCategories.put(key, category);
             Material mat = parseMaterial(key);
-            if (mat != null) {
+            if (mat != null && isRuntimeItem(mat)) {
                 worthItems.add(new WorthItem(key, mat, null, Map.of(), price, category, WorthItem.formatMaterialName(mat)));
             }
         }
+    }
+
+    private static boolean isRuntimeItem(@NotNull Material mat) {
+        if (org.bukkit.Bukkit.getServer() == null) {
+            return true;
+        }
+        return mat.isItem() && !mat.isAir();
     }
 
     private static String formatDisplayName(String name) {
@@ -147,16 +154,29 @@ public final class ItemPriceService {
         return this.snapshot.materialPrices().getOrDefault(material.name(), 0D);
     }
 
-    /** Returns unit price for item metadata, or 0 if unsellable. */
+    /** Returns unit price for item metadata, scaled by remaining durability for damageable items. */
     public double getUnitPrice(@NotNull ItemStack item) {
         if (ContainerHelper.isEmptyOrAir(item)) return 0D;
         Metadata metadata = metadata(item);
-        return this.getUnitPrice(item.getType(), metadata.potionType(), metadata.enchantments());
+        double base = this.getUnitPrice(item.getType(), metadata.potionType(), metadata.enchantments());
+        if (!(base > 0D)) return 0D;
+        int maxDurability = item.getType().getMaxDurability();
+        if (maxDurability > 0 && item.hasItemMeta() && item.getItemMeta() instanceof org.bukkit.inventory.meta.Damageable dmg) {
+            return base * durabilityScale(dmg.getDamage(), maxDurability);
+        }
+        return base;
     }
 
-    /** Pure metadata lookup, kept package-private for tests without a server registry. */
-    double getUnitPrice(@NotNull Material material, @Nullable String potionType,
-                        @NotNull Map<String, Integer> enchantments) {
+    /** Linear remaining-durability scale in {@code [0.0, 1.0]}. Pure logic for unit tests. */
+    public static double durabilityScale(int damage, int maxDurability) {
+        if (maxDurability <= 0 || damage <= 0) return 1.0D;
+        if (damage >= maxDurability) return 0.0D;
+        return (double) (maxDurability - damage) / (double) maxDurability;
+    }
+
+    /** Direct metadata lookup for pure tests and Netty-safe packet worth calculation. */
+    public double getUnitPrice(@NotNull Material material, @Nullable String potionType,
+                               @NotNull Map<String, Integer> enchantments) {
         PriceSnapshot snap = this.snapshot;
         if (potionType != null) {
             Double price = snap.subtypePrices().get(material.name() + ':' + normalize(potionType));
@@ -223,25 +243,30 @@ public final class ItemPriceService {
      * Returns total worth of item, recursively inspecting Shulker Boxes and Bundles.
      * Empty containers return their configured unit price if any.
      */
+    private static final int MAX_CONTAINER_NODES = 256;
+
     public double getItemWorth(@Nullable ItemStack item) {
-        return this.getItemWorth(item, 0);
+        return this.getItemWorth(item, 0, new int[]{0});
     }
 
-    private double getItemWorth(@Nullable ItemStack item, int depth) {
+    private double getItemWorth(@Nullable ItemStack item, int depth, int[] visited) {
         if (ContainerHelper.isEmptyOrAir(item)) return 0D;
+        if (++visited[0] > MAX_CONTAINER_NODES) {
+            return this.getItemPrice(item);
+        }
         if (depth < ContainerHelper.MAX_CONTAINER_DEPTH) {
             if (ContainerHelper.isShulkerBox(item)) {
                 List<ItemStack> inner = ContainerHelper.getShulkerItems(item);
                 if (!inner.isEmpty()) {
                     double total = 0D;
-                    for (ItemStack in : inner) total += this.getItemWorth(in, depth + 1);
+                    for (ItemStack in : inner) total += this.getItemWorth(in, depth + 1, visited);
                     return total * Math.max(1, item.getAmount());
                 }
             } else if (ContainerHelper.isBundle(item)) {
                 List<ItemStack> inner = ContainerHelper.getBundleItems(item);
                 if (!inner.isEmpty()) {
                     double total = 0D;
-                    for (ItemStack in : inner) total += this.getItemWorth(in, depth + 1);
+                    for (ItemStack in : inner) total += this.getItemWorth(in, depth + 1, visited);
                     return total * Math.max(1, item.getAmount());
                 }
             }

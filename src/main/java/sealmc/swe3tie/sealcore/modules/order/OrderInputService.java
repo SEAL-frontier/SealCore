@@ -82,6 +82,7 @@ public final class OrderInputService implements Listener {
         player.closeInventory();
 
         if (cfg.input().preferVirtualSign() && this.core.virtualSign().open(
+            "order",
             player,
             signLines,
             cfg.inputTimeoutSeconds(),
@@ -192,6 +193,7 @@ public final class OrderInputService implements Listener {
     }
 
     public void clearPlayer(@NotNull UUID playerId) {
+        this.core.virtualSign().clearPlayer("order", playerId);
         PendingChatInput removed = this.pendingChat.remove(playerId);
         if (removed != null && removed.timeoutTask != null) {
             removed.timeoutTask.cancel();
@@ -199,6 +201,7 @@ public final class OrderInputService implements Listener {
     }
 
     public void clearAll() {
+        this.core.virtualSign().clearByOwner("order");
         for (PendingChatInput session : this.pendingChat.values()) {
             if (session.timeoutTask != null) {
                 session.timeoutTask.cancel();

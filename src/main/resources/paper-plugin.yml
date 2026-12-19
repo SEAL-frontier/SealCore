@@ -1,5 +1,5 @@
 name: SealCore
-# Expanded by the build to <version>+<branch>.<commit>.
+# Được mở rộng lúc build thành <version>+<branch>.<commit>.
 version: '${version}'
 main: sealmc.swe3tie.sealcore.SealCore
 loader: sealmc.swe3tie.sealcore.SealCoreLoader
@@ -35,6 +35,9 @@ permissions:
       sealcore.command.module: true
       sealcore.command.debug: true
       sealcore.economy.pay.bypass: true
+      sealcore.economy.balance: true
+      sealcore.economy.balance.others: true
+      sealcore.economy.pay: true
       sealcore.economy.sell: true
       sealcore.economy.shop: true
       sealcore.economy.worth: true
@@ -58,12 +61,27 @@ permissions:
       sealcore.auction: true
       sealcore.auction.sell: true
       sealcore.auction.limit.*: true
+      sealcore.order: true
+      sealcore.order.create: true
+      sealcore.order.limit.*: true
       sealcore.messages.msg: true
       sealcore.messages.reply: true
       sealcore.discord.use: true
       sealcore.guide.use: true
       sealcore.rank.use: true
       sealcore.security.bypass: true
+  sealcore.command:
+    description: Allow running the base /sealcore command.
+    default: op
+  sealcore.command.reload:
+    description: Allow reloading SealCore configs, languages, hooks, and module toggles.
+    default: op
+  sealcore.command.module:
+    description: Allow listing, enabling, disabling, and reloading modules at runtime.
+    default: op
+  sealcore.command.debug:
+    description: Allow viewing SealCore diagnostics via /sealcore debug.
+    default: op
   sealcore.combat.bypass:
     description: Bypass combat teleport block.
     default: op
@@ -198,10 +216,10 @@ permissions:
     description: Allow listing items on the auction house via GUI or /ah sell.
     default: true
   sealcore.auction.limit.*:
-    description: Unlock all 17 auction listing slots.
+    description: Unlock all 26 auction listing slots.
     default: op
     children:
-      sealcore.auction.limit.17: true
+      sealcore.auction.limit.26: true
   sealcore.auction.limit.1:
     description: Allow up to 1 auction listing.
     default: false
@@ -252,6 +270,125 @@ permissions:
     default: false
   sealcore.auction.limit.17:
     description: Allow up to 17 auction listings.
+    default: false
+  sealcore.auction.limit.18:
+    description: Allow up to 18 auction listings.
+    default: false
+  sealcore.auction.limit.19:
+    description: Allow up to 19 auction listings.
+    default: false
+  sealcore.auction.limit.20:
+    description: Allow up to 20 auction listings.
+    default: false
+  sealcore.auction.limit.21:
+    description: Allow up to 21 auction listings.
+    default: false
+  sealcore.auction.limit.22:
+    description: Allow up to 22 auction listings.
+    default: false
+  sealcore.auction.limit.23:
+    description: Allow up to 23 auction listings.
+    default: false
+  sealcore.auction.limit.24:
+    description: Allow up to 24 auction listings.
+    default: false
+  sealcore.auction.limit.25:
+    description: Allow up to 25 auction listings.
+    default: false
+  sealcore.auction.limit.26:
+    description: Allow up to 26 auction listings.
+    default: false
+  sealcore.order:
+    description: Allow opening the buy orders GUI via /order or /donhang.
+    default: true
+  sealcore.order.create:
+    description: Allow creating buy orders via /order.
+    default: true
+  sealcore.order.limit.*:
+    description: Unlock all 27 buy order slots.
+    default: op
+    children:
+      sealcore.order.limit.27: true
+  sealcore.order.limit.1:
+    description: Allow up to 1 buy order.
+    default: false
+  sealcore.order.limit.2:
+    description: Allow up to 2 buy orders.
+    default: false
+  sealcore.order.limit.3:
+    description: Allow up to 3 buy orders.
+    default: false
+  sealcore.order.limit.4:
+    description: Allow up to 4 buy orders.
+    default: false
+  sealcore.order.limit.5:
+    description: Allow up to 5 buy orders.
+    default: false
+  sealcore.order.limit.6:
+    description: Allow up to 6 buy orders.
+    default: false
+  sealcore.order.limit.7:
+    description: Allow up to 7 buy orders.
+    default: false
+  sealcore.order.limit.8:
+    description: Allow up to 8 buy orders.
+    default: false
+  sealcore.order.limit.9:
+    description: Allow up to 9 buy orders.
+    default: false
+  sealcore.order.limit.10:
+    description: Allow up to 10 buy orders.
+    default: false
+  sealcore.order.limit.11:
+    description: Allow up to 11 buy orders.
+    default: false
+  sealcore.order.limit.12:
+    description: Allow up to 12 buy orders.
+    default: false
+  sealcore.order.limit.13:
+    description: Allow up to 13 buy orders.
+    default: false
+  sealcore.order.limit.14:
+    description: Allow up to 14 buy orders.
+    default: false
+  sealcore.order.limit.15:
+    description: Allow up to 15 buy orders.
+    default: false
+  sealcore.order.limit.16:
+    description: Allow up to 16 buy orders.
+    default: false
+  sealcore.order.limit.17:
+    description: Allow up to 17 buy orders.
+    default: false
+  sealcore.order.limit.18:
+    description: Allow up to 18 buy orders.
+    default: false
+  sealcore.order.limit.19:
+    description: Allow up to 19 buy orders.
+    default: false
+  sealcore.order.limit.20:
+    description: Allow up to 20 buy orders.
+    default: false
+  sealcore.order.limit.21:
+    description: Allow up to 21 buy orders.
+    default: false
+  sealcore.order.limit.22:
+    description: Allow up to 22 buy orders.
+    default: false
+  sealcore.order.limit.23:
+    description: Allow up to 23 buy orders.
+    default: false
+  sealcore.order.limit.24:
+    description: Allow up to 24 buy orders.
+    default: false
+  sealcore.order.limit.25:
+    description: Allow up to 25 buy orders.
+    default: false
+  sealcore.order.limit.26:
+    description: Allow up to 26 buy orders.
+    default: false
+  sealcore.order.limit.27:
+    description: Allow up to 27 buy orders.
     default: false
   sealcore.messages.msg:
     description: Allow sending private messages via /msg or /w.

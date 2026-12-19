@@ -302,6 +302,11 @@ public final class TeamConfirmGui implements Listener {
 
         if (rawSlot == cfg.confirm().slot()) {
             holder.suppressCloseReturn();
+            TeamRecord current = this.module.store().teamOf(player.getUniqueId());
+            if (current == null || !current.id().equals(holder.teamId)) {
+                player.closeInventory();
+                return;
+            }
             switch (holder.mode) {
                 case LEAVE -> {
                     this.module.service().leaveTeam(player);
@@ -315,7 +320,8 @@ public final class TeamConfirmGui implements Listener {
                     if (holder.targetId != null) {
                         this.module.service().kickMember(player, holder.targetId);
                     }
-                    if (holder.returnTarget != ReturnTarget.NONE && this.module.store().teamOf(player.getUniqueId()) != null) {
+                    TeamRecord after = this.module.store().teamOf(player.getUniqueId());
+                    if (holder.returnTarget != ReturnTarget.NONE && after != null && after.id().equals(holder.teamId)) {
                         TeamGui.open(player, this.module);
                     } else {
                         player.closeInventory();
@@ -323,7 +329,7 @@ public final class TeamConfirmGui implements Listener {
                 }
                 case DELETE_HOME -> {
                     this.module.service().deleteTeamHome(player);
-                    this.reopenAfterDeleteHome(player, holder.returnTarget);
+                    this.reopenAfterDeleteHome(player, holder);
                 }
             }
         }
@@ -347,11 +353,12 @@ public final class TeamConfirmGui implements Listener {
         });
     }
 
-    private void reopenAfterDeleteHome(@NotNull Player player, @NotNull ReturnTarget returnTarget) {
-        switch (returnTarget) {
+    private void reopenAfterDeleteHome(@NotNull Player player, @NotNull Holder holder) {
+        switch (holder.returnTarget) {
             case HOME_MAIN -> this.reopenHomeGui(player);
             case TEAM_MAIN, TEAM_EDIT_MEMBER -> {
-                if (this.module.store().teamOf(player.getUniqueId()) != null) {
+                TeamRecord current = this.module.store().teamOf(player.getUniqueId());
+                if (current != null && current.id().equals(holder.teamId)) {
                     TeamGui.open(player, this.module);
                 } else {
                     player.closeInventory();
@@ -362,17 +369,19 @@ public final class TeamConfirmGui implements Listener {
     }
 
     private void reopenPrevious(@NotNull Player player, @NotNull Holder holder) {
+        TeamRecord current = this.module.store().teamOf(player.getUniqueId());
+        boolean sameTeam = current != null && current.id().equals(holder.teamId);
         switch (holder.returnTarget) {
             case HOME_MAIN -> this.reopenHomeGui(player);
             case TEAM_EDIT_MEMBER -> {
-                if (this.module.store().teamOf(player.getUniqueId()) != null && holder.targetId != null) {
+                if (sameTeam && holder.targetId != null) {
                     TeamEditMemberGui.open(player, holder.teamId, holder.targetId, this.module);
                 } else {
                     player.closeInventory();
                 }
             }
             case TEAM_MAIN -> {
-                if (this.module.store().teamOf(player.getUniqueId()) != null) {
+                if (sameTeam) {
                     TeamGui.open(player, this.module);
                 } else {
                     player.closeInventory();

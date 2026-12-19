@@ -43,7 +43,7 @@ public final class BalanceCommand {
                     String rem = builder.getRemainingLowerCase();
                     Bukkit.getOnlinePlayers().stream()
                         .map(Player::getName)
-                        .filter(n -> n.toLowerCase().startsWith(rem))
+                        .filter(n -> n.toLowerCase(java.util.Locale.ROOT).startsWith(rem))
                         .forEach(builder::suggest);
                     return builder.buildFuture();
                 })
@@ -104,34 +104,33 @@ public final class BalanceCommand {
             return 1;
         }
 
-        // Offline player lookup asynchronously
-        this.module.core().scheduler().async(() -> {
-            OfflinePlayer offline = Bukkit.getOfflinePlayerIfCached(targetName);
-            if (offline == null || (!offline.hasPlayedBefore() && !offline.isOnline())) {
-                offline = Bukkit.getOfflinePlayer(targetName);
-            }
-            if (offline == null || (!offline.hasPlayedBefore() && !offline.isOnline())) {
-                this.runOnSender(sender, () ->
-                    this.module.core().lang().send(sender, "core.player-not-found", Placeholder.unparsed("player", targetName)));
+        if (!targetName.matches("^[A-Za-z0-9_]{3,16}$")) {
+            this.module.core().lang().send(sender, "core.player-not-found", Placeholder.unparsed("player", targetName));
+            return 0;
+        }
+
+        // Offline player lookup from local cache only (never hit Mojang HTTP API from commands).
+        OfflinePlayer offline = Bukkit.getOfflinePlayerIfCached(targetName);
+        if (offline == null || (!offline.hasPlayedBefore() && !offline.isOnline())) {
+            this.module.core().lang().send(sender, "core.player-not-found", Placeholder.unparsed("player", targetName));
+            return 0;
+        }
+
+        String finalName = offline.getName() != null ? offline.getName() : targetName;
+        currency.balance(offline.getUniqueId(), "money").whenComplete((bal, err) -> {
+            if (err != null || bal == null) {
+                this.runOnSender(sender, () -> this.module.core().lang().send(sender, "economy.balance.failed"));
                 return;
             }
-
-            String finalName = offline.getName() != null ? offline.getName() : targetName;
-            currency.balance(offline.getUniqueId(), "money").whenComplete((bal, err) -> {
-                if (err != null || bal == null) {
-                    this.runOnSender(sender, () -> this.module.core().lang().send(sender, "economy.balance.failed"));
-                    return;
-                }
-                String unformatted = MoneyFormat.formatStandard(bal);
-                String formatted = MoneyFormat.formatCompact(bal);
-                this.runOnSender(sender, () -> {
-                    this.module.core().lang().send(sender, "economy.balance.other",
-                        Placeholder.unparsed("player", finalName),
-                        Placeholder.unparsed("money", unformatted),
-                        Placeholder.unparsed("money_formatted", formatted),
-                        Placeholder.unparsed("balance", unformatted),
-                        Placeholder.unparsed("balance_formatted", formatted));
-                });
+            String unformatted = MoneyFormat.formatStandard(bal);
+            String formatted = MoneyFormat.formatCompact(bal);
+            this.runOnSender(sender, () -> {
+                this.module.core().lang().send(sender, "economy.balance.other",
+                    Placeholder.unparsed("player", finalName),
+                    Placeholder.unparsed("money", unformatted),
+                    Placeholder.unparsed("money_formatted", formatted),
+                    Placeholder.unparsed("balance", unformatted),
+                    Placeholder.unparsed("balance_formatted", formatted));
             });
         });
 

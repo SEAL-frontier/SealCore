@@ -41,6 +41,8 @@ public final class OrderPickEnchantGui {
         private final List<Enchantment> compatible;
         private final TreeMap<String, Integer> selected;
         private final Map<Integer, Enchantment> slotEnchantments = new ConcurrentHashMap<>();
+        private int currentPage = 1;
+        private int maxPage = 1;
         private Inventory inventory;
         private boolean returnOnClose = true;
 
@@ -49,13 +51,17 @@ public final class OrderPickEnchantGui {
             @NotNull Material material,
             @NotNull PickEnchantConfig config,
             @NotNull List<Enchantment> compatible,
-            @NotNull Map<String, Integer> initialSelected
+            @NotNull Map<String, Integer> initialSelected,
+            int currentPage,
+            int maxPage
         ) {
             this.viewer = viewer;
             this.material = material;
             this.config = config;
             this.compatible = List.copyOf(compatible);
             this.selected = new TreeMap<>(OrderEnchantmentCodec.normalize(initialSelected));
+            this.currentPage = Math.max(1, currentPage);
+            this.maxPage = Math.max(1, maxPage);
         }
 
         @NotNull
@@ -106,11 +112,28 @@ public final class OrderPickEnchantGui {
         @NotNull List<Enchantment> compatible,
         @NotNull OrderModule module
     ) {
+        open(player, material, initialSelected, compatible, 1, module);
+    }
+
+    public static void open(
+        @NotNull Player player,
+        @NotNull Material material,
+        @NotNull Map<String, Integer> initialSelected,
+        @NotNull List<Enchantment> compatible,
+        int requestedPage,
+        @NotNull OrderModule module
+    ) {
         if (!module.isActive() || !player.isOnline()) return;
 
         PickEnchantConfig cfg = module.guiConfig().pickEnchant();
-        Component title = module.core().lang().parse(cfg.title(), player);
-        Holder holder = new Holder(player, material, cfg, compatible, initialSelected);
+        int pageSize = Math.max(1, cfg.enchantSlots().size());
+        int maxPage = OrderService.totalPages(compatible.size(), pageSize);
+        int page = Math.clamp(requestedPage, 1, maxPage);
+
+        Component title = module.core().lang().parse(cfg.title(), player,
+            Placeholder.unparsed("page", Integer.toString(page)),
+            Placeholder.unparsed("max_page", Integer.toString(maxPage)));
+        Holder holder = new Holder(player, material, cfg, compatible, initialSelected, page, maxPage);
         Inventory inv = Bukkit.createInventory(holder, cfg.size(), title);
         holder.setInventory(inv);
         populate(inv, holder, module);
@@ -145,10 +168,11 @@ public final class OrderPickEnchantGui {
         }
         inv.setItem(cfg.zeroBasedPreviewSlot(), preview);
 
-        // Compatible enchantments across configured slots (3..9, 12..45)
-        int count = Math.min(holder.compatible.size(), cfg.enchantSlots().size());
-        for (int i = 0; i < count; i++) {
-            Enchantment ench = holder.compatible.get(i);
+        // Compatible enchantments across configured slots (paginated so all 43+ vanilla enchants are reachable)
+        int pageSize = Math.max(1, cfg.enchantSlots().size());
+        List<Enchantment> slice = OrderService.pageSlice(holder.compatible, holder.currentPage, pageSize);
+        for (int i = 0; i < slice.size(); i++) {
+            Enchantment ench = slice.get(i);
             int slot = cfg.enchantSlots().get(i) - 1;
             if (slot < 0 || slot >= inv.getSize()) continue;
 
@@ -201,6 +225,11 @@ public final class OrderPickEnchantGui {
             holder.slotEnchantments.put(slot, ench);
         }
 
+        // Previous / Next page buttons
+        if (holder.currentPage > 1) {
+            inv.setItem(cfg.previousPage().zeroBasedSlot(), cfg.previousPage().createItem(player, lang));
+        }
+
         // Cancel button (slot 47)
         inv.setItem(cfg.cancel().zeroBasedSlot(), cfg.cancel().createItem(player, lang));
 
@@ -218,12 +247,28 @@ public final class OrderPickEnchantGui {
         inv.setItem(cfg.zeroBasedConfirmSlot(), OrderGuiConfig.buildDisplayItem(
             player, lang, cfg.confirmMaterial(), cfg.confirmName(), confirmLore
         ));
+
+        if (holder.currentPage < holder.maxPage) {
+            inv.setItem(cfg.nextPage().zeroBasedSlot(), cfg.nextPage().createItem(player, lang));
+        }
     }
 
     public static void handleClick(@NotNull Holder holder, int rawSlot, @NotNull OrderModule module) {
         Player player = holder.viewer();
         PickEnchantConfig cfg = holder.config();
 
+        if (rawSlot == cfg.previousPage().zeroBasedSlot() && holder.currentPage > 1) {
+            holder.suppressCloseReturn();
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.0f);
+            open(player, holder.material(), holder.selected, holder.compatible, holder.currentPage - 1, module);
+            return;
+        }
+        if (rawSlot == cfg.nextPage().zeroBasedSlot() && holder.currentPage < holder.maxPage) {
+            holder.suppressCloseReturn();
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.0f);
+            open(player, holder.material(), holder.selected, holder.compatible, holder.currentPage + 1, module);
+            return;
+        }
         if (rawSlot == cfg.cancel().zeroBasedSlot()) {
             holder.suppressCloseReturn();
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 0.9f);

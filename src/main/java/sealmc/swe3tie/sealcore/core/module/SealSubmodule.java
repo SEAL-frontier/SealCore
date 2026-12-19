@@ -13,7 +13,7 @@ public abstract class SealSubmodule<P extends SealModule> {
 
     protected final P parent;
     private final String id;
-    private boolean enabled;
+    private volatile boolean enabled;
 
     protected SealSubmodule(@NotNull P parent, @NotNull String id) {
         this.parent = parent;

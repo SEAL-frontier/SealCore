@@ -179,6 +179,13 @@ public final class LangService {
 
             sb.append(text, cursor, openIdx);
             String inner = text.substring(openIdx + 1, closeIdx);
+            int nestedOpen = inner.lastIndexOf('{');
+            if (nestedOpen >= 0) {
+                sb.append('{').append(inner, 0, nestedOpen);
+                openIdx = openIdx + 1 + nestedOpen;
+                cursor = openIdx;
+                continue;
+            }
             if (!inner.isEmpty() && isTagIdentifier(inner)) {
                 sb.append('<').append(inner.toLowerCase(Locale.ROOT)).append('>');
             } else {
@@ -226,8 +233,9 @@ public final class LangService {
             }
 
             sb.append(text, cursor, open);
-            if (isInsideMiniMessageTag(sb)) {
-                sb.append(MINI.escapeTags(resolved));
+            int activeQuote = insideTagQuote(sb);
+            if (activeQuote >= 0) {
+                sb.append(escapeAttributeValue(resolved, activeQuote, isHoverTextTag(sb)));
             } else {
                 String tag = "__papi_" + papiResolvers.size();
                 sb.append('<').append(tag).append('>');
@@ -253,9 +261,13 @@ public final class LangService {
         return -1;
     }
 
-    private static boolean isInsideMiniMessageTag(@NotNull CharSequence text) {
+    /**
+     * Returns {@code -1} when outside a MiniMessage tag, {@code 0} when inside an unquoted tag,
+     * or the quote character ({@code '} / {@code "}) when inside a quoted tag attribute.
+     */
+    private static int insideTagQuote(@NotNull CharSequence text) {
         boolean inTag = false;
-        char quote = 0;
+        int quote = 0;
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             if (c == '\\' && i + 1 < text.length()) {
@@ -263,9 +275,12 @@ public final class LangService {
                 continue;
             }
             if (!inTag) {
-                if (c == '<') {
-                    inTag = true;
-                    quote = 0;
+                if (c == '<' && i + 1 < text.length()) {
+                    char next = text.charAt(i + 1);
+                    if (Character.isLetter(next) || next == '/' || next == '!' || next == '#') {
+                        inTag = true;
+                        quote = 0;
+                    }
                 }
             } else if (quote != 0) {
                 if (c == quote) quote = 0;
@@ -277,14 +292,55 @@ public final class LangService {
                 }
             }
         }
-        return inTag;
+        return inTag ? quote : -1;
+    }
+
+    /**
+     * Escapes a resolved placeholder placed inside a MiniMessage tag attribute.
+     * {@code hover:show_text} parses its argument through MiniMessage a second time, so backslashes
+     * must be escaped twice and {@code <} must be escaped as {@code \<}; single-pass attributes such
+     * as {@code click:...} only need backslash and active-quote escaping.
+     */
+    @NotNull
+    private static String escapeAttributeValue(@NotNull String resolved, int activeQuote, boolean nestedMiniMessage) {
+        String escaped = resolved.replace("\\", nestedMiniMessage ? "\\\\\\\\" : "\\\\");
+        if (activeQuote == '\'') {
+            escaped = escaped.replace("'", "\\'");
+        } else if (activeQuote == '"') {
+            escaped = escaped.replace("\"", "\\\"");
+        } else {
+            escaped = escaped.replace("'", "\\'").replace("\"", "\\\"");
+        }
+        if (nestedMiniMessage) {
+            escaped = escaped.replace("<", "\\<");
+        }
+        return escaped;
+    }
+
+    private static boolean isHoverTextTag(@NotNull CharSequence text) {
+        int tagStart = -1;
+        for (int i = text.length() - 1; i >= 0; i--) {
+            char c = text.charAt(i);
+            if (c == '<' && (i == 0 || text.charAt(i - 1) != '\\')) {
+                tagStart = i;
+                break;
+            }
+        }
+        if (tagStart < 0) return false;
+        String tail = text.subSequence(tagStart + 1, text.length()).toString().toLowerCase(Locale.ROOT);
+        return tail.startsWith("hover:show_text:");
     }
 
     @NotNull
     static Component parsePapiComponent(@NotNull String resolved) {
         if (resolved.isEmpty()) return Component.empty();
-        if (resolved.indexOf('§') >= 0) return LEGACY_SECTION.deserialize(resolved);
-        if (resolved.indexOf('&') >= 0) return LEGACY_AMPERSAND.deserialize(resolved);
+        boolean hasSection = resolved.indexOf('§') >= 0;
+        boolean hasAmpersand = resolved.indexOf('&') >= 0;
+        if (hasSection && hasAmpersand) {
+            return LEGACY_SECTION.deserialize(LEGACY_SECTION.serialize(LEGACY_AMPERSAND.deserialize(resolved)));
+        }
+        if (hasSection) return LEGACY_SECTION.deserialize(resolved);
+        if (hasAmpersand) return LEGACY_AMPERSAND.deserialize(resolved);
         return Component.text(resolved);
     }
 

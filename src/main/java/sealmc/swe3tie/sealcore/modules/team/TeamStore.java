@@ -94,6 +94,18 @@ public final class TeamStore {
         }
     }
 
+    public void flushSync(long timeoutSeconds) {
+        CompletableFuture<Void> pending;
+        synchronized (this.writeLock) {
+            pending = this.writeChain;
+        }
+        try {
+            pending.get(Math.max(1L, timeoutSeconds), java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception e) {
+            this.logger.log(Level.WARNING, "Timed out or failed flushing team storage writes", e);
+        }
+    }
+
     public void clearCache() {
         synchronized (this.writeLock) {
             this.teamsById.clear();
@@ -128,10 +140,19 @@ public final class TeamStore {
         return this.teamsById.values().stream().map(TeamRecord::name).sorted().toList();
     }
 
-    public void createTeam(@NotNull TeamRecord team) {
+    public boolean tryCreateTeam(@NotNull TeamRecord team) {
         synchronized (this.writeLock) {
+            String lowerName = team.name().toLowerCase(Locale.ROOT);
+            if (this.teamIdByLowerName.containsKey(lowerName)) {
+                return false;
+            }
+            for (UUID memberId : team.members().keySet()) {
+                if (this.teamIdByPlayer.containsKey(memberId)) {
+                    return false;
+                }
+            }
             this.teamsById.put(team.id(), team);
-            this.teamIdByLowerName.put(team.name().toLowerCase(Locale.ROOT), team.id());
+            this.teamIdByLowerName.put(lowerName, team.id());
             for (UUID memberId : team.members().keySet()) {
                 this.teamIdByPlayer.put(memberId, team.id());
             }
@@ -142,6 +163,26 @@ public final class TeamStore {
                 this.upsertMemberRow(conn, team.id(), member);
             }
         });
+        return true;
+    }
+
+    public void createTeam(@NotNull TeamRecord team) {
+        this.tryCreateTeam(team);
+    }
+
+    @Nullable
+    public TeamRecord tryAddMember(@NotNull String teamId, @NotNull TeamMember member, int maxMembers) {
+        TeamRecord updated;
+        synchronized (this.writeLock) {
+            if (this.teamIdByPlayer.containsKey(member.playerId())) return null;
+            TeamRecord existing = this.teamsById.get(teamId);
+            if (existing == null || existing.memberCount() >= maxMembers) return null;
+            updated = existing.withMember(member);
+            this.teamsById.put(teamId, updated);
+            this.teamIdByPlayer.put(member.playerId(), teamId);
+        }
+        this.enqueueWrite(conn -> this.upsertMemberRow(conn, teamId, member));
+        return updated;
     }
 
     @Nullable

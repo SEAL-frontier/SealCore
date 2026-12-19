@@ -213,13 +213,15 @@ public record OrderGuiConfig(
         @NotNull String loreIncrease,
         @NotNull String loreUnselect,
         @NotNull String loreIncompatible,
+        @NotNull ButtonTemplate previousPage,
         @NotNull ButtonTemplate cancel,
         int confirmSlot,
         @NotNull Material confirmMaterial,
         @NotNull String confirmName,
         @NotNull String confirmLoreHeader,
         @NotNull String confirmLoreEntry,
-        @NotNull String confirmLoreEmpty
+        @NotNull String confirmLoreEmpty,
+        @NotNull ButtonTemplate nextPage
     ) {
         public PickEnchantConfig {
             borderSlots = List.copyOf(borderSlots);
@@ -328,9 +330,11 @@ public record OrderGuiConfig(
 
     @NotNull
     private static MainConfig loadMain(@Nullable ConfigurationSection sec) {
+        int rows = clampRows(sec != null ? sec.getInt("rows", 6) : 6, 6);
+        int maxSlot = rows * 9;
         ConfigurationSection items = sec != null ? sec.getConfigurationSection("items") : null;
         return new MainConfig(
-            clampRows(sec != null ? sec.getInt("rows", 6) : 6, 6),
+            rows,
             string(sec, "title", "<dark_gray>đơɴ ʜàɴɢ — {PAGE}/{MAX_PAGE}"),
             sec != null ? Math.clamp(sec.getInt("order-slots", 45), 1, 45) : 45,
             string(sec, "item-name", "<white>Đơn hàng của <#9CC0D9>{PLAYER}"),
@@ -341,16 +345,16 @@ public record OrderGuiConfig(
                 "<#bfbfbf>Đã trả: <#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY}",
                 "<gray>Nhấp để giao hàng cho <#9CC0D9>{PLAYER}"
             )),
-            readButton(items, "previous-page", 46, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ",
+            readButton(items, "previous-page", 46, maxSlot, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ",
                 List.of("<white>Nhấp để quay về trang trước")),
-            readOrderSortButton(items != null ? items.getConfigurationSection("sort") : null, 48),
-            readCategoryButton(items != null ? items.getConfigurationSection("filter") : null, 49),
-            readButton(items, "refresh", 50, Material.MAP, "<#9CC0D9>đơɴ ʜàɴɢ",
+            readOrderSortButton(items != null ? items.getConfigurationSection("sort") : null, 48, maxSlot),
+            readCategoryButton(items != null ? items.getConfigurationSection("filter") : null, 49, maxSlot),
+            readButton(items, "refresh", 50, maxSlot, Material.MAP, "<#9CC0D9>đơɴ ʜàɴɢ",
                 List.of("<white>Nhấp để làm mới")),
-            readSearchButton(items != null ? items.getConfigurationSection("search") : null, 51),
-            readButton(items, "your-orders", 52, Material.CHEST, "<#9CC0D9>đơɴ ʜàɴɢ ᴄủᴀ ʙạɴ",
+            readSearchButton(items != null ? items.getConfigurationSection("search") : null, 51, maxSlot),
+            readButton(items, "your-orders", 52, maxSlot, Material.CHEST, "<#9CC0D9>đơɴ ʜàɴɢ ᴄủᴀ ʙạɴ",
                 List.of("<white>Nhấp để xem đơn hàng của bạn")),
-            readButton(items, "next-page", 54, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ",
+            readButton(items, "next-page", 54, maxSlot, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ",
                 List.of("<white>Nhấp để sang trang sau"))
         );
     }
@@ -365,35 +369,39 @@ public record OrderGuiConfig(
 
     @NotNull
     private static YourOrdersConfig loadYourOrders(@Nullable ConfigurationSection sec) {
+        int rows = clampRows(sec != null ? sec.getInt("rows", 3) : 3, 3);
+        int maxSlot = rows * 9;
         return new YourOrdersConfig(
-            clampRows(sec != null ? sec.getInt("rows", 3) : 3, 3),
-            string(sec, "title", "<dark_gray>ᴋʜᴏ đồ"),
-            sec != null ? Math.clamp(sec.getInt("order-slots", 26), 1, 26) : 26,
+            rows,
+            string(sec, "title", "<dark_gray>đơɴ ʜàɴɢ ᴄủᴀ ʙạɴ"),
+            sec != null ? Math.clamp(sec.getInt("order-slots", 27), 1, 27) : 27,
             string(sec, "item-name", "<white>Đơn hàng của <#9CC0D9>{PLAYER}"),
             list(sec, "item-lore", List.of(
                 "<white>Số lượng: <#9CC0D9>{AMOUNT} <white>{ITEM}",
                 "<white>Giá mỗi item: <green>${MONEY_FORMATTED}",
-                "<#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT} <#bfbfbf>Đã giao",
-                "<#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY} <#bfbfbf>Đã trả",
-                "<gray>Hết hạn vào: {TIME_LEFT}"
+                "<#bfbfbf>Đã giao: <#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT}",
+                "<#bfbfbf>Đã trả: <#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY}",
+                "<gray>Hết hạn trong: {TIME_LEFT}"
             )),
             string(sec, "time-left-active", "<#9CC0D9>{TIME}"),
             string(sec, "time-left-expired", "<red>Đã hết hạn"),
-            readButton(sec, "new-order", 27, Material.MAP, "<#9CC0D9>ᴛạᴏ đơɴ ᴍớɪ",
+            readButton(sec, "new-order", 27, maxSlot, Material.MAP, "<#9CC0D9>ᴛạᴏ đơɴ ᴍớɪ",
                 List.of("<white>Nhấp để tạo đơn hàng mới"))
         );
     }
 
     @NotNull
     private static NewOrderConfig loadNewOrder(@Nullable ConfigurationSection sec) {
+        int rows = clampRows(sec != null ? sec.getInt("rows", 3) : 3, 3);
+        int maxSlot = rows * 9;
         ConfigurationSection pickSec = sec != null ? sec.getConfigurationSection("pick-item") : null;
         return new NewOrderConfig(
-            clampRows(sec != null ? sec.getInt("rows", 3) : 3, 3),
+            rows,
             string(sec, "title", "<dark_gray>ᴛạᴏ đơɴ ʜàɴɢ ᴍớɪ"),
-            readButton(sec, "cancel", 11, Material.RED_STAINED_GLASS_PANE, "<red>ʜᴜỷ ʙỏ",
+            readButton(sec, "cancel", 11, maxSlot, Material.RED_STAINED_GLASS_PANE, "<red>ʜᴜỷ ʙỏ",
                 List.of("<white>Nhấp để huỷ bỏ")),
             new PickItemButtonConfig(
-                pickSec != null ? pickSec.getInt("slot", 13) : 13,
+                clampSlot(pickSec != null ? pickSec.getInt("slot", 13) : 13, maxSlot),
                 material(pickSec, "default-material", Material.STONE),
                 string(pickSec, "name", "<#9CC0D9>ᴄʜọɴ ᴠậᴛ ᴘʜẩᴍ"),
                 list(pickSec, "lore", List.of(
@@ -402,17 +410,17 @@ public record OrderGuiConfig(
                 )),
                 string(pickSec, "enchant-line", "<gray>▪ {ENCHANT}")
             ),
-            readButton(sec, "amount", 14, Material.CHEST, "<#9CC0D9>ѕố ʟượɴɢ",
+            readButton(sec, "amount", 14, maxSlot, Material.CHEST, "<#9CC0D9>ѕố ʟượɴɢ",
                 List.of(
                     "<white>Hiện tại: <#9CC0D9>{AMOUNT}",
                     "<gray>Nhấp để thay đổi số lượng"
                 )),
-            readButton(sec, "price", 15, Material.EMERALD, "<#9CC0D9>ɢɪá ᴍỗɪ ɪᴛᴇᴍ",
+            readButton(sec, "price", 15, maxSlot, Material.EMERALD, "<#9CC0D9>ɢɪá ᴍỗɪ ɪᴛᴇᴍ",
                 List.of(
                     "<white>Hiện tại: <green>${MONEY_FORMATTED}",
                     "<gray>Nhấp để thay đổi giá mỗi item"
                 )),
-            readButton(sec, "confirm", 17, Material.LIME_STAINED_GLASS_PANE, "<green>хáᴄ ɴʜậɴ",
+            readButton(sec, "confirm", 17, maxSlot, Material.LIME_STAINED_GLASS_PANE, "<green>хáᴄ ɴʜậɴ",
                 List.of(
                     "<white>Nhấp để xác nhận tạo đơn hàng này",
                     "<gray>Tổng chi phí: <green>${TOTAL_FORMATTED}"
@@ -422,32 +430,36 @@ public record OrderGuiConfig(
 
     @NotNull
     private static PickItemConfig loadPickItem(@Nullable ConfigurationSection sec) {
+        int rows = clampRows(sec != null ? sec.getInt("rows", 6) : 6, 6);
+        int maxSlot = rows * 9;
         ConfigurationSection items = sec != null ? sec.getConfigurationSection("items") : null;
         return new PickItemConfig(
-            clampRows(sec != null ? sec.getInt("rows", 6) : 6, 6),
-            string(sec, "title", "<dark_gray>ᴄʜọɴ ᴠậᴛ ᴘʜẩᴍ"),
+            rows,
+            string(sec, "title", "<dark_gray>ᴄʜọɴ ᴠậᴛ ᴘʜẩᴍ — {PAGE}/{MAX_PAGE}"),
             sec != null ? Math.clamp(sec.getInt("item-slots", 45), 1, 45) : 45,
             list(sec, "item-lore", List.of("<white>Nhấp để chọn vật phẩm này")),
-            readButton(items, "previous-page", 46, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ",
+            readButton(items, "previous-page", 46, maxSlot, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ",
                 List.of("<white>Nhấp để quay về trang trước")),
-            readCategoryButton(items != null ? items.getConfigurationSection("filter") : null, 49),
-            readItemSortButton(items != null ? items.getConfigurationSection("sort") : null, 50),
-            readSearchButton(items != null ? items.getConfigurationSection("search") : null, 51),
-            readButton(items, "next-page", 54, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ",
+            readCategoryButton(items != null ? items.getConfigurationSection("filter") : null, 49, maxSlot),
+            readItemSortButton(items != null ? items.getConfigurationSection("sort") : null, 50, maxSlot),
+            readSearchButton(items != null ? items.getConfigurationSection("search") : null, 51, maxSlot),
+            readButton(items, "next-page", 54, maxSlot, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ",
                 List.of("<white>Nhấp để sang trang sau"))
         );
     }
 
     @NotNull
     private static PickEnchantConfig loadPickEnchant(@Nullable ConfigurationSection sec) {
+        int rows = clampRows(sec != null ? sec.getInt("rows", 6) : 6, 6);
+        int maxSlot = rows * 9;
         List<Integer> defaultEnchantSlots = new ArrayList<>();
         for (int s = 3; s <= 9; s++) defaultEnchantSlots.add(s);
         for (int s = 12; s <= 45; s++) defaultEnchantSlots.add(s);
         ConfigurationSection confirmSec = sec != null ? sec.getConfigurationSection("confirm") : null;
         return new PickEnchantConfig(
-            clampRows(sec != null ? sec.getInt("rows", 6) : 6, 6),
-            string(sec, "title", "<dark_gray>ᴄʜọɴ ᴘʜù ᴘʜéᴘ"),
-            sec != null ? sec.getInt("preview-slot", 1) : 1,
+            rows,
+            string(sec, "title", "<dark_gray>ᴄʜọɴ ᴘʜù ᴘʜéᴘ — {PAGE}/{MAX_PAGE}"),
+            clampSlot(sec != null ? sec.getInt("preview-slot", 1) : 1, maxSlot),
             material(sec, "border-material", Material.GRAY_STAINED_GLASS_PANE),
             intList(sec, "border-slots", List.of(2, 10, 11)),
             intList(sec, "enchant-slots", defaultEnchantSlots),
@@ -459,97 +471,107 @@ public record OrderGuiConfig(
             string(sec, "lore-increase", "<gray>Nhấp để tăng cấp độ"),
             string(sec, "lore-unselect", "<gray>Nhấp để bỏ chọn"),
             string(sec, "lore-incompatible", "<red>Không thể ghép với <#9CC0D9>{INCOMPATIBLE_ENCHANTMENT}"),
-            readButton(sec, "cancel", 47, Material.RED_STAINED_GLASS_PANE, "<red>ʜᴜỷ ʙỏ",
+            readButton(sec, "previous-page", 46, maxSlot, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ",
+                List.of("<white>Nhấp để quay về trang trước")),
+            readButton(sec, "cancel", 47, maxSlot, Material.RED_STAINED_GLASS_PANE, "<red>ʜᴜỷ ʙỏ",
                 List.of("<white>Nhấp để huỷ bỏ")),
-            confirmSec != null ? confirmSec.getInt("slot", 53) : 53,
+            clampSlot(confirmSec != null ? confirmSec.getInt("slot", 53) : 53, maxSlot),
             material(confirmSec, "material", Material.LIME_STAINED_GLASS_PANE),
             string(confirmSec, "name", "<green>хáᴄ ɴʜậɴ"),
             string(confirmSec, "lore-header", "<white>Nhấp để chọn các enchant này:"),
             string(confirmSec, "lore-entry", "  <gray>{ENCHANT}"),
-            string(confirmSec, "lore-empty", "  <gray>Không có")
+            string(confirmSec, "lore-empty", "  <gray>Không có"),
+            readButton(sec, "next-page", 54, maxSlot, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ",
+                List.of("<white>Nhấp để sang trang sau"))
         );
     }
 
     @NotNull
     private static EditOrderConfig loadEditOrder(@Nullable ConfigurationSection sec) {
+        int rows = clampRows(sec != null ? sec.getInt("rows", 3) : 3, 3);
+        int maxSlot = rows * 9;
         return new EditOrderConfig(
-            clampRows(sec != null ? sec.getInt("rows", 3) : 3, 3),
-            string(sec, "title", "<dark_gray>ᴄʜỉɴʜ ѕửᴀ ᴏʀᴅᴇʀ"),
+            rows,
+            string(sec, "title", "<dark_gray>ᴄʜỉɴʜ ѕửᴀ đơɴ ʜàɴɢ"),
             material(sec, "border-material", Material.GRAY_STAINED_GLASS_PANE),
             intList(sec, "border-slots", List.of(1, 2, 3, 10, 12, 19, 20, 21)),
-            sec != null ? sec.getInt("preview-slot", 11) : 11,
+            clampSlot(sec != null ? sec.getInt("preview-slot", 11) : 11, maxSlot),
             string(sec, "item-name", "<white>Đơn hàng của <#9CC0D9>{PLAYER}"),
             list(sec, "item-lore", List.of(
                 "<white>Số lượng: <#9CC0D9>{AMOUNT} <white>{ITEM}",
                 "<white>Giá mỗi item: <green>${MONEY_FORMATTED}",
-                "<#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT} <#bfbfbf>Đã giao",
-                "<#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY} <#bfbfbf>Đã trả",
-                "<gray>Hết hạn vào: {TIME_LEFT}",
+                "<#bfbfbf>Đã giao: <#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT}",
+                "<#bfbfbf>Đã trả: <#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY}",
+                "<gray>Hết hạn trong: {TIME_LEFT}",
                 "<gray>Chưa nhận: <#9CC0D9>{UNCLAIMED}"
             )),
-            readButton(sec, "cancel-order", 15, Material.RED_STAINED_GLASS_PANE, "<red>ʜᴜỷ đơɴ",
+            readButton(sec, "cancel-order", 15, maxSlot, Material.RED_STAINED_GLASS_PANE, "<red>ʜᴜỷ đơɴ",
                 List.of("<white>Nhấp để huỷ đơn hàng này")),
-            readButton(sec, "claim-order", 16, Material.DISPENSER, "<#9CC0D9>ʟấʏ ᴠậᴛ ᴘʜẩᴍ",
+            readButton(sec, "claim-order", 16, maxSlot, Material.DISPENSER, "<#9CC0D9>ʟấʏ ᴠậᴛ ᴘʜẩᴍ",
                 List.of("<white>Nhấp để lấy vật phẩm đã giao"))
         );
     }
 
     @NotNull
     private static CancelConfirmConfig loadCancelConfirm(@Nullable ConfigurationSection sec) {
+        int rows = clampRows(sec != null ? sec.getInt("rows", 3) : 3, 3);
+        int maxSlot = rows * 9;
         return new CancelConfirmConfig(
-            clampRows(sec != null ? sec.getInt("rows", 3) : 3, 3),
+            rows,
             string(sec, "title", "<dark_gray>хáᴄ ɴʜậɴ ʜᴜỷ đơɴ"),
-            readButton(sec, "cancel", 12, Material.RED_STAINED_GLASS_PANE, "<red>ʜᴜỷ ʙỏ",
+            readButton(sec, "cancel", 12, maxSlot, Material.RED_STAINED_GLASS_PANE, "<red>ʜᴜỷ ʙỏ",
                 List.of("<white>Nhấp để quay lại")),
-            sec != null ? sec.getInt("preview-slot", 14) : 14,
+            clampSlot(sec != null ? sec.getInt("preview-slot", 14) : 14, maxSlot),
             string(sec, "item-name", "<white>Đơn hàng của <#9CC0D9>{PLAYER}"),
             list(sec, "item-lore", List.of(
                 "<white>Số lượng: <#9CC0D9>{AMOUNT} <white>{ITEM}",
                 "<white>Giá mỗi item: <green>${MONEY_FORMATTED}",
-                "<#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT} <#bfbfbf>Đã giao",
-                "<#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY} <#bfbfbf>Đã trả",
-                "<gray>Hết hạn vào: {TIME_LEFT}",
+                "<#bfbfbf>Đã giao: <#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT}",
+                "<#bfbfbf>Đã trả: <#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY}",
+                "<gray>Hết hạn trong: {TIME_LEFT}",
                 "<white>Bạn đang huỷ đơn hàng này"
             )),
-            readButton(sec, "confirm", 16, Material.LIME_STAINED_GLASS_PANE, "<green>хáᴄ ɴʜậɴ",
+            readButton(sec, "confirm", 16, maxSlot, Material.LIME_STAINED_GLASS_PANE, "<green>хáᴄ ɴʜậɴ",
                 List.of("<white>Nhấp để huỷ đơn và hoàn lại <green>${REFUND_FORMATTED}"))
         );
     }
 
     @NotNull
     private static ClaimOrderConfig loadClaimOrder(@Nullable ConfigurationSection sec) {
+        int rows = clampRows(sec != null ? sec.getInt("rows", 6) : 6, 6);
+        int maxSlot = rows * 9;
         return new ClaimOrderConfig(
-            clampRows(sec != null ? sec.getInt("rows", 6) : 6, 6),
+            rows,
             string(sec, "title", "<dark_gray>ʟấʏ ᴠậᴛ ᴘʜẩᴍ — {PAGE}/{MAX_PAGE}"),
             sec != null ? Math.clamp(sec.getInt("item-slots", 45), 1, 45) : 45,
             string(sec, "item-name", "<white>{ITEM_NAME}"),
-            sec != null ? sec.getInt("order-slot", 50) : 50,
+            clampSlot(sec != null ? sec.getInt("order-slot", 50) : 50, maxSlot),
             string(sec, "order-item-name", "<white>Đơn hàng của <#9CC0D9>{PLAYER}"),
             list(sec, "order-item-lore", List.of(
                 "<white>Số lượng: <#9CC0D9>{AMOUNT} <white>{ITEM}",
                 "<white>Giá mỗi item: <green>${MONEY_FORMATTED}",
-                "<#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT} <#bfbfbf>Đã giao",
-                "<#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY} <#bfbfbf>Đã trả",
-                "<gray>Hết hạn vào: {TIME_LEFT}"
+                "<#bfbfbf>Đã giao: <#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT}",
+                "<#bfbfbf>Đã trả: <#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY}",
+                "<gray>Hết hạn trong: {TIME_LEFT}"
             )),
-            readButton(sec, "previous-page", 46, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ",
+            readButton(sec, "previous-page", 46, maxSlot, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ",
                 List.of("<white>Nhấp để quay về trang trước")),
-            readButton(sec, "drop-all", 53, Material.DISPENSER, "<#9CC0D9>ᴛʜả ᴠậᴛ ᴘʜẩᴍ",
+            readButton(sec, "drop-all", 53, maxSlot, Material.DISPENSER, "<#9CC0D9>ᴛʜả ᴠậᴛ ᴘʜẩᴍ",
                 List.of("<white>Nhấp để thả tất cả vật phẩm trong trang này")),
-            readButton(sec, "next-page", 54, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ",
+            readButton(sec, "next-page", 54, maxSlot, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ",
                 List.of("<white>Nhấp để sang trang sau"))
         );
     }
 
     @NotNull
-    private static CycleButtonConfig<OrderSort> readOrderSortButton(@Nullable ConfigurationSection sec, int defaultSlot) {
+    private static CycleButtonConfig<OrderSort> readOrderSortButton(@Nullable ConfigurationSection sec, int defaultSlot, int maxSlot) {
         EnumMap<OrderSort, String> labels = new EnumMap<>(OrderSort.class);
         ConfigurationSection labelSec = sec != null ? sec.getConfigurationSection("labels") : null;
         for (OrderSort sort : OrderSort.values()) {
             labels.put(sort, string(labelSec, sort.id(), sort.defaultLabel()));
         }
         return new CycleButtonConfig<>(
-            sec != null ? sec.getInt("slot", defaultSlot) : defaultSlot,
+            clampSlot(sec != null ? sec.getInt("slot", defaultSlot) : defaultSlot, maxSlot),
             material(sec, "material", Material.CAULDRON),
             string(sec, "name", "<#9CC0D9>ѕắᴘ хếᴘ"),
             string(sec, "active-prefix", "<#9CC0D9>▪ "),
@@ -559,14 +581,14 @@ public record OrderGuiConfig(
     }
 
     @NotNull
-    private static CycleButtonConfig<OrderItemSort> readItemSortButton(@Nullable ConfigurationSection sec, int defaultSlot) {
+    private static CycleButtonConfig<OrderItemSort> readItemSortButton(@Nullable ConfigurationSection sec, int defaultSlot, int maxSlot) {
         EnumMap<OrderItemSort, String> labels = new EnumMap<>(OrderItemSort.class);
         ConfigurationSection labelSec = sec != null ? sec.getConfigurationSection("labels") : null;
         for (OrderItemSort sort : OrderItemSort.values()) {
             labels.put(sort, string(labelSec, sort.id(), sort.defaultLabel()));
         }
         return new CycleButtonConfig<>(
-            sec != null ? sec.getInt("slot", defaultSlot) : defaultSlot,
+            clampSlot(sec != null ? sec.getInt("slot", defaultSlot) : defaultSlot, maxSlot),
             material(sec, "material", Material.CAULDRON),
             string(sec, "name", "<#9CC0D9>ѕắᴘ хếᴘ"),
             string(sec, "active-prefix", "<#9CC0D9>▪ "),
@@ -576,14 +598,14 @@ public record OrderGuiConfig(
     }
 
     @NotNull
-    private static CycleButtonConfig<OrderCategory> readCategoryButton(@Nullable ConfigurationSection sec, int defaultSlot) {
+    private static CycleButtonConfig<OrderCategory> readCategoryButton(@Nullable ConfigurationSection sec, int defaultSlot, int maxSlot) {
         EnumMap<OrderCategory, String> labels = new EnumMap<>(OrderCategory.class);
         ConfigurationSection labelSec = sec != null ? sec.getConfigurationSection("labels") : null;
         for (OrderCategory cat : OrderCategory.values()) {
             labels.put(cat, string(labelSec, cat.id(), cat.defaultLabel()));
         }
         return new CycleButtonConfig<>(
-            sec != null ? sec.getInt("slot", defaultSlot) : defaultSlot,
+            clampSlot(sec != null ? sec.getInt("slot", defaultSlot) : defaultSlot, maxSlot),
             material(sec, "material", Material.HOPPER),
             string(sec, "name", "<#9CC0D9>ʟọᴄ"),
             string(sec, "active-prefix", "<#9CC0D9>▪ "),
@@ -593,9 +615,9 @@ public record OrderGuiConfig(
     }
 
     @NotNull
-    private static SearchButtonConfig readSearchButton(@Nullable ConfigurationSection sec, int defaultSlot) {
+    private static SearchButtonConfig readSearchButton(@Nullable ConfigurationSection sec, int defaultSlot, int maxSlot) {
         return new SearchButtonConfig(
-            sec != null ? sec.getInt("slot", defaultSlot) : defaultSlot,
+            clampSlot(sec != null ? sec.getInt("slot", defaultSlot) : defaultSlot, maxSlot),
             material(sec, "material", Material.OAK_SIGN),
             string(sec, "name", "<#9CC0D9>ᴛìᴍ ᴋɪếᴍ"),
             list(sec, "lore", List.of("<white>Nhấp để tìm kiếm")),
@@ -612,13 +634,14 @@ public record OrderGuiConfig(
         @Nullable ConfigurationSection parent,
         @NotNull String key,
         int defaultSlot,
+        int maxSlot,
         @NotNull Material defaultMaterial,
         @NotNull String defaultName,
         @NotNull List<String> defaultLore
     ) {
         ConfigurationSection sec = parent != null ? parent.getConfigurationSection(key) : null;
         return new ButtonTemplate(
-            sec != null ? sec.getInt("slot", defaultSlot) : defaultSlot,
+            clampSlot(sec != null ? sec.getInt("slot", defaultSlot) : defaultSlot, maxSlot),
             material(sec, "material", defaultMaterial),
             string(sec, "name", defaultName),
             list(sec, "lore", defaultLore)
@@ -653,6 +676,10 @@ public record OrderGuiConfig(
 
     private static int clampRows(int value, int fallback) {
         return value >= 1 && value <= 6 ? value : fallback;
+    }
+
+    private static int clampSlot(int value, int maxSlot) {
+        return Math.max(1, Math.min(maxSlot, value));
     }
 
     @NotNull

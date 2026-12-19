@@ -172,4 +172,20 @@ class WorthLoreConfigTest {
         ));
         assertEquals(1, stripped.size());
     }
+
+    @Test
+    void refusesToStripNonNumericPriceLoreLines() {
+        WorthLoreConfig config = WorthLoreConfig.load(null);
+        Component legend = MiniMessage.miniMessage().deserialize("<gold>Price: Legend");
+        Component priceless = MiniMessage.miniMessage().deserialize("<gray>Worth: Priceless");
+        Component customVi = MiniMessage.miniMessage().deserialize("<gray>Giá trị: Cao");
+
+        assertFalse(config.isWorthValueLine(legend));
+        assertFalse(config.matchesWorthLore(legend));
+        assertFalse(config.isWorthValueLine(priceless));
+        assertFalse(config.isWorthValueLine(customVi));
+
+        List<Component> original = List.of(legend, priceless, customVi);
+        assertEquals(original, config.stripWorthLines(original));
+    }
 }

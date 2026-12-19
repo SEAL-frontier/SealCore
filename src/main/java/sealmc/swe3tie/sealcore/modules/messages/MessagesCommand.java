@@ -84,10 +84,11 @@ public final class MessagesCommand {
     }
 
     private int executeMsg(@NotNull CommandSender sender, @NotNull String targetName, @NotNull String message) {
-        Player target = Bukkit.getPlayerExact(targetName);
-        if (target == null) {
-            target = Bukkit.getPlayer(targetName);
+        if (message.isBlank()) {
+            CommandUsage.send(this.module.core().lang(), sender, "/" + this.module.messagesConfig().msgCommand().name() + " <player> <message>");
+            return 0;
         }
+        Player target = Bukkit.getPlayerExact(targetName);
         if (target == null || !target.isOnline()) {
             this.module.core().lang().send(
                 sender,
@@ -103,6 +104,10 @@ public final class MessagesCommand {
     private int executeReply(@NotNull CommandSender sender, @NotNull String message) {
         if (!(sender instanceof Player player)) {
             this.module.core().lang().send(sender, "core.players-only");
+            return 0;
+        }
+        if (message.isBlank()) {
+            CommandUsage.send(this.module.core().lang(), sender, "/" + this.module.messagesConfig().replyCommand().name() + " <message>");
             return 0;
         }
         this.module.service().reply(player, message);

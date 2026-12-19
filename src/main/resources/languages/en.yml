@@ -1,64 +1,60 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │              SealCore - English (fallback)                  │
+# │           SealCore - Ngôn ngữ tiếng Anh (dự phòng)          │
 # ╰──────────────────────────────────────────────────────────────╯
-# Format: MiniMessage - https://docs.advntr.dev/minimessage/format.html
+# Định dạng: MiniMessage - https://docs.advntr.dev/minimessage/format.html
 #
-# Placeholders are formatted as: {PLACEHOLDER_NAME}
-# {PREFIX} can be used in any message and expands to core.prefix below.
-# Specific placeholders are listed and explained before each message section.
-# Set any message to '' to hide it completely.
+# Placeholder có dạng: {PLACEHOLDER_NAME}
+# {PREFIX} dùng được trong mọi tin nhắn và lấy giá trị từ core.prefix bên dưới.
+# Placeholder cụ thể được liệt kê và giải thích ngay trước từng mục.
+# Đặt nội dung thành '' để ẩn hoàn toàn tin nhắn đó.
 
 # ╭──────────────────────────────────────────────────────────────╮
-# │                 Core system messages                         │
+# │                 Tin nhắn lõi hệ thống                        │
 # ╰──────────────────────────────────────────────────────────────╯
 
 config-version: 1
 
 core:
-  # Global prefix usable in any message via {PREFIX}. Set to '' to hide it.
+  # Tiền tố chung dùng qua {PREFIX}. Đặt '' để ẩn.
   prefix: '<#9CC0D9><bold>SealCore</bold></#9CC0D9> <dark_gray>»</dark_gray> '
 
-  # Shown when a player lacks permission to run a command.
+  # Hiển thị khi người chơi không đủ quyền dùng lệnh.
   no-permission: '{PREFIX}<red>You do not have permission to do that.'
 
-  # Shown when console runs a player-only command.
+  # Hiển thị khi console chạy lệnh chỉ dành cho người chơi.
   players-only: '{PREFIX}<red>Only players can use this command.'
 
-  # Shown when target player is not found.
-  # Placeholder: {PLAYER} - Target player name
+  # Hiển thị khi không tìm thấy người chơi mục tiêu.
+  # Placeholder: {PLAYER} - Tên người chơi mục tiêu
   player-not-found: '{PREFIX}<red>Player <white>{PLAYER}</white> was not found.'
 
-  # Shown when input is not a valid number.
-  # Placeholder: {INPUT} - Raw string input
-  invalid-number: '{PREFIX}<red><white>{INPUT}</white> is not a valid amount.'
-
-  # Shown when the requested feature or module is disabled.
+  # Hiển thị khi tính năng hoặc module đang tắt.
   module-disabled: '{PREFIX}<red>This feature is currently disabled.'
 
-  # Shown when a required plugin dependency is missing.
-  # Placeholder: {HOOK} - Missing plugin name
+  # Hiển thị khi thiếu plugin phụ thuộc bắt buộc.
+  # Placeholder: {HOOK} - Tên plugin bị thiếu
   hook-missing: '{PREFIX}<red>This feature needs <white>{HOOK}</white>, which is not installed.'
 
-  # Command usage feedback shown on actionbar with villager no sound on invalid syntax.
-  # Placeholder: {USAGE} - Command usage syntax (e.g. /pay <player> <amount>)
+  # Phản hồi cú pháp lệnh trên actionbar kèm âm thanh khi nhập sai.
+  # Placeholder: {USAGE} - Cú pháp lệnh (ví dụ: /pay <player> <amount>)
   command-usage: '<red>Usage: <white>{USAGE}</white>'
 
-  # Plugin reload feedback (/sealcore reload).
+  # Phản hồi khi tải lại plugin (/sealcore reload).
   reload:
-    # Placeholder: {TIME} - Reload duration in milliseconds
+    # Placeholder: {TIME} - Thời gian tải lại (ms)
     success: '{PREFIX}<green>Reloaded in <white>{TIME}ms</white>.'
-    # Shown when core config/languages reloaded, but one or more modules failed to reload.
-    # Placeholder: {TIME} - Reload duration in milliseconds
+    # Hiển thị khi lõi đã tải lại nhưng một số module gặp lỗi.
+    # Placeholder: {TIME} - Thời gian tải lại (ms)
     partial: '{PREFIX}<yellow>Core reloaded in <white>{TIME}ms</white>, but some modules had errors:'
-    # Placeholder: {ERROR} - Error message if reload failed
+    # Placeholder: {ERROR} - Nội dung lỗi khi tải lại thất bại
     failed: '{PREFIX}<red>Reload failed: <white>{ERROR}</white>. Check the console.'
 
-  # Plugin version feedback (/sealcore version).
-  # Placeholder: {VERSION} - SealCore version; {SERVER} - Server brand and Minecraft version
+  # Phản hồi phiên bản plugin (/sealcore version).
+  # Placeholder: {VERSION} - Phiên bản SealCore; {SERVER} - Tên server và phiên bản Minecraft
   version: '{PREFIX}<gray>Running <#9CC0D9>SealCore {VERSION}</#9CC0D9> on <white>{SERVER}</white>.'
 
-  # Module administration feedback (/sealcore module).
-  # Placeholder: {COUNT} - Total number of modules; {MODULE} - Module id; {STATE} - Status; {ERROR} - Error message
+  # Phản hồi quản lý module (/sealcore module).
+  # Placeholder: {COUNT} - Tổng số module; {MODULE} - ID module; {STATE} - Trạng thái; {ERROR} - Nội dung lỗi
   module:
     list-header: '<gray>Modules (<white>{COUNT}</white>):'
     list-entry: '<dark_gray> - </dark_gray><white>{MODULE}</white> <dark_gray>[</dark_gray>{STATE}<dark_gray>]</dark_gray>'
@@ -68,17 +64,18 @@ core:
     reloaded: '{PREFIX}<green>Module <white>{MODULE}</white> reloaded.'
     failed: '{PREFIX}<red>Module <white>{MODULE}</white> failed: <white>{ERROR}</white>.'
 
-  # Help menu displayed by /sealcore.
-  # Placeholder: {VERSION} - Current plugin version
+  # Menu trợ giúp khi chạy /sealcore.
+  # Placeholder: {VERSION} - Phiên bản plugin hiện tại
   help:
     - '<#9CC0D9><bold>SealCore</bold></#9CC0D9> <dark_gray>-</dark_gray> <gray>{VERSION}</gray>'
     - '<white>/sealcore reload</white> <dark_gray>-</dark_gray> <gray>reload configs and languages</gray>'
-    - '<white>/sealcore module list|enable|disable|reload <id></white> <dark_gray>-</dark_gray> <gray>manage modules</gray>'
+    - '<white>/sealcore module list|enable|disable|reload \<id></white> <dark_gray>-</dark_gray> <gray>manage modules</gray>'
+    - '<white>/sealcore warp set|remove \<name> [alias]</white> <dark_gray>-</dark_gray> <gray>manage warps</gray>'
     - '<white>/sealcore version</white> <dark_gray>|</dark_gray> <white>/sealcore debug</white>'
 
-  # Shared teleport warmup used across modules (teleport, rtp, home, ...).
+  # Đếm ngược dịch chuyển dùng chung giữa các module (teleport, rtp, home, ...).
   warmup:
-    # Placeholder: {SECONDS} - Seconds remaining
+    # Placeholder: {SECONDS} - Số giây còn lại
     actionbar: '<white>Teleporting in <#9CC0D9>{SECONDS}s'
     cancelled:
       moved: '<red>Teleport cancelled because you moved.'
@@ -90,16 +87,16 @@ core:
 # │ Module: economy                                              │
 # ╰──────────────────────────────────────────────────────────────╯
 economy:
-  # Balance command (/balance or /bal).
+  # Lệnh xem số dư (/balance hoặc /bal).
   balance:
-    # Placeholder: {MONEY} - Standard balance (e.g. 1,234.56); {MONEY_FORMATTED} - Compact balance (e.g. 69.77M)
+    # Placeholder: {MONEY} - Số dư đầy đủ (ví dụ: 1,234.56); {MONEY_FORMATTED} - Số dư rút gọn (ví dụ: 69.77M)
     self: '<white>You have <green>${MONEY}</green>'
-    # Placeholder: {PLAYER} - Target player name; {MONEY} - Standard balance; {MONEY_FORMATTED} - Compact balance
+    # Placeholder: {PLAYER} - Tên người chơi mục tiêu; {MONEY} - Số dư đầy đủ; {MONEY_FORMATTED} - Số dư rút gọn
     other: '<#9CC0D9>{PLAYER}</#9CC0D9> <white>has <green>${MONEY}</green>'
     failed: '<red>Could not load balance.'
 
-  # Pay command (/pay <player> <amount>).
-  # Placeholder: {AMOUNT_FORMATTED} - Sent/received compact amount (e.g. 69.77M); {AMOUNT} - Standard amount (e.g. 1,234.56); {PLAYER} - Target player name
+  # Lệnh chuyển tiền (/pay <player> <amount>).
+  # Placeholder: {AMOUNT_FORMATTED} - Số tiền rút gọn; {AMOUNT} - Số tiền đầy đủ; {PLAYER} - Tên người chơi
   pay:
     sender:
       chat: '<white>You sent <green>${AMOUNT_FORMATTED}</green> <white>to <#9CC0D9>{PLAYER}</#9CC0D9>'
@@ -108,29 +105,25 @@ economy:
       chat: '<#9CC0D9>{PLAYER}</#9CC0D9> <white>sent <green>${AMOUNT_FORMATTED}</green> <white>to you'
       actionbar: '<#9CC0D9>{PLAYER}</#9CC0D9> <white>Sent <green>${AMOUNT_FORMATTED}</green>'
       offline: '<#9CC0D9>{PLAYER}</#9CC0D9> <white>sent <green>${AMOUNT_FORMATTED}</green> <white>to you while you were offline'
-    # Shown when sender has insufficient funds.
+    # Hiển thị khi người gửi không đủ tiền.
     not-enough: '<red>You do not have enough money.'
-    # Shown when attempting to pay oneself.
+    # Hiển thị khi tự chuyển tiền cho chính mình.
     self: '<red>You cannot send money to yourself.'
-    # Shown when the transaction failed.
+    # Hiển thị khi giao dịch thất bại.
     failed: '<red>The payment failed. You were not charged.'
-    # Placeholder: {SECONDS} - Cooldown seconds remaining
+    # Placeholder: {SECONDS} - Số giây chờ còn lại
     cooldown: '<red>Wait <white>{SECONDS}s</white> before paying again.'
-    # Placeholder: {MIN} - Minimum allowed amount; {MAX} - Maximum allowed amount
+    # Placeholder: {MIN} - Mức tối thiểu; {MAX} - Mức tối đa
     out-of-range: '<red>Amount must be between <green>${MIN}</green> <red>and <green>${MAX}</green>.'
 
-  # Sell GUI command (/sell). GUI titles are configured in modules/economy/gui/sell-gui.yml and sell-multiplier.yml.
-  # Placeholder: {MONEY_FORMATTED} - Compact money; {MONEY} - Standard money
+  # Lệnh bán đồ (/sell). Tiêu đề GUI chỉnh ở modules/economy/gui/sell-gui.yml và sell-multiplier.yml.
+  # Placeholder: {MONEY_FORMATTED} - Số tiền rút gọn; {MONEY} - Số tiền đầy đủ
   sell:
     sold:
       chat: '<green>+${MONEY_FORMATTED}</green>'
       actionbar: '<green>+${MONEY_FORMATTED}</green>'
 
-  # Worth GUI command (/worth).
-  worth:
-    title: 'ɪᴛᴇᴍ ᴡᴏʀᴛʜ — {PAGE}/{MAX_PAGE}'
-
-  # Shop GUI command (/shop).
+  # Lệnh cửa hàng (/shop).
   shop:
     purchased: '<white>You purchased <green>{AMOUNT}x {ITEM}</green> for {CURRENCY_PREFIX}{PRICE_FORMATTED}{CURRENCY_SUFFIX}!'
     not-enough: '<red>You do not have enough funds for this purchase.'
@@ -141,22 +134,22 @@ economy:
 # │ Module: combat                                               │
 # ╰──────────────────────────────────────────────────────────────╯
 combat:
-  # Shown on actionbar during combat countdown.
-  # Placeholder: {TIME_LEFT} - Seconds remaining
+  # Hiển thị trên actionbar trong thời gian combat.
+  # Placeholder: {TIME_LEFT} - Số giây còn lại
   actionbar: '<white>ᴄᴏᴍʙᴀᴛ <#9CC0D9>{TIME_LEFT}s'
   blocked:
-    # Placeholder: {TIME_LEFT} - Seconds remaining
+    # Placeholder: {TIME_LEFT} - Số giây còn lại
     chat: '<red>You cannot teleport while in combat! <gray>({TIME_LEFT}s)</gray>'
     actionbar: '<red>In combat! <white>{TIME_LEFT}s</white>'
   kill:
-    # Placeholder: {SHARDS} - Shards gained; {PLAYER} - Victim player name
+    # Placeholder: {SHARDS} - Số shards nhận được; {PLAYER} - Tên nạn nhân
     reward-chat: '<dark_purple>+{SHARDS} ⭐ <white>for killing <#9CC0D9>{PLAYER}'
     reward-actionbar: '<dark_purple>+{SHARDS} ⭐'
   death:
-    # Placeholder: {PLAYER} - Victim player name; {KILLER} - Killer player name
+    # Placeholder: {PLAYER} - Tên nạn nhân; {KILLER} - Tên người hạ gục
     pvp: '<red>☠ {PLAYER} was slain by {KILLER}'
-    # Shown when a player quits while in combat.
-    # Placeholder: {PLAYER} - Player who quit; {KILLER} - Player they were fighting
+    # Hiển thị khi người chơi thoát lúc đang combat.
+    # Placeholder: {PLAYER} - Người thoát; {KILLER} - Đối thủ đang giao tranh
     surrender: '<red>☠ {PLAYER} surrendered to {KILLER}'
 
 # ╭──────────────────────────────────────────────────────────────╮
@@ -166,10 +159,11 @@ rtp:
   teleported:
     chat: '<white>You have been randomly teleported'
     actionbar: '<white>You have been teleported'
-  # Placeholder: {SECONDS} - Cooldown seconds remaining
+  # Placeholder: {SECONDS} - Số giây chờ còn lại
   cooldown: '<red>Wait <white>{SECONDS}s</white> before using RTP again.'
-  # Placeholder: {WORLD} - Dimension display name
+  # Placeholder: {WORLD} - Tên thế giới/chiều không gian
   world-locked: '<red>World <#9CC0D9>{WORLD}</#9CC0D9> <red>is currently locked or unavailable.'
+  failed: '<red>Could not find a safe random teleport location. Please try again.'
 
 # ╭──────────────────────────────────────────────────────────────╮
 # │ Module: teleport                                             │
@@ -177,95 +171,103 @@ rtp:
 teleport:
   tpa:
     sent:
-      # Placeholder: {PLAYER} - Target player name
+      # Placeholder: {PLAYER} - Tên người chơi mục tiêu
       tpa-chat: '<white>You sent a teleport request to <#9CC0D9>{PLAYER}'
       tpahere-chat: '<white>You sent a request to teleport <#9CC0D9>{PLAYER} <white>to you'
       actionbar: '<white>You sent a teleport request'
     received:
-      # Placeholder: {PLAYER} - Sender player name
+      # Placeholder: {PLAYER} - Tên người gửi
       tpa-chat: '<#9CC0D9>[CLICK] {PLAYER} <white>sent you a teleport request'
       tpahere-chat: '<#9CC0D9>[CLICK] {PLAYER} <white>requested you to teleport to them'
       hover: '<gray>Click to open the accept menu'
     accepted:
-      # Placeholder: {PLAYER} - Other player name
+      # Placeholder: {PLAYER} - Tên người chơi còn lại
       receiver: '<white>You accepted the teleport request from <#9CC0D9>{PLAYER}'
       sender: '<#9CC0D9>{PLAYER} <white>accepted your teleport request'
-    # Placeholder: {PLAYER} - Sender player name
+    # Placeholder: {PLAYER} - Tên người gửi
     declined: '<red>You declined the teleport request from <#9CC0D9>{PLAYER}'
+    # Placeholder: {PLAYER} - Tên người nhận
+    declined-sender: '<#9CC0D9>{PLAYER} <red>declined your teleport request.'
     cancelled:
-      # Placeholder: {PLAYER} - Other player name
+      # Placeholder: {PLAYER} - Tên người chơi còn lại
       sender: '<yellow>You cancelled your teleport request to <#9CC0D9>{PLAYER}'
       receiver: '<#9CC0D9>{PLAYER} <gray>cancelled their teleport request.'
     teleported:
-      # Placeholder: {PLAYER} - Destination player name
+      # Placeholder: {PLAYER} - Tên người chơi đích
       chat: '<white>You teleported to <#9CC0D9>{PLAYER}'
       actionbar: '<white>You have been teleported'
     self: '<red>You cannot send a teleport request to yourself.'
     no-request: '<red>You have no pending teleport requests.'
-    # Placeholder: {PLAYER} - Sender player name
+    # Placeholder: {PLAYER} - Tên người gửi
     no-request-from: '<red>No pending teleport request from <#9CC0D9>{PLAYER}'
     no-outgoing: '<red>You have no outgoing teleport requests to cancel.'
-    # Placeholder: {PLAYER} - Receiver player name
+    # Placeholder: {PLAYER} - Tên người nhận
     no-outgoing-to: '<red>No outgoing teleport request to <#9CC0D9>{PLAYER}'
-    # Placeholder: {SECONDS} - Cooldown seconds remaining
+    # Placeholder: {SECONDS} - Số giây chờ còn lại
     cooldown: '<red>Wait <white>{SECONDS}s</white> before sending another request.'
-    # Placeholder: {PLAYER} - Target player name
+    # Placeholder: {PLAYER} - Tên người chơi mục tiêu
     target-offline: '<red>Player <#9CC0D9>{PLAYER} <red>is no longer online.'
-    # Placeholder: {PLAYER} - Target player name
+    # Placeholder: {PLAYER} - Tên người chơi mục tiêu
     target-in-combat: '<red>Player <#9CC0D9>{PLAYER} <red>is currently in combat.'
+    # Placeholder: {PLAYER} - Tên người chơi mục tiêu
+    target-already-teleporting: '<red>Player <#9CC0D9>{PLAYER} <red>is already waiting to teleport.'
   warp:
     teleported:
-      # Placeholder: {WARP} - Warp name
+      # Placeholder: {WARP} - Tên warp
       chat: '<white>Teleported to warp <#9CC0D9>{WARP}'
       actionbar: '<white>You have been teleported'
-    # Placeholder: {WARP} - Warp name
+    # Placeholder: {WARP} - Tên warp
     not-found: '<red>Warp <#9CC0D9>{WARP} <red>was not found.'
-    # Placeholder: {WARP} - Warp name
+    # Placeholder: {WARP} - Tên warp
     world-missing: '<red>The world for warp <#9CC0D9>{WARP} <red>is currently unavailable.'
     list-empty: '<gray>No warps have been set yet.'
-    # Placeholder: {COUNT} - Warp count; {WARPS} - Comma-separated warp names
+    # Placeholder: {COUNT} - Số lượng warp; {WARPS} - Danh sách tên warp
     list: '<gray>Warps (<white>{COUNT}</white>): <#9CC0D9>{WARPS}'
-    # Placeholder: {WARP} - Warp name
+    # Placeholder: {WARP} - Tên warp
     set: '{PREFIX}<green>Set warp <#9CC0D9>{WARP}</#9CC0D9> at your current location.'
-    # Placeholder: {WARP} - Warp name; {ALIAS} - Shortcut command alias
+    # Placeholder: {WARP} - Tên warp; {ALIAS} - Lệnh tắt (alias)
     set-with-alias: '{PREFIX}<green>Set warp <#9CC0D9>{WARP}</#9CC0D9> with alias <white>/{ALIAS}</white>.'
-    # Placeholder: {WARP} - Warp name
+    # Placeholder: {WARP} - Tên warp
     removed: '{PREFIX}<yellow>Removed warp <#9CC0D9>{WARP}</#9CC0D9>.'
+    invalid-name: '{PREFIX}<red>Invalid warp name! Use 1-32 characters (ASCII letters, digits, _ or -).'
+    # Placeholder: {ALIAS} - Alias bị từ chối
+    invalid-alias: '{PREFIX}<red>Alias <white>/{ALIAS}</white> is invalid or conflicts with a reserved command.'
+    save-failed: '{PREFIX}<red>Failed to save warps to disk. Check console.'
 
 # ╭──────────────────────────────────────────────────────────────╮
 # │ Module: home                                                 │
 # ╰──────────────────────────────────────────────────────────────╯
 home:
   teleported:
-    # Placeholder: {NAME} - Home name or slot number
+    # Placeholder: {NAME} - Tên home hoặc số ô
     chat: '<white>Teleported to home <#9CC0D9>{NAME}'
     actionbar: '<white>You have been teleported'
-  # Placeholder: {NAME} - Home name or slot number
+  # Placeholder: {NAME} - Tên home hoặc số ô
   set: '<white>Set home <#9CC0D9>{NAME}</#9CC0D9> at your current location.'
-  # Placeholder: {NAME} - Home name or slot number
+  # Placeholder: {NAME} - Tên home hoặc số ô
   updated: '<white>Updated home <#9CC0D9>{NAME}</#9CC0D9> to your current location.'
-  # Placeholder: {NAME} - Home name or slot number
+  # Placeholder: {NAME} - Tên home hoặc số ô
   deleted: '<white>Deleted home <#9CC0D9>{NAME}</#9CC0D9>.'
-  # Placeholder: {NAME} - New home name
+  # Placeholder: {NAME} - Tên home mới
   renamed: '<white>Renamed home to <#9CC0D9>{NAME}</#9CC0D9>.'
-  # Placeholder: {NAME} - Slot number
+  # Placeholder: {NAME} - Số ô
   rename-reset: '<white>Reset name for home <#9CC0D9>{NAME}</#9CC0D9>.'
-  # Placeholder: {NAME} - Current home name or slot number
+  # Placeholder: {NAME} - Tên home hoặc số ô hiện tại
   rename-prompt: '<white>Type the new name for home <#9CC0D9>{NAME}</#9CC0D9> in chat <gray>(type <white>cancel</white> to abort, <white>reset</white> for slot number)</gray>.'
   rename-cancelled: '<yellow>Home rename cancelled.'
   rename-timeout: '<red>Home rename timed out.'
   rename-invalid: '<red>Invalid home name! Use 1-16 characters (letters, digits, spaces, _ or -).'
-  # Placeholder: {NAME} - Duplicate home name
+  # Placeholder: {NAME} - Tên home bị trùng
   rename-duplicate: '<red>You already have another home named <#9CC0D9>{NAME}</#9CC0D9>.'
-  # Placeholder: {NAME} - Home name or slot number
+  # Placeholder: {NAME} - Tên home hoặc số ô
   not-found: '<red>Home <#9CC0D9>{NAME}</#9CC0D9> was not found.'
-  # Placeholder: {NAME} - Home name or slot number
+  # Placeholder: {NAME} - Tên home hoặc số ô
   world-missing: '<red>The world for home <#9CC0D9>{NAME}</#9CC0D9> is currently unavailable.'
-  # Placeholder: {WORLD} - World name
+  # Placeholder: {WORLD} - Tên thế giới
   world-blocked: '<red>You cannot set homes in world <#9CC0D9>{WORLD}</#9CC0D9>.'
-  # Placeholder: {LIMIT} - Max home count
+  # Placeholder: {LIMIT} - Số lượng home tối đa
   limit-reached: '<red>You have reached your limit of <#9CC0D9>{LIMIT}</#9CC0D9> homes.'
-  # Placeholder: {LIMIT} - Max home count
+  # Placeholder: {LIMIT} - Số lượng home tối đa
   slot-locked: '<red>This home slot is locked! Your current limit is <#9CC0D9>{LIMIT}</#9CC0D9>.'
   no-homes: '<gray>You have not set any homes yet.'
 
@@ -273,15 +275,15 @@ home:
 # │ Module: team                                                 │
 # ╰──────────────────────────────────────────────────────────────╯
 team:
-  not-in-team: '<red>You are not in a team. Use <white>/team create <name></white> or <white>/team join <name></white>.'
+  not-in-team: '<red>You are not in a team. Use <white>/team create \<name></white> or <white>/team join \<name></white>.'
   already-in-team: '<red>You are already in a team! Leave or disband your current team first.'
   created: '<white>Created team <#9CC0D9>{TEAM}</#9CC0D9>. Use <white>/team</white> to manage it!'
   name-invalid: '<red>Team name must be 3-16 characters (ASCII letters, digits, _ or -).'
   name-taken: '<red>Team <#9CC0D9>{TEAM}</#9CC0D9> already exists.'
-  team-not-found: '<red>Team <#9CC0D9>{TEAM}</#9CC0D9> was not found.'
   self-action: '<red>You cannot target yourself for this action.'
   target-offline: '<red>Player <#9CC0D9>{PLAYER}</#9CC0D9> is not online.'
   invite-sent: '<white>Sent a team invite to <#9CC0D9>{PLAYER}</#9CC0D9>.'
+  invite-cooldown: '<red>Please wait a few seconds before inviting this player again.'
   invite-received: '<#9CC0D9>[CLICK] {PLAYER} <white>invited you to join team <#9CC0D9>{TEAM}</#9CC0D9>!'
   invite-hover: '<gray>Click to join team {TEAM}'
   invite-expired: '<red>Your invite to team <#9CC0D9>{TEAM}</#9CC0D9> has expired or is invalid.'
@@ -299,8 +301,8 @@ team:
   disbanded: '<red>Team <#9CC0D9>{TEAM}</#9CC0D9> has been disbanded.'
   no-permission: '<red>You do not have team permission for this action.'
   pvp-toggled: '<white>Team PvP is now: {STATUS}'
-  pvp-on: '<b><green>ON</b>'
-  pvp-off: '<b><red>OFF</b>'
+  pvp-on: '<green><b>ON</b></green>'
+  pvp-off: '<red><b>OFF</b></red>'
   home-set: '<white>Set team home at your current location.'
   home-deleted: '<white>Deleted team home for team <#9CC0D9>{TEAM}</#9CC0D9>.'
   home-not-set: '<red>Your team does not have a team home set yet.'
@@ -310,8 +312,10 @@ team:
   home-teleported:
     chat: '<white>Teleported to team home <#9CC0D9>{TEAM}</#9CC0D9>'
     actionbar: '<white>You have been teleported'
-  chat-enabled: '<white>Team chat toggle is <b><green>ENABLED</b> <gray>(will route once the message module is added)</gray>.'
-  chat-disabled: '<white>Team chat toggle is <b><red>DISABLED</b>.'
+  chat-enabled: '<white>Team chat is now <green><b>ENABLED</b></green>.'
+  chat-disabled: '<white>Team chat is now <red><b>DISABLED</b></red>.'
+  # Placeholder: {TEAM} - Tên team; {PLAYER} - Người gửi; {MESSAGE} - Nội dung
+  chat-format: '<#9CC0D9>[TEAM] {PLAYER}: <white>{MESSAGE}'
   search-prompt: '<white>Type a member name to filter in chat <gray>(type <white>cancel</white> to abort, <white>clear</white> to reset)</gray>.'
   search-cancelled: '<yellow>Search cancelled.'
   search-timeout: '<red>Search input timed out.'
@@ -336,7 +340,7 @@ auction:
   hold-item: '<red>Hold an item in your main hand to list it!'
   no-item-selected: '<red>Place an item in the middle slot before confirming!'
   slot-occupied: '<gray>Swapped the staged item; your previous item was returned.'
-  price-invalid: '<red>Invalid price! Enter a positive amount (supports k, m, b, t suffixes).'
+  price-invalid: '<red>Invalid price! Enter a positive amount (supports k, m, b, t, q suffixes).'
   price-out-of-range: '<red>Price must be between <green>${MIN}</green> and <green>${MAX}</green>.'
   search-prompt: '<white>Type a search keyword in chat <gray>(type <white>cancel</white> to abort, <white>clear</white> to reset)</gray>.'
   search-cancelled: '<yellow>Search cancelled.'
@@ -362,7 +366,7 @@ order:
   insufficient-funds: '<red>Insufficient funds! You need <green>${TOTAL_FORMATTED}</green> to create this order.'
   amount-invalid: '<red>Invalid quantity! Enter a positive integer (supports k, m suffixes).'
   amount-out-of-range: '<red>Quantity must be between <#9CC0D9>{MIN}</#9CC0D9> and <#9CC0D9>{MAX}</#9CC0D9>.'
-  price-invalid: '<red>Invalid price per item! Enter a positive amount (supports k, m, b, t suffixes).'
+  price-invalid: '<red>Invalid price per item! Enter a positive amount (supports k, m, b, t, q suffixes).'
   price-out-of-range: '<red>Price per item must be between <green>${MIN}</green> and <green>${MAX}</green>.'
   total-overflow: '<red>The total order value exceeds the allowed limit.'
   no-valid-items: '<yellow>No valid items found to deliver! Invalid items have been returned.'
@@ -404,15 +408,15 @@ messages:
 # ╰──────────────────────────────────────────────────────────────╯
 misc:
   discord:
-    # Placeholders: {URL}, <discord_link>
+    # Placeholder: {URL}, <discord_link>
     invite:
-      - '<!italic><#9cc0d9>ᴊᴏɪɴ ᴛʜᴇ ѕɢᴄɪᴛʏ ᴅɪѕᴄᴏʀᴅ ᴄᴏᴍᴍᴜɴɪᴛʏ:'
-      - '<!italic><#9cc0d9>▪ <discord_link><u><#FFFFFF>{URL}</u></discord_link>'
+      - '<!italic><#9CC0D9>ᴊᴏɪɴ ᴛʜᴇ ѕɢᴄɪᴛʏ ᴅɪѕᴄᴏʀᴅ ᴄᴏᴍᴍᴜɴɪᴛʏ:'
+      - '<!italic><#9CC0D9>▪ <discord_link><u><#FFFFFF>{URL}</u></discord_link>'
   rank:
     already-owned: '<#fc5454>You already own this rank!'
     already-owned-or-higher: '<#fc5454>You already own this rank or a higher rank!'
-    # Placeholders: {PLAYER}, {RANK}
-    buy-broadcast: '<#FFFFFF>Congratulations to <#9cc0d9>{PLAYER} <#FFFFFF>on purchasing rank {RANK}<#FFFFFF>!'
+    # Placeholder: {PLAYER}, {RANK}
+    buy-broadcast: '<#FFFFFF>Congratulations to <#9CC0D9>{PLAYER} <#FFFFFF>on purchasing rank {RANK}<#FFFFFF>!'
     # Placeholder: {RANK}
     buy-success: '<#FFFFFF>You have successfully purchased rank {RANK}'
     insufficient-coins: '<#fc5454>You do not have enough Coins to purchase'
@@ -424,9 +428,9 @@ misc:
 # │ Module: security                                             │
 # ╰──────────────────────────────────────────────────────────────╯
 security:
-  # Placeholders: {COMMAND} - Blocked command; {PLAYER} - Player name
+  # Placeholder: {COMMAND} - Lệnh bị chặn; {PLAYER} - Tên người chơi
   command-denied: '<red>You do not have permission to use <white>/{COMMAND}</white>.'
-  # Placeholders: {COMMAND} - Blocked namespaced command; {PLAYER} - Player name
+  # Placeholder: {COMMAND} - Lệnh có namespace bị chặn; {PLAYER} - Tên người chơi
   namespace-denied: '<red>Command namespace syntax (<white>/{COMMAND}</white>) is not allowed.'
 
 

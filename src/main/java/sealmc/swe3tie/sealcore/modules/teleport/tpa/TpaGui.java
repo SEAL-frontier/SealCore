@@ -2,6 +2,7 @@ package sealmc.swe3tie.sealcore.modules.teleport.tpa;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
+import com.destroystokyo.paper.profile.PlayerProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -20,6 +21,7 @@ import org.bukkit.inventory.meta.SkullMeta;
 import org.jetbrains.annotations.NotNull;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
+import sealmc.swe3tie.sealcore.core.text.SmallCaps;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -107,67 +109,111 @@ public final class TpaGui implements Listener {
         open(receiver, sender, mode, submodule);
     }
 
+    private record SubjectSnapshot(
+        @NotNull UUID id,
+        @NotNull String name,
+        @NotNull String pingDisplay,
+        @NotNull PlayerProfile profile,
+        @NotNull World.Environment environment
+    ) {
+    }
+
     private static void open(@NotNull Player viewer, @NotNull Player subject, @NotNull TpaGuiConfig.Mode mode, @NotNull TpaSubmodule submodule) {
         SealCore core = submodule.parent().core();
-        LangService lang = core.lang();
-        TpaGuiConfig cfg = submodule.guiConfig();
+        if (core.scheduler().owns(subject)) {
+            SubjectSnapshot snap = snapshotSubject(subject, core);
+            dispatchOpenWithSnapshot(viewer, snap, mode, submodule);
+        } else {
+            core.scheduler().entity(subject, () -> {
+                if (!subject.isOnline()) return;
+                SubjectSnapshot snap = snapshotSubject(subject, core);
+                dispatchOpenWithSnapshot(viewer, snap, mode, submodule);
+            });
+        }
+    }
 
-        Component title = lang.parse(cfg.titleFor(mode), viewer);
-        Holder holder = new Holder(viewer, subject.getUniqueId(), subject.getName(), mode, cfg);
-        Inventory inv = Bukkit.createInventory(holder, cfg.size(), title);
-        holder.setInventory(inv);
-
-        // Slot 11: Cancel
-        TpaGuiConfig.SimpleButton cancel = cfg.cancelButton();
-        placeItem(inv, cancel.slot(), buildItem(cancel.material(), cancel.name(), cancel.lore(), viewer, lang, Map.of()));
-
-        // Slot 13: Region + Ping (with fallback if PAPI %player_ping% is unavailable)
-        TpaGuiConfig.SimpleButton region = cfg.regionButton();
+    @NotNull
+    private static SubjectSnapshot snapshotSubject(@NotNull Player subject, @NotNull SealCore core) {
         String parsedPing = core.hooks().placeholders().parse(subject, "%player_ping%");
-        boolean pingFallbackNeeded = "%player_ping%".equals(parsedPing) || parsedPing.isBlank();
-        List<String> regionLore = new ArrayList<>(region.lore().size());
-        for (String line : region.lore()) {
-            String expanded = line.replace("{REGION}", cfg.regionName());
-            if (pingFallbackNeeded) {
-                expanded = expanded.replace("%player_ping%", subject.getPing() + "ms");
-            }
-            regionLore.add(expanded);
-        }
-        placeItem(inv, region.slot(), buildItem(region.material(), region.name(), regionLore, subject, lang, Map.of()));
-
-        // Slot 14: Subject player's head
-        TpaGuiConfig.HeadButton head = cfg.headButton();
-        Map<String, String> headPlaceholders = Map.of(
-            "PLAYER", subject.getName(),
-            "PLAYER_NAME_LOW_CAPS", SmallCaps.convert(subject.getName())
+        String pingDisplay = ("%player_ping%".equals(parsedPing) || parsedPing.isBlank())
+            ? subject.getPing() + "ms"
+            : parsedPing;
+        return new SubjectSnapshot(
+            subject.getUniqueId(),
+            subject.getName(),
+            pingDisplay,
+            subject.getPlayerProfile(),
+            subject.getWorld().getEnvironment()
         );
-        ItemStack headItem = buildItem(Material.PLAYER_HEAD, head.name(), head.loreFor(mode), viewer, lang, headPlaceholders);
-        if (headItem.getItemMeta() instanceof SkullMeta skullMeta) {
-            skullMeta.setPlayerProfile(subject.getPlayerProfile());
-            headItem.setItemMeta(skullMeta);
+    }
+
+    private static void dispatchOpenWithSnapshot(
+        @NotNull Player viewer,
+        @NotNull SubjectSnapshot subject,
+        @NotNull TpaGuiConfig.Mode mode,
+        @NotNull TpaSubmodule submodule
+    ) {
+        SealCore core = submodule.parent().core();
+        Runnable build = () -> {
+            if (!viewer.isOnline() || !submodule.parent().isActive() || !submodule.isEnabled()) return;
+            LangService lang = core.lang();
+            TpaGuiConfig cfg = submodule.guiConfig();
+
+            Component title = lang.parse(cfg.titleFor(mode), viewer);
+            Holder holder = new Holder(viewer, subject.id(), subject.name(), mode, cfg);
+            Inventory inv = Bukkit.createInventory(holder, cfg.size(), title);
+            holder.setInventory(inv);
+
+            // Slot 11: Cancel
+            TpaGuiConfig.SimpleButton cancel = cfg.cancelButton();
+            placeItem(inv, cancel.slot(), buildItem(cancel.material(), cancel.name(), cancel.lore(), viewer, lang, Map.of()));
+
+            // Slot 13: Region + Ping (snapshotted on subject's owning thread)
+            TpaGuiConfig.SimpleButton region = cfg.regionButton();
+            List<String> regionLore = new ArrayList<>(region.lore().size());
+            for (String line : region.lore()) {
+                regionLore.add(line.replace("{REGION}", cfg.regionName()).replace("%player_ping%", subject.pingDisplay()));
+            }
+            placeItem(inv, region.slot(), buildItem(region.material(), region.name(), regionLore, viewer, lang, Map.of()));
+
+            // Slot 14: Subject player's head
+            TpaGuiConfig.HeadButton head = cfg.headButton();
+            Map<String, String> headPlaceholders = Map.of(
+                "PLAYER", subject.name(),
+                "PLAYER_NAME_LOW_CAPS", SmallCaps.convert(subject.name())
+            );
+            ItemStack headItem = buildItem(Material.PLAYER_HEAD, head.name(), head.loreFor(mode), viewer, lang, headPlaceholders);
+            if (headItem.getItemMeta() instanceof SkullMeta skullMeta) {
+                skullMeta.setPlayerProfile(subject.profile());
+                headItem.setItemMeta(skullMeta);
+            }
+            placeItem(inv, head.slot(), headItem);
+
+            // Slot 15: Subject player's world
+            TpaGuiConfig.WorldButton worldBtn = cfg.worldButton();
+            Material worldMat = TpaGuiConfig.worldMaterial(subject.environment());
+            Map<String, String> worldPlaceholders = Map.of("WORLD", cfg.worldDisplayName(subject.environment()));
+            placeItem(inv, worldBtn.slot(), buildItem(worldMat, worldBtn.name(), worldBtn.lore(), viewer, lang, worldPlaceholders));
+
+            // Slot 17: Confirm / Accept
+            TpaGuiConfig.ConfirmButton confirm = cfg.confirmButton();
+            Map<String, String> confirmPlaceholders = Map.of("PLAYER", subject.name());
+            placeItem(inv, confirm.slot(), buildItem(
+                confirm.material(),
+                confirm.nameFor(mode),
+                confirm.loreFor(mode),
+                viewer,
+                lang,
+                confirmPlaceholders
+            ));
+
+            viewer.openInventory(inv);
+        };
+        if (core.scheduler().owns(viewer)) {
+            build.run();
+        } else {
+            core.scheduler().entity(viewer, build);
         }
-        placeItem(inv, head.slot(), headItem);
-
-        // Slot 15: Subject player's world
-        TpaGuiConfig.WorldButton worldBtn = cfg.worldButton();
-        World.Environment env = subject.getWorld().getEnvironment();
-        Material worldMat = TpaGuiConfig.worldMaterial(env);
-        Map<String, String> worldPlaceholders = Map.of("WORLD", cfg.worldDisplayName(env));
-        placeItem(inv, worldBtn.slot(), buildItem(worldMat, worldBtn.name(), worldBtn.lore(), viewer, lang, worldPlaceholders));
-
-        // Slot 17: Confirm / Accept
-        TpaGuiConfig.ConfirmButton confirm = cfg.confirmButton();
-        Map<String, String> confirmPlaceholders = Map.of("PLAYER", subject.getName());
-        placeItem(inv, confirm.slot(), buildItem(
-            confirm.material(),
-            confirm.nameFor(mode),
-            confirm.loreFor(mode),
-            viewer,
-            lang,
-            confirmPlaceholders
-        ));
-
-        viewer.openInventory(inv);
     }
 
     public static void closeAll(@NotNull SealCore core) {

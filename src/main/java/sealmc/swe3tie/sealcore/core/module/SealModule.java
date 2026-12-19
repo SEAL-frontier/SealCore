@@ -8,12 +8,14 @@ import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.config.ConfigException;
 import sealmc.swe3tie.sealcore.core.config.YamlFile;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
+import sealmc.swe3tie.sealcore.core.hook.placeholder.PlaceholderRegistry.Resolver;
 import sealmc.swe3tie.sealcore.core.scheduler.SealTask;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
+import java.util.logging.Level;
 
 /**
  * Base class for a SealCore module (packaged in the plugin, not standalone).
@@ -103,26 +105,50 @@ public abstract class SealModule {
     }
 
     final void reload() throws Exception {
-        this.loadConfig();
-        this.onReload();
-        for (SealSubmodule<?> submodule : this.submodules) submodule.reload();
+        YamlConfiguration previous = this.config;
+        YamlConfiguration next = this.readConfig();
+        this.config = next;
+        try {
+            this.onReload();
+            for (SealSubmodule<?> submodule : this.submodules) submodule.reload();
+        } catch (ConfigException e) {
+            this.config = previous;
+            throw e;
+        }
     }
 
     final void disable() {
-        for (SealSubmodule<?> submodule : this.submodules) submodule.disable();
         try {
-            this.onDisable();
-        } catch (RuntimeException e) {
-            this.core.getLogger().log(java.util.logging.Level.WARNING, "Module " + this.id + " threw while disabling", e);
+            for (int i = this.submodules.size() - 1; i >= 0; i--) {
+                this.submodules.get(i).disable();
+            }
+            try {
+                this.onDisable();
+            } catch (Throwable t) {
+                this.core.getLogger().log(Level.WARNING, "Module " + this.id + " threw while disabling", t);
+            }
+        } finally {
+            this.release();
         }
-        this.release();
     }
 
     /** Frees resources after a failed enable too. */
     final void release() {
-        for (Listener listener : this.listeners) HandlerList.unregisterAll(listener);
+        for (Listener listener : this.listeners) {
+            try {
+                HandlerList.unregisterAll(listener);
+            } catch (RuntimeException e) {
+                this.core.getLogger().log(Level.WARNING, "Failed to unregister listener in module " + this.id, e);
+            }
+        }
         this.listeners.clear();
-        this.tasks.forEach(SealTask::cancel);
+        for (SealTask task : this.tasks) {
+            try {
+                task.cancel();
+            } catch (RuntimeException e) {
+                this.core.getLogger().log(Level.WARNING, "Failed to cancel task in module " + this.id, e);
+            }
+        }
         this.tasks.clear();
         if (this.placeholdersRegistered) {
             this.core.hooks().placeholders().unregister(this.id);
@@ -144,14 +170,24 @@ public abstract class SealModule {
     }
 
     private void loadConfig() throws ConfigException {
+        this.config = this.readConfig();
+    }
+
+    private YamlConfiguration readConfig() throws ConfigException {
         if (this.file == null) this.file = this.core.config().moduleFile(this.id, this.freeSections());
-        this.config = this.file.load();
+        return this.file.load();
     }
 
     /** Resolves a module-owned YAML file under {@code modules/<id>/}. */
     @NotNull
     protected final YamlFile resolveFile(@NotNull String relativePath) {
         return this.core.config().moduleCustomFile(this.id, relativePath);
+    }
+
+    /** Resolves a module-owned YAML file with user-owned {@code freeSections}. */
+    @NotNull
+    protected final YamlFile resolveFile(@NotNull String relativePath, @NotNull Collection<String> freeSections) {
+        return this.core.config().moduleCustomFile(this.id, relativePath, freeSections);
     }
 
     // Helpers for subclasses --------------------------------------------------------------------
@@ -167,11 +203,16 @@ public abstract class SealModule {
     }
 
     protected final void track(@NotNull SealTask task) {
+        this.tasks.removeIf(SealTask::isCancelled);
         this.tasks.add(task);
     }
 
+    protected final void untrack(@NotNull SealTask task) {
+        this.tasks.remove(task);
+    }
+
     /** Exposes {@code %sealcore_<moduleId>_<params>%}. */
-    protected final void registerPlaceholders(@NotNull sealmc.swe3tie.sealcore.core.hook.placeholder.PlaceholderRegistry.Resolver resolver) {
+    protected final void registerPlaceholders(@NotNull Resolver resolver) {
         this.core.hooks().placeholders().register(this.id, resolver);
         this.placeholdersRegistered = true;
     }

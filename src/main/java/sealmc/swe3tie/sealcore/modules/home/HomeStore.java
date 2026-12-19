@@ -19,6 +19,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Persistent SQL store and in-memory cache for player homes.
@@ -28,9 +29,14 @@ public final class HomeStore {
     private final StorageService storage;
     private final ConcurrentMap<UUID, ConcurrentMap<Integer, HomeEntry>> cache = new ConcurrentHashMap<>();
     private final ConcurrentMap<UUID, CompletableFuture<Void>> writes = new ConcurrentHashMap<>();
+    private final ConcurrentMap<UUID, AtomicLong> generations = new ConcurrentHashMap<>();
 
     public HomeStore(@NotNull StorageService storage) {
         this.storage = storage;
+    }
+
+    private AtomicLong generationOf(@NotNull UUID playerId) {
+        return this.generations.computeIfAbsent(playerId, ignored -> new AtomicLong());
     }
 
     public static void migrate(@NotNull StorageService storage) throws SQLException {
@@ -57,13 +63,18 @@ public final class HomeStore {
 
     @NotNull
     public CompletableFuture<Map<Integer, HomeEntry>> loadPlayer(@NotNull UUID playerId) {
+        long gen = this.generationOf(playerId).get();
         CompletableFuture<Void> pending = this.writes.getOrDefault(playerId, CompletableFuture.completedFuture(null));
         return pending.handle((ignored, err) -> null).thenCompose(ignored ->
             this.storage.query(connection -> this.queryPlayerHomes(connection, playerId))
         ).thenApply(loaded -> {
-            ConcurrentMap<Integer, HomeEntry> map = new ConcurrentHashMap<>(loaded);
-            this.cache.put(playerId, map);
-            return Collections.unmodifiableMap(new TreeMap<>(map));
+            if (this.generationOf(playerId).get() == gen) {
+                ConcurrentMap<Integer, HomeEntry> map = new ConcurrentHashMap<>(loaded);
+                this.cache.put(playerId, map);
+                return Collections.unmodifiableMap(new TreeMap<>(map));
+            }
+            ConcurrentMap<Integer, HomeEntry> current = this.cache.get(playerId);
+            return current == null ? Map.of() : Collections.unmodifiableMap(new TreeMap<>(current));
         });
     }
 
@@ -96,15 +107,18 @@ public final class HomeStore {
     }
 
     public void evict(@NotNull UUID playerId) {
+        this.generationOf(playerId).incrementAndGet();
         this.cache.remove(playerId);
     }
 
     public void clearCache() {
+        this.generations.values().forEach(AtomicLong::incrementAndGet);
         this.cache.clear();
     }
 
     @NotNull
     public CompletableFuture<Void> save(@NotNull HomeEntry entry) {
+        this.generationOf(entry.playerId()).incrementAndGet();
         ConcurrentMap<Integer, HomeEntry> map = this.cache.computeIfAbsent(entry.playerId(), ignored -> new ConcurrentHashMap<>());
         map.put(entry.slot(), entry);
 
@@ -128,6 +142,7 @@ public final class HomeStore {
 
     @NotNull
     public CompletableFuture<Void> delete(@NotNull UUID playerId, int slot) {
+        this.generationOf(playerId).incrementAndGet();
         ConcurrentMap<Integer, HomeEntry> map = this.cache.get(playerId);
         if (map != null) {
             map.remove(slot);

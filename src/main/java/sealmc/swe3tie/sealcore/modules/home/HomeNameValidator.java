@@ -42,6 +42,9 @@ public final class HomeNameValidator {
         if (trimmed.length() > MAX_LENGTH) {
             return new Result(null, ValidationError.TOO_LONG);
         }
+        if (trimmed.equalsIgnoreCase("team") || isAllDigits(trimmed)) {
+            return new Result(null, ValidationError.INVALID_CHAR);
+        }
         for (int i = 0; i < trimmed.length(); i++) {
             char ch = trimmed.charAt(i);
             if (!isAllowedChar(ch)) {
@@ -49,6 +52,15 @@ public final class HomeNameValidator {
             }
         }
         return new Result(trimmed, null);
+    }
+
+    private static boolean isAllDigits(@NotNull String s) {
+        for (int i = 0; i < s.length(); i++) {
+            if (!Character.isDigit(s.charAt(i))) {
+                return false;
+            }
+        }
+        return !s.isEmpty();
     }
 
     public static boolean isAllowedChar(char ch) {

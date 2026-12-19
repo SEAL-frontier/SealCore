@@ -108,16 +108,24 @@ public final class PayCommand {
         }
 
         var section = this.module.config().getConfigurationSection("commands.pay");
-        boolean bypass = section != null && playerSender.hasPermission(section.getString("bypass-permission", "sealcore.economy.pay.bypass"));
+        String bypassPerm = section != null ? section.getString("bypass-permission", "sealcore.economy.pay.bypass") : "sealcore.economy.pay.bypass";
+        boolean bypass = bypassPerm != null && !bypassPerm.isBlank() && playerSender.hasPermission(bypassPerm);
 
         double min = section != null ? section.getDouble("min-amount", 1D) : 1D;
         double max = section != null ? section.getDouble("max-amount", 1_000_000_000D) : 1_000_000_000D;
-        if (!bypass && (amount < min || amount > max)) {
+        if (!Double.isFinite(min) || min < 0D) min = 1D;
+        if (!Double.isFinite(max) || max < min) max = Math.max(min, 1_000_000_000D);
+        if (!bypass && (!Double.isFinite(amount) || amount < min || amount > max)) {
             lang.send(playerSender, "economy.pay.out-of-range",
                 Placeholder.unparsed("min", MoneyFormat.formatStandard(min)),
                 Placeholder.unparsed("min_formatted", MoneyFormat.formatCompact(min)),
                 Placeholder.unparsed("max", MoneyFormat.formatStandard(max)),
                 Placeholder.unparsed("max_formatted", MoneyFormat.formatCompact(max)));
+            return 0;
+        }
+
+        if (!targetName.matches("^[A-Za-z0-9_]{3,16}$")) {
+            lang.send(playerSender, "core.player-not-found", Placeholder.unparsed("player", targetName));
             return 0;
         }
 
@@ -139,25 +147,17 @@ public final class PayCommand {
             return 1;
         }
 
-        // Offline player lookup asynchronously
-        this.module.core().scheduler().async(() -> {
-            OfflinePlayer offline = Bukkit.getOfflinePlayerIfCached(targetName);
-            if (offline == null || (!offline.hasPlayedBefore() && !offline.isOnline())) {
-                offline = Bukkit.getOfflinePlayer(targetName);
-            }
-            if (offline == null || (!offline.hasPlayedBefore() && !offline.isOnline())) {
-                this.module.core().scheduler().entity(playerSender, () -> {
-                    this.cooldowns.remove(playerSender.getUniqueId());
-                    lang.send(playerSender, "core.player-not-found", Placeholder.unparsed("player", targetName));
-                });
-                return;
-            }
+        // Offline player lookup from local cache only (never hit Mojang HTTP API from commands).
+        OfflinePlayer offline = Bukkit.getOfflinePlayerIfCached(targetName);
+        if (offline == null || (!offline.hasPlayedBefore() && !offline.isOnline())) {
+            this.cooldowns.remove(playerSender.getUniqueId(), now);
+            lang.send(playerSender, "core.player-not-found", Placeholder.unparsed("player", targetName));
+            return 0;
+        }
 
-            UUID targetId = offline.getUniqueId();
-            String finalTargetName = offline.getName() != null ? offline.getName() : targetName;
-            this.processTransfer(playerSender, targetId, finalTargetName, false, amount, currency);
-        });
-
+        UUID targetId = offline.getUniqueId();
+        String finalTargetName = offline.getName() != null ? offline.getName() : targetName;
+        this.processTransfer(playerSender, targetId, finalTargetName, false, amount, currency);
         return 1;
     }
 

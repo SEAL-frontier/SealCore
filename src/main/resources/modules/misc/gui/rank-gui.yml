@@ -1,42 +1,41 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Module: misc / GUI: rank-gui                                 │
+# │ SealCore - Giao diện cửa hàng Rank (misc)                    │
 # ╰──────────────────────────────────────────────────────────────╯
-# Slots use 0-based indexing (0..35 for a 4-row GUI). MiniMessage supported.
-# Ô sử dụng chỉ số bắt đầu từ 0 (0..35 cho GUI 4 hàng). Hỗ trợ MiniMessage.
+# Số thứ tự ô dùng hệ 1-based (1..36 cho GUI 4 hàng, 1..27 cho GUI 3 hàng). Hỗ trợ MiniMessage.
+# Giá được đọc trực tiếp từ modules/misc/config.yml (dùng token {PRICE} trong footer-buy).
 config-version: 1
 
 main:
-  title: '<#3f3f3f>ʀᴀɴᴋ'
-  size: 36
+  title: '<dark_gray>ʀᴀɴᴋ'
+  rows: 4
   items:
     player-head:
-      slot: 13
-      name: '<#9cc0d9>ʀᴀɴᴋ ʜɪệɴ ᴛạɪ: {RANK}'
+      slot: 14
+      name: '<#9CC0D9>ʀᴀɴᴋ ʜɪệɴ ᴛạɪ: {RANK}'
       ranks:
         prime: '<#b491ff>ᴘʀɪᴍᴇ'
         spark: '<#fcaed6>ѕᴘᴀʀᴋ'
-        plus: '<#9cc0d9>ᴘʟᴜѕ'
+        plus: '<#9CC0D9>ᴘʟᴜѕ'
         none: '<#a7a7a7>ᴋʜôɴɢ'
       lore:
         - '<#FFFFFF>Số dư coins: <#FFFF55>{BALANCE}⛃'
         - '<#FFFFFF>Quyền lợi:'
-        - '  <#FFAA00>Tối đa 3 vị trí home'
-        - '  <#FFAA00>Tối đa 10 món auction/order'
-        - '  <#FFAA00>Thời gian chờ rtp 2 phút'
+        - '  <#FFAA00>Tối đa 2 vị trí home'
+        - '  <#FFAA00>Tối đa 5 món auction/order'
+        - '  <#FFAA00>Thời gian chờ rtp 30 giây'
         - '  <#FFAA00>1 shard mỗi 1 phút'
         - '  <#FFAA00>10 shards mỗi 1 mạng giết'
     plus:
-      slot: 19
+      slot: 20
       material: LEATHER_HELMET
-      color: '#9cc0d9'
-      price: 30.0
-      name: '<#9cc0d9>ᴘʟᴜѕ'
+      color: '#9CC0D9'
+      name: '<#9CC0D9>ᴘʟᴜѕ'
       lore:
-        - '<#FFFFFF>Xem trước tên: <#a7a7a7>[<#9cc0d9>+<#a7a7a7>] <#FFFFFF>{PLAYER}'
+        - '<#FFFFFF>Xem trước tên: <#a7a7a7>[<#9CC0D9>+<#a7a7a7>] <#FFFFFF>{PLAYER}'
         - '<#FFFFFF>Quyền lợi:'
         - '  <#FFAA00>Tối đa 6 vị trí home'
         - '  <#FFAA00>Tối đa 16 món auction/order'
-        - '  <#FFAA00>Thời gian chờ rtp 1 phút'
+        - '  <#FFAA00>Thời gian chờ rtp 30 giây'
         - '  <#FFAA00>Nhận 1 shard mỗi 45 giây'
         - '  <#FFAA00>Nhận 1 shard mỗi 60 giây ở mọi nơi'
         - '  <#FFAA00>Nhận 15 shards mỗi mạng giết'
@@ -46,19 +45,18 @@ main:
       footer-owned:
         - '<#fc5454>Bạn đã có rank này rồi'
       footer-buy:
-        - '<#FFFFFF>Giá: <#FFFF55>30⛃'
-        - '<#9cc0d9>Nhấp để mua'
+        - '<#FFFFFF>Giá: <#FFFF55>{PRICE}⛃'
+        - '<#9CC0D9>Nhấp để mua'
     spark:
-      slot: 21
+      slot: 22
       material: LEATHER_HELMET
       color: '#fcaed6'
-      price: 80.0
       name: '<#fcaed6>ѕᴘᴀʀᴋ'
       lore:
         - '<#FFFFFF>Xem trước tên: <#a7a7a7>[<#fcaed6>⚡<#a7a7a7>] <#FFFFFF>{PLAYER}'
         - '<#FFFFFF>Quyền lợi:'
-        - '  <#FFAA00>Tối đa 10 vị trí home'
-        - '  <#FFAA00>Tối đa 25 món auction/order'
+        - '  <#FFAA00>Tối đa 8 vị trí home'
+        - '  <#FFAA00>Tối đa 22 món auction/order'
         - '  <#FFAA00>Thời gian chờ rtp 30 giây'
         - '  <#FFAA00>Nhận 1 shard mỗi 45 giây'
         - '  <#FFAA00>Nhận 1 shard mỗi 45 giây ở mọi nơi'
@@ -69,20 +67,19 @@ main:
       footer-owned:
         - '<#fc5454>Bạn đã có rank này rồi'
       footer-buy:
-        - '<#FFFFFF>Giá: <#FFFF55>80⛃'
-        - '<#9cc0d9>Nhấp để mua'
+        - '<#FFFFFF>Giá: <#FFFF55>{PRICE}⛃'
+        - '<#9CC0D9>Nhấp để mua'
     prime:
-      slot: 23
+      slot: 24
       material: LEATHER_HELMET
       color: '#b491ff'
-      price: 150.0
       name: '<#b491ff>ᴘʀɪᴍᴇ'
       lore:
         - '<#FFFFFF>Xem trước tên: <#a7a7a7>[<#b491ff>✦<#a7a7a7>] <#FFFFFF>{PLAYER}'
         - '<#FFFFFF>Quyền lợi:'
         - '  <#FFAA00>Tối đa 10 vị trí home'
-        - '  <#FFAA00>Tối đa 50 món auction/order'
-        - '  <#FFAA00>Thời gian chờ rtp 15 giây'
+        - '  <#FFAA00>Tối đa 26 món auction / 27 đơn order'
+        - '  <#FFAA00>Thời gian chờ rtp 30 giây'
         - '  <#FFAA00>Nhận 1 shard mỗi 30 giây'
         - '  <#FFAA00>Nhận 1 shard mỗi 30 giây ở mọi nơi'
         - '  <#FFAA00>Nhận 25 shards mỗi mạng giết'
@@ -92,10 +89,10 @@ main:
       footer-owned:
         - '<#fc5454>Bạn đã có rank này rồi'
       footer-buy:
-        - '<#FFFFFF>Giá: <#FFFF55>150⛃'
-        - '<#9cc0d9>Nhấp để mua'
+        - '<#FFFFFF>Giá: <#FFFF55>{PRICE}⛃'
+        - '<#9CC0D9>Nhấp để mua'
     media:
-      slot: 25
+      slot: 26
       material: LEATHER_HELMET
       color: '#f91954'
       name: '<#f91954>ᴍᴇᴅɪᴀ'
@@ -112,24 +109,24 @@ main:
         - '<#fc5454>Bạn đã có rank này rồi'
       footer-buy:
         - '<#FFFFFF>Tạo ticket trong Discord để có rank'
-        - '<#9cc0d9>Nhấp để tham gia Discord'
+        - '<#9CC0D9>Nhấp để tham gia Discord'
 
 confirm:
-  title-plus: '<#9cc0d9>ᴍᴜᴀ ᴘʟᴜѕ'
-  title-spark: '<#fcaed6>ᴍᴜᴀ ѕᴘᴀʀᴋ'
-  title-prime: '<#b491ff>ᴍᴜᴀ ᴘʀɪᴍᴇ'
-  size: 27
+  title-plus: '<dark_gray>ᴍᴜᴀ ᴘʟᴜѕ'
+  title-spark: '<dark_gray>ᴍᴜᴀ ѕᴘᴀʀᴋ'
+  title-prime: '<dark_gray>ᴍᴜᴀ ᴘʀɪᴍᴇ'
+  rows: 3
   items:
     cancel:
-      slot: 11
+      slot: 12
       material: RED_STAINED_GLASS_PANE
       name: '<#FF5555>ʜủʏ ʙỏ'
       lore:
         - '<#FFFFFF>Nhấp để quay lại'
     preview:
-      slot: 13
+      slot: 14
     confirm:
-      slot: 15
+      slot: 16
       material: LIME_STAINED_GLASS_PANE
       name: '<#55FF55>хáᴄ ɴʜậɴ'
       lore:

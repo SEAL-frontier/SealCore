@@ -157,6 +157,11 @@ public final class AuctionYourItemsGui {
         }
 
         if (rawSlot == holder.sellButtonSlot()) {
+            String sellPerm = module.auctionConfig().command().sellPermission();
+            if (!sellPerm.isBlank() && !player.hasPermission(sellPerm)) {
+                module.service().sendError(player, "core.no-permission");
+                return;
+            }
             int limit = module.service().resolveLimit(player);
             if (module.store().countListingsBySeller(player.getUniqueId()) >= limit) {
                 module.service().sendError(player, "auction.limit-reached",

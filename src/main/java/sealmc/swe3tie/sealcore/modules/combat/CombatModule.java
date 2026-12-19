@@ -26,6 +26,7 @@ public final class CombatModule extends SealModule {
 
     private final CombatService service = new CombatService();
     private final List<Consumer<Player>> combatEnterListeners = new CopyOnWriteArrayList<>();
+    private volatile CombatListener listener;
     private volatile KillRewardStore rewardStore;
     private volatile CombatConfig config = CombatConfig.load(null);
 
@@ -51,7 +52,8 @@ public final class CombatModule extends SealModule {
         this.rewardStore = new KillRewardStore(this.core.storage());
         this.config = CombatConfig.load(this.config());
 
-        this.listen(new CombatListener(this));
+        this.listener = new CombatListener(this);
+        this.listen(this.listener);
         this.track(this.core.scheduler().globalTimer(this::tickActionBars, 20L, 20L));
 
         this.registerPlaceholders(this::resolvePlaceholder);
@@ -59,6 +61,11 @@ public final class CombatModule extends SealModule {
 
     @Override
     protected void onDisable() {
+        CombatListener activeListener = this.listener;
+        if (activeListener != null) {
+            activeListener.clearSurrenders();
+            this.listener = null;
+        }
         this.service.clear();
         this.combatEnterListeners.clear();
         KillRewardStore store = this.rewardStore;

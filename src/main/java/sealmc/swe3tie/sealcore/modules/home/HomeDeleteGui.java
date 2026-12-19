@@ -24,21 +24,29 @@ import sealmc.swe3tie.sealcore.core.lang.LangService;
  */
 public final class HomeDeleteGui implements Listener {
 
+    public enum ReturnTarget {
+        NONE,
+        HOME_MAIN
+    }
+
     public static final class Holder implements InventoryHolder {
         private final Player player;
         private final int slot;
         private final HomeGuiConfig.DeleteConfirmConfig config;
+        private final ReturnTarget returnTarget;
         private Inventory inventory;
         private boolean returnToMainOnClose = true;
 
         public Holder(
             @NotNull Player player,
             int slot,
-            @NotNull HomeGuiConfig.DeleteConfirmConfig config
+            @NotNull HomeGuiConfig.DeleteConfirmConfig config,
+            @NotNull ReturnTarget returnTarget
         ) {
             this.player = player;
             this.slot = slot;
             this.config = config;
+            this.returnTarget = returnTarget;
         }
 
         @NotNull
@@ -55,12 +63,17 @@ public final class HomeDeleteGui implements Listener {
             return this.config;
         }
 
+        @NotNull
+        public ReturnTarget returnTarget() {
+            return this.returnTarget;
+        }
+
         public void suppressCloseReopen() {
             this.returnToMainOnClose = false;
         }
 
         public boolean shouldReturnToMainOnClose() {
-            return this.returnToMainOnClose;
+            return this.returnToMainOnClose && this.returnTarget == ReturnTarget.HOME_MAIN;
         }
 
         public void setInventory(@NotNull Inventory inventory) {
@@ -83,6 +96,15 @@ public final class HomeDeleteGui implements Listener {
     }
 
     public static void open(@NotNull Player player, @NotNull HomeEntry entry, @NotNull HomeModule module) {
+        open(player, entry, ReturnTarget.HOME_MAIN, module);
+    }
+
+    public static void open(
+        @NotNull Player player,
+        @NotNull HomeEntry entry,
+        @NotNull ReturnTarget returnTarget,
+        @NotNull HomeModule module
+    ) {
         if (!module.isActive() || !player.isOnline()) return;
 
         SealCore core = module.core();
@@ -91,7 +113,7 @@ public final class HomeDeleteGui implements Listener {
         TagResolver nameTag = HomeGuiConfig.homeNameResolver(entry.displayName());
 
         Component title = lang.parse(HomeGuiConfig.replaceAccent(cfg.title()), player, nameTag);
-        Holder holder = new Holder(player, entry.slot(), cfg);
+        Holder holder = new Holder(player, entry.slot(), cfg, returnTarget);
         Inventory inv = Bukkit.createInventory(holder, cfg.size(), title);
         holder.setInventory(inv);
 
@@ -138,7 +160,11 @@ public final class HomeDeleteGui implements Listener {
         if (rawSlot == cfg.cancel().slot()) {
             holder.suppressCloseReopen();
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.0f);
-            HomeGui.open(player, this.module);
+            if (holder.returnTarget() == ReturnTarget.HOME_MAIN) {
+                HomeGui.open(player, this.module);
+            } else {
+                player.closeInventory();
+            }
             return;
         }
 
@@ -148,7 +174,11 @@ public final class HomeDeleteGui implements Listener {
             if (current != null) {
                 this.module.service().deleteHome(player, current);
             }
-            HomeGui.open(player, this.module);
+            if (holder.returnTarget() == ReturnTarget.HOME_MAIN) {
+                HomeGui.open(player, this.module);
+            } else {
+                player.closeInventory();
+            }
         }
     }
 

@@ -72,9 +72,13 @@ public final class AuctionPlayerListener implements Listener {
             return;
         }
 
-        // Block collect-to-cursor and hotbar swaps touching the Hopper
+        // Block collect-to-cursor and handle Shift+Click staging cleanly
         InventoryAction action = event.getAction();
-        if (action == InventoryAction.COLLECT_TO_CURSOR || action == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
+        if (action == InventoryAction.COLLECT_TO_CURSOR) {
+            event.setCancelled(true);
+            return;
+        }
+        if (action == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
             event.setCancelled(true);
             if (rawSlot >= topSize) {
                 ItemStack clicked = event.getCurrentItem();
@@ -121,7 +125,7 @@ public final class AuctionPlayerListener implements Listener {
             }
             if (!hopperHolder.shouldReturnOnClose() || !this.module.isActive()) return;
             this.module.core().scheduler().entityLater(player, () -> {
-                if (this.module.isActive() && player.isOnline()) {
+                if (this.module.isActive() && player.isOnline() && !player.isDead()) {
                     AuctionYourItemsGui.open(player, this.module);
                 }
             }, null, 1L);
@@ -131,7 +135,7 @@ public final class AuctionPlayerListener implements Listener {
         if (holder instanceof AuctionConfirmBuyGui.Holder confirmHolder) {
             if (!confirmHolder.shouldReturnOnClose() || !this.module.isActive()) return;
             this.module.core().scheduler().entityLater(player, () -> {
-                if (this.module.isActive() && player.isOnline()) {
+                if (this.module.isActive() && player.isOnline() && !player.isDead()) {
                     AuctionMainGui.open(player, this.module);
                 }
             }, null, 1L);
@@ -141,7 +145,7 @@ public final class AuctionPlayerListener implements Listener {
         if (holder instanceof AuctionYourItemsGui.Holder yourHolder) {
             if (!yourHolder.shouldReturnOnClose() || !this.module.isActive()) return;
             this.module.core().scheduler().entityLater(player, () -> {
-                if (this.module.isActive() && player.isOnline()) {
+                if (this.module.isActive() && player.isOnline() && !player.isDead()) {
                     AuctionMainGui.open(player, this.module);
                 }
             }, null, 1L);
@@ -151,7 +155,7 @@ public final class AuctionPlayerListener implements Listener {
         if (holder instanceof AuctionHistoryGui.Holder historyHolder) {
             if (!historyHolder.shouldReturnOnClose() || !this.module.isActive()) return;
             this.module.core().scheduler().entityLater(player, () -> {
-                if (this.module.isActive() && player.isOnline()) {
+                if (this.module.isActive() && player.isOnline() && !player.isDead()) {
                     AuctionYourItemsGui.open(player, this.module);
                 }
             }, null, 1L);
@@ -173,11 +177,18 @@ public final class AuctionPlayerListener implements Listener {
         this.module.service().evictViewState(playerId);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlayerDeath(@NotNull PlayerDeathEvent event) {
         Player player = event.getPlayer();
         this.module.inputs().clearPlayer(player.getUniqueId());
-        this.module.sellSessions().returnStagedIfPresent(player, null);
+        ItemStack staged = this.module.sellSessions().consumeStaged(player.getUniqueId());
+        if (!AuctionItemHelper.isEmpty(staged)) {
+            if (event.getKeepInventory()) {
+                event.getItemsToKeep().add(staged);
+            } else {
+                event.getDrops().add(staged);
+            }
+        }
     }
 
     private static boolean isAuctionHolder(InventoryHolder holder) {

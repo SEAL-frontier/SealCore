@@ -55,6 +55,7 @@ public final class AuctionInputService implements Listener {
         player.closeInventory();
 
         if (cfg.input().preferVirtualSign() && this.core.virtualSign().open(
+            "auction",
             player,
             cfg.input().searchLines(),
             cfg.inputTimeoutSeconds(),
@@ -84,6 +85,7 @@ public final class AuctionInputService implements Listener {
         player.closeInventory();
 
         if (cfg.input().preferVirtualSign() && this.core.virtualSign().open(
+            "auction",
             player,
             cfg.input().priceLines(),
             cfg.inputTimeoutSeconds(),
@@ -219,7 +221,7 @@ public final class AuctionInputService implements Listener {
         if (removed != null && removed.timeoutTask != null) {
             removed.timeoutTask.cancel();
         }
-        this.core.virtualSign().clearPlayer(playerId);
+        this.core.virtualSign().clearPlayer("auction", playerId);
     }
 
     public void clearAll() {
@@ -229,6 +231,6 @@ public final class AuctionInputService implements Listener {
             }
         }
         this.pendingChat.clear();
-        this.core.virtualSign().clearAll();
+        this.core.virtualSign().clearByOwner("auction");
     }
 }

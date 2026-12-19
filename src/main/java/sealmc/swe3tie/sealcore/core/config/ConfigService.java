@@ -80,16 +80,22 @@ public final class ConfigService {
     /** File handle for a module-owned resource such as {@code prices.yml} or {@code gui/sell.yml}. */
     @NotNull
     public YamlFile moduleCustomFile(@NotNull String moduleId, @NotNull String relativePath) {
+        return this.moduleCustomFile(moduleId, relativePath, List.of());
+    }
+
+    /** File handle for a module-owned resource with user-owned {@code freeSections}. */
+    @NotNull
+    public YamlFile moduleCustomFile(@NotNull String moduleId, @NotNull String relativePath, @NotNull Collection<String> freeSections) {
         if (relativePath.isBlank() || relativePath.startsWith("/") || relativePath.contains("\\")) {
             throw new IllegalArgumentException("Module resource path must be relative: " + relativePath);
         }
         Path path = Path.of(relativePath).normalize();
-        if (path.isAbsolute() || path.startsWith("..")) {
+        if (path.isAbsolute() || path.startsWith("..") || path.toString().isEmpty() || path.toString().equals(".")) {
             throw new IllegalArgumentException("Module resource path escapes module directory: " + relativePath);
         }
 
         String name = "modules/" + moduleId + "/" + path.toString().replace(java.io.File.separatorChar, '/');
-        return new YamlFile(this.plugin.getDataFolder().toPath().resolve(name), resource(this.plugin, name));
+        return new YamlFile(this.plugin.getDataFolder().toPath().resolve(name), resource(this.plugin, name), freeSections);
     }
 
     @NotNull

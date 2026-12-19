@@ -1,7 +1,9 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ SealCore - auction GUI configuration                         │
+# │ SealCore - Cấu hình giao diện module auction                 │
 # ╰──────────────────────────────────────────────────────────────╯
-# Slots use 1-based numbering (1..54 for 6-row GUI, 1..27 for 3-row GUI, 1..5 for Hopper GUI).
+# Số thứ tự ô dùng hệ 1-based (1..54 cho GUI 6 hàng, 1..27 cho 3 hàng, 1..5 cho Hopper).
+
+config-version: 1
 
 main:
   rows: 6
@@ -101,7 +103,7 @@ confirm-buy:
 your-items:
   rows: 3
   title: '<dark_gray>ᴋʜᴏ đồ'
-  listing-slots: 17
+  listing-slots: 26
   active-lore:
     - '<white>Giá: <green>${PRICE_FORMATTED}'
     - '<white>Hết hạn trong: <#9CC0D9>{EXPIRE_IN}'

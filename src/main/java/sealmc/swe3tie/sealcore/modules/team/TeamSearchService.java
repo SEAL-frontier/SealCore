@@ -42,6 +42,7 @@ public final class TeamSearchService implements Listener {
         player.closeInventory();
 
         if (cfg.preferVirtualSign() && this.core.virtualSign().open(
+            "team",
             player,
             cfg.signLines(),
             cfg.timeoutSeconds(),
@@ -111,7 +112,7 @@ public final class TeamSearchService implements Listener {
         if (removed != null && removed.timeoutTask != null) {
             removed.timeoutTask.cancel();
         }
-        this.core.virtualSign().clearPlayer(playerId);
+        this.core.virtualSign().clearPlayer("team", playerId);
     }
 
     public void clearAll() {
@@ -121,6 +122,6 @@ public final class TeamSearchService implements Listener {
             }
         }
         this.pendingChat.clear();
-        this.core.virtualSign().clearAll();
+        this.core.virtualSign().clearByOwner("team");
     }
 }

@@ -185,9 +185,15 @@ public final class OrderCatalog {
         return (base + " " + rawMat + " " + enchantPart + " " + ownerName).toLowerCase(Locale.ROOT);
     }
 
+    @Nullable
+    public static Material parseMaterial(@NotNull String materialName) {
+        Material mat = Material.matchMaterial(materialName);
+        return mat != null && mat.isItem() && !mat.isAir() ? mat : null;
+    }
+
     @NotNull
     public static Material parseMaterialOrStone(@NotNull String materialName) {
-        Material mat = Material.matchMaterial(materialName);
-        return mat != null && mat.isItem() ? mat : Material.STONE;
+        Material mat = parseMaterial(materialName);
+        return mat != null ? mat : Material.STONE;
     }
 }

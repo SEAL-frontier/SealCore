@@ -1,8 +1,9 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ SealCore - home GUI configuration                            │
+# │ SealCore - Cấu hình giao diện module home                    │
 # ╰──────────────────────────────────────────────────────────────╯
-# Slots use 1-based indexing (1..54 for 6-row GUI, 1..27 for 3-row GUI).
-# Ô sử dụng chỉ số bắt đầu từ 1 (1..54 cho GUI 6 hàng, 1..27 cho GUI 3 hàng).
+# Số thứ tự ô dùng hệ 1-based (1..54 cho GUI 6 hàng, 1..27 cho GUI 3 hàng).
+
+config-version: 1
 
 main:
   rows: 6

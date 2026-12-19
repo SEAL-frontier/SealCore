@@ -196,11 +196,17 @@ public final class TeamEditMemberGui implements Listener {
         if (event.getClickedInventory() != top) return;
         if (!(event.getWhoClicked() instanceof Player player)) return;
 
+        TeamRecord current = this.module.store().teamOf(player.getUniqueId());
         TeamRecord team = this.module.store().teamById(holder.teamId());
         TeamMember target = team == null ? null : team.member(holder.targetId());
-        if (team == null || target == null || team.isOwner(holder.targetId())) {
+        if (current == null || !current.id().equals(holder.teamId())
+            || team == null || target == null || team.isOwner(holder.targetId())) {
             holder.suppressCloseReopen();
-            TeamGui.open(player, this.module);
+            if (current != null) {
+                TeamGui.open(player, this.module);
+            } else {
+                player.closeInventory();
+            }
             return;
         }
 
@@ -243,7 +249,8 @@ public final class TeamEditMemberGui implements Listener {
         if (!(event.getPlayer() instanceof Player player) || !player.isOnline()) return;
 
         this.module.core().scheduler().entity(player, () -> {
-            if (this.module.isActive() && player.isOnline() && this.module.store().teamOf(player.getUniqueId()) != null) {
+            TeamRecord current = this.module.store().teamOf(player.getUniqueId());
+            if (this.module.isActive() && player.isOnline() && current != null && current.id().equals(holder.teamId())) {
                 TeamGui.open(player, this.module);
             }
         });

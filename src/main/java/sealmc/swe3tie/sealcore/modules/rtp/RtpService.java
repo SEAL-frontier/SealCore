@@ -24,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Level;
 
 /**
@@ -49,6 +50,7 @@ public final class RtpService {
     private final RtpModule module;
     private final SealCore core;
     private final RtpSpotCache cache = new RtpSpotCache();
+    private final AtomicLong cacheEpoch = new AtomicLong();
     private final Map<RtpDimension, AtomicInteger> inFlightProbes = new EnumMap<>(RtpDimension.class);
     private final Set<UUID> pendingTeleports = ConcurrentHashMap.newKeySet();
 
@@ -69,15 +71,8 @@ public final class RtpService {
         if (dim == RtpDimension.THE_END && !Bukkit.getAllowEnd()) return null;
         if (dim == RtpDimension.NETHER && !Bukkit.getAllowNether()) return null;
 
-        World world = !dimCfg.worldName().isBlank() ? Bukkit.getWorld(dimCfg.worldName()) : null;
-        if (world != null) return world;
-
-        for (World candidate : Bukkit.getWorlds()) {
-            if (candidate.getEnvironment() == dim.environment()) {
-                return candidate;
-            }
-        }
-        return null;
+        if (dimCfg.worldName().isBlank()) return null;
+        return Bukkit.getWorld(dimCfg.worldName());
     }
 
     public boolean isAccessible(@NotNull RtpDimension dim) {
@@ -104,9 +99,11 @@ public final class RtpService {
     public void tickRefill() {
         if (!this.module.isActive()) return;
         RtpConfig cfg = this.module.rtpConfig();
+        this.cache.purgeExpiredCooldowns(cfg.cooldownSeconds(), System.currentTimeMillis());
         int targetSize = cfg.cache().sizePerDimension();
         if (targetSize <= 0) return;
         int maxInFlight = cfg.cache().maxInFlightPerDimension();
+        long epoch = this.cacheEpoch.get();
 
         for (RtpDimension dim : RtpDimension.values()) {
             World world = this.resolveWorld(dim);
@@ -120,7 +117,7 @@ public final class RtpService {
                 if (this.cache.size(dim) + inFlight >= targetSize) break;
                 if (!counter.compareAndSet(inFlight, inFlight + 1)) continue;
 
-                this.probeForCacheAsync(dim, world, counter, 0, cfg.maxAttempts());
+                this.probeForCacheAsync(dim, world, counter, epoch, 0, cfg.maxAttempts());
             }
         }
     }
@@ -184,7 +181,7 @@ public final class RtpService {
             "rtp",
             player,
             onStartPrepare,
-            completedPlayer -> this.completeAfterWarmup(completedPlayer, dim, world, preparedSpot, cancelled),
+            completedPlayer -> this.completeAfterWarmup(completedPlayer, dim, world, preparedSpot, cancelled, bypassCooldown, true),
             onCancel
         );
         if (!started) {
@@ -198,10 +195,12 @@ public final class RtpService {
     }
 
     public void clearSpotCache() {
+        this.cacheEpoch.incrementAndGet();
         this.cache.clearSpots();
     }
 
     public void clearAll() {
+        this.cacheEpoch.incrementAndGet();
         this.cache.clear();
         this.pendingTeleports.clear();
     }
@@ -376,17 +375,8 @@ public final class RtpService {
         @NotNull RtpDimension dim,
         @NotNull World world,
         @NotNull CompletableFuture<RtpSpotCache.CachedSpot> preparedSpot,
-        @NotNull AtomicBoolean cancelled
-    ) {
-        this.completeAfterWarmup(player, dim, world, preparedSpot, cancelled, true);
-    }
-
-    private void completeAfterWarmup(
-        @NotNull Player player,
-        @NotNull RtpDimension dim,
-        @NotNull World world,
-        @NotNull CompletableFuture<RtpSpotCache.CachedSpot> preparedSpot,
         @NotNull AtomicBoolean cancelled,
+        boolean bypassCooldown,
         boolean allowRelocateRetry
     ) {
         UUID uuid = player.getUniqueId();
@@ -402,53 +392,71 @@ public final class RtpService {
                 } else {
                     this.core.getLogger().warning("Could not find a safe RTP location in world '" + world.getName() + "'");
                 }
+                this.sendErrorWithSound(player, "rtp.failed");
                 return;
             }
 
-            Location verifyLoc = new Location(world, spot.x() + 0.5, spot.y(), spot.z() + 0.5);
-            try {
-                this.core.scheduler().at(verifyLoc, () -> {
-                    if (cancelled.get() || !this.module.isActive() || !player.isOnline()) {
-                        this.pendingTeleports.remove(uuid);
-                        return;
-                    }
-                    WarmupService warmup = this.core.warmup();
-                    if (warmup.isInCombatBlocked(player)) {
-                        this.pendingTeleports.remove(uuid);
-                        warmup.sendCombatBlocked(player);
-                        return;
-                    }
-                    if (!this.isAccessible(dim)) {
-                        this.pendingTeleports.remove(uuid);
-                        this.sendErrorWithSound(player, "rtp.world-locked", Placeholder.unparsed("world", dim.displayName()));
-                        return;
-                    }
-                    if (!this.isInsideLiveBorder(world, spot.x(), spot.z())
-                        || !RtpCoordinates.isSafeSpot(dim, worldColumn(world), spot.x(), spot.y(), spot.z())) {
-                        if (!allowRelocateRetry) {
+            RtpConfig cfg = this.module.rtpConfig();
+            int cx = spot.x() >> 4;
+            int cz = spot.z() >> 4;
+            world.getChunkAtAsync(cx, cz, cfg.generateChunks()).whenComplete((chunk, chunkErr) -> {
+                if (cancelled.get() || !this.module.isActive() || !player.isOnline()) {
+                    this.pendingTeleports.remove(uuid);
+                    return;
+                }
+                if (chunkErr != null || chunk == null) {
+                    this.pendingTeleports.remove(uuid);
+                    this.sendErrorWithSound(player, "rtp.failed");
+                    return;
+                }
+
+                Location verifyLoc = new Location(world, spot.x() + 0.5, spot.y(), spot.z() + 0.5);
+                try {
+                    this.core.scheduler().at(verifyLoc, () -> {
+                        if (cancelled.get() || !this.module.isActive() || !player.isOnline()) {
                             this.pendingTeleports.remove(uuid);
                             return;
                         }
-                        CompletableFuture<RtpSpotCache.CachedSpot> retrySpot = new CompletableFuture<>();
-                        AtomicBoolean retryReclaimed = new AtomicBoolean(false);
-                        this.resolveSpotForTeleport(
-                            dim,
-                            world,
-                            retrySpot,
-                            cancelled,
-                            retryReclaimed,
-                            Math.max(0, this.module.rtpConfig().cache().sizePerDimension())
-                        );
-                        this.completeAfterWarmup(player, dim, world, retrySpot, cancelled, false);
-                        return;
-                    }
+                        WarmupService warmup = this.core.warmup();
+                        if (warmup.isInCombatBlocked(player)) {
+                            this.pendingTeleports.remove(uuid);
+                            warmup.sendCombatBlocked(player);
+                            return;
+                        }
+                        if (!this.isAccessible(dim)) {
+                            this.pendingTeleports.remove(uuid);
+                            this.sendErrorWithSound(player, "rtp.world-locked", Placeholder.unparsed("world", dim.displayName()));
+                            return;
+                        }
+                        if (!this.isInsideLiveBorder(world, spot.x(), spot.z())
+                            || !RtpCoordinates.isSafeSpot(dim, worldColumn(world), spot.x(), spot.y(), spot.z())) {
+                            if (!allowRelocateRetry) {
+                                this.pendingTeleports.remove(uuid);
+                                this.sendErrorWithSound(player, "rtp.failed");
+                                return;
+                            }
+                            CompletableFuture<RtpSpotCache.CachedSpot> retrySpot = new CompletableFuture<>();
+                            AtomicBoolean retryReclaimed = new AtomicBoolean(false);
+                            this.resolveSpotForTeleport(
+                                dim,
+                                world,
+                                retrySpot,
+                                cancelled,
+                                retryReclaimed,
+                                Math.max(0, this.module.rtpConfig().cache().sizePerDimension())
+                            );
+                            this.completeAfterWarmup(player, dim, world, retrySpot, cancelled, bypassCooldown, false);
+                            return;
+                        }
 
-                    this.performTeleport(player, dim, world, spot);
-                });
-            } catch (Throwable t) {
-                this.pendingTeleports.remove(uuid);
-                this.core.getLogger().log(Level.WARNING, "Failed to verify RTP spot on destination region", t);
-            }
+                        this.performTeleport(player, dim, world, spot, bypassCooldown);
+                    });
+                } catch (Throwable t) {
+                    this.pendingTeleports.remove(uuid);
+                    this.core.getLogger().log(Level.WARNING, "Failed to verify RTP spot on destination region", t);
+                    this.sendErrorWithSound(player, "rtp.failed");
+                }
+            });
         });
     }
 
@@ -456,7 +464,8 @@ public final class RtpService {
         @NotNull Player player,
         @NotNull RtpDimension dim,
         @NotNull World world,
-        @NotNull RtpSpotCache.CachedSpot spot
+        @NotNull RtpSpotCache.CachedSpot spot,
+        boolean bypassCooldown
     ) {
         UUID uuid = player.getUniqueId();
         // Fixed 0f/0f yaw/pitch avoids reading player.getLocation() off the player's entity thread on Folia.
@@ -465,9 +474,6 @@ public final class RtpService {
             this.pendingTeleports.remove(uuid);
             if (err == null && Boolean.TRUE.equals(ok)) {
                 RtpConfig cfg = this.module.rtpConfig();
-                boolean bypassCooldown = player.isOp()
-                    || player.hasPermission("sealcore.admin")
-                    || player.hasPermission(cfg.bypassPermission());
                 if (!bypassCooldown && cfg.cooldownSeconds() > 0L) {
                     this.cache.markCooldown(uuid, System.currentTimeMillis());
                 }
@@ -477,8 +483,11 @@ public final class RtpService {
                     this.core.lang().sendActionBar(player, "rtp.teleported.actionbar");
                     player.playSound(player.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.0f);
                 });
-            } else if (err != null) {
-                this.core.getLogger().log(Level.WARNING, "RTP teleportAsync failed for " + player.getName(), err);
+            } else {
+                if (err != null) {
+                    this.core.getLogger().log(Level.WARNING, "RTP teleportAsync failed for " + player.getName(), err);
+                }
+                this.sendErrorWithSound(player, "rtp.failed");
             }
         });
     }
@@ -492,7 +501,7 @@ public final class RtpService {
         int current = counter.get();
         if (current >= cfg.cache().maxInFlightPerDimension()) return;
         if (counter.compareAndSet(current, current + 1)) {
-            this.probeForCacheAsync(dim, world, counter, 0, cfg.maxAttempts());
+            this.probeForCacheAsync(dim, world, counter, this.cacheEpoch.get(), 0, cfg.maxAttempts());
         }
     }
 
@@ -500,11 +509,13 @@ public final class RtpService {
         @NotNull RtpDimension dim,
         @NotNull World world,
         @NotNull AtomicInteger counter,
+        long epoch,
         int attempt,
         int maxAttempts
     ) {
         RtpConfig cfg = this.module.rtpConfig();
-        if (!this.module.isActive() || attempt >= maxAttempts || this.cache.size(dim) >= cfg.cache().sizePerDimension()) {
+        if (!this.module.isActive() || epoch != this.cacheEpoch.get()
+            || attempt >= maxAttempts || this.cache.size(dim) >= cfg.cache().sizePerDimension()) {
             counter.decrementAndGet();
             return;
         }
@@ -520,7 +531,7 @@ public final class RtpService {
 
         try {
             world.getChunkAtAsync(cx, cz, cfg.generateChunks()).whenComplete((chunk, err) -> {
-                if (err != null || chunk == null || !this.module.isActive()) {
+                if (err != null || chunk == null || !this.module.isActive() || epoch != this.cacheEpoch.get()) {
                     counter.decrementAndGet();
                     return;
                 }
@@ -529,13 +540,13 @@ public final class RtpService {
                     this.core.scheduler().at(regionLoc, () -> {
                         boolean handedOff = false;
                         try {
-                            if (!this.module.isActive()) return;
+                            if (!this.module.isActive() || epoch != this.cacheEpoch.get()) return;
                             RtpSpotCache.CachedSpot spot = this.findSafeSpotInChunk(dim, world, cx, cz);
                             if (spot != null) {
                                 this.cache.offer(dim, spot, this.module.rtpConfig().cache().sizePerDimension());
                             } else if (attempt + 1 < maxAttempts) {
                                 handedOff = true;
-                                this.probeForCacheAsync(dim, world, counter, attempt + 1, maxAttempts);
+                                this.probeForCacheAsync(dim, world, counter, epoch, attempt + 1, maxAttempts);
                             }
                         } finally {
                             if (!handedOff) {

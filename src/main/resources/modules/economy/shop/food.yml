@@ -1,7 +1,7 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Module: economy / Shop: food                                  │
+# │ Module: economy / Cửa hàng: food                             │
 # ╰──────────────────────────────────────────────────────────────╯
-# All slots use 1-based numbering. MiniMessage and {PLACEHOLDER} syntax supported.
+# Tất cả ô dùng chỉ số 1-based. Hỗ trợ MiniMessage và {PLACEHOLDER}.
 
 config-version: 1
 

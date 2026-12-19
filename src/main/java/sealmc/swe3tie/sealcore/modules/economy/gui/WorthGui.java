@@ -141,7 +141,8 @@ public final class WorthGui {
     private static ItemStack createDisplayItem(@NotNull WorthItem item, double worth, double multiplier,
                                                @NotNull Player player, @NotNull LangService lang,
                                                @NotNull List<String> loreTemplate) {
-        ItemStack stack = new ItemStack(item.material());
+        Material safeMat = item.material().isItem() && !item.material().isAir() ? item.material() : Material.STONE;
+        ItemStack stack = new ItemStack(safeMat);
         ItemMeta meta = stack.getItemMeta();
         if (meta != null) {
             meta.displayName(lang.parse("<white>" + item.displayName(), player)

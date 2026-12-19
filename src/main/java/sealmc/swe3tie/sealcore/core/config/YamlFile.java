@@ -10,8 +10,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -70,14 +72,18 @@ public final class YamlFile {
      * @throws ConfigException when the file on disk is not valid YAML or cannot be written
      */
     @NotNull
-    public YamlConfiguration load() throws ConfigException {
+    public synchronized YamlConfiguration load() throws ConfigException {
         YamlConfiguration defaultConfig = this.loadDefaults();
         YamlConfiguration loaded = new YamlConfiguration();
         boolean existed = Files.exists(this.path);
 
         try {
             if (existed) {
-                loaded.loadFromString(Files.readString(this.path, StandardCharsets.UTF_8));
+                String content = Files.readString(this.path, StandardCharsets.UTF_8);
+                if (content.startsWith("\uFEFF")) {
+                    content = content.substring(1);
+                }
+                loaded.loadFromString(content);
             }
         } catch (IOException | InvalidConfigurationException e) {
             throw new ConfigException("Invalid YAML in " + this.displayName() + ": " + e.getMessage(), e);
@@ -95,7 +101,14 @@ public final class YamlFile {
             try {
                 Path parent = this.path.getParent();
                 if (parent != null) Files.createDirectories(parent);
-                Files.writeString(this.path, loaded.saveToString(), StandardCharsets.UTF_8);
+                String serialized = loaded.saveToString();
+                Path temp = (parent != null ? parent : Path.of(".")).resolve(this.path.getFileName() + ".tmp");
+                Files.writeString(temp, serialized, StandardCharsets.UTF_8);
+                try {
+                    Files.move(temp, this.path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException ignored) {
+                    Files.move(temp, this.path, StandardCopyOption.REPLACE_EXISTING);
+                }
             } catch (IOException e) {
                 throw new ConfigException("Could not write " + this.displayName() + ": " + e.getMessage(), e);
             }

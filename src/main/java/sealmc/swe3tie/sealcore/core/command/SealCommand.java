@@ -159,8 +159,9 @@ public final class SealCommand {
             })
             .then(Commands.argument("module", StringArgumentType.word())
             .suggests((ctx, builder) -> {
+                String prefix = builder.getRemainingLowerCase();
                 this.core.modules().all().forEach(m -> {
-                    if (m.id().startsWith(builder.getRemainingLowerCase())) builder.suggest(m.id());
+                    if (m.id().toLowerCase(java.util.Locale.ROOT).startsWith(prefix)) builder.suggest(m.id());
                 });
                 return builder.buildFuture();
             })
@@ -172,14 +173,13 @@ public final class SealCommand {
                     this.core.lang().send(sender, "core.module.unknown", Placeholder.unparsed("module", id));
                     return 0;
                 }
-                action.run(sender, module);
-                return 1;
+                return action.run(sender, module) ? 1 : 0;
             }));
     }
 
     @FunctionalInterface
     private interface ModuleAction {
-        void run(CommandSender sender, SealModule module);
+        boolean run(CommandSender sender, SealModule module);
     }
 
     private int executeRoot(CommandSender sender) {
@@ -210,18 +210,19 @@ public final class SealCommand {
             if (moduleErrors.isEmpty()) {
                 this.core.lang().send(sender, "core.reload.success",
                     Placeholder.unparsed("time", String.valueOf(elapsedMs)));
-            } else {
-                this.core.lang().send(sender, "core.reload.partial",
-                    Placeholder.unparsed("time", String.valueOf(elapsedMs)));
-                moduleErrors.forEach((id, error) -> this.core.lang().send(sender, "core.module.failed",
-                    Placeholder.unparsed("module", id),
-                    Placeholder.unparsed("error", error)));
+                return 1;
             }
-        } catch (ConfigException e) {
+            this.core.lang().send(sender, "core.reload.partial",
+                Placeholder.unparsed("time", String.valueOf(elapsedMs)));
+            moduleErrors.forEach((id, error) -> this.core.lang().send(sender, "core.module.failed",
+                Placeholder.unparsed("module", id),
+                Placeholder.unparsed("error", error)));
+            return 0;
+        } catch (ConfigException | RuntimeException | LinkageError e) {
             this.core.lang().send(sender, "core.reload.failed", Placeholder.unparsed("error", String.valueOf(e.getMessage())));
             this.core.getLogger().warning("Reload failed: " + e.getMessage());
+            return 0;
         }
-        return 1;
     }
 
     private int listModules(CommandSender sender) {
@@ -235,29 +236,32 @@ public final class SealCommand {
         return 1;
     }
 
-    private void enableModule(CommandSender sender, SealModule module) {
+    private boolean enableModule(CommandSender sender, SealModule module) {
         String error = this.core.modules().enable(module);
         if (error == null) {
             this.core.lang().send(sender, "core.module.enabled", Placeholder.unparsed("module", module.id()));
-        } else {
-            this.core.lang().send(sender, "core.module.failed",
-                Placeholder.unparsed("module", module.id()), Placeholder.unparsed("error", error));
+            return true;
         }
+        this.core.lang().send(sender, "core.module.failed",
+            Placeholder.unparsed("module", module.id()), Placeholder.unparsed("error", error));
+        return false;
     }
 
-    private void disableModule(CommandSender sender, SealModule module) {
+    private boolean disableModule(CommandSender sender, SealModule module) {
         this.core.modules().disable(module);
         this.core.lang().send(sender, "core.module.disabled", Placeholder.unparsed("module", module.id()));
+        return true;
     }
 
-    private void reloadModule(CommandSender sender, SealModule module) {
+    private boolean reloadModule(CommandSender sender, SealModule module) {
         String error = this.core.modules().reload(module);
         if (error == null) {
             this.core.lang().send(sender, "core.module.reloaded", Placeholder.unparsed("module", module.id()));
-        } else {
-            this.core.lang().send(sender, "core.module.failed",
-                Placeholder.unparsed("module", module.id()), Placeholder.unparsed("error", error));
+            return true;
         }
+        this.core.lang().send(sender, "core.module.failed",
+            Placeholder.unparsed("module", module.id()), Placeholder.unparsed("error", error));
+        return false;
     }
 
     private int debug(CommandSender sender) {

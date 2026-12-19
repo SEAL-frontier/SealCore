@@ -16,6 +16,7 @@ SealCore: all-in-one Economy SMP plugin for **Paper and Folia** (single jar, `fo
 ./gradlew runServer                  # Paper smoke test in run/
 ./gradlew runFolia                   # Folia smoke test in run-folia/
 ./gradlew runServer -PtestPlugins=/path/to/plugins   # also load ExcellentEconomy/nightcore/PlaceholderAPI/packetevents jars from that dir
+node test-bot/reload-test.js         # Mineflayer smoke test against localhost:25565 (MC 26.2)
 ```
 
 Toolchain JDK 25, but `options.release = 21`: do not use Java 22+ APIs/language features. Compiles against the lowest supported API (`paperApiVersion` in `gradle.properties`, 1.21.11) so one jar runs on 1.21.11 and 26.x. Unit tests only cover pure logic (no MockBukkit); keep testable logic free of server calls (e.g. `ModuleGraph`, `YamlFile.mergeDefaults`, `LangService.flatten`).
@@ -31,8 +32,8 @@ Toolchain JDK 25, but `options.release = 21`: do not use Java 22+ APIs/language 
 `SealCore` (JavaPlugin) builds core services in fixed order in `onEnable`: `ConfigService` → `SealScheduler` → `LangService` → `StorageService` → `HookManager` → `CommandService` → `ModuleManager`. Failure before modules disables the plugin. `reload()` re-reads config + lang, re-attaches hooks, then `modules.sync()`; storage settings are restart-only. Services are reached through accessors on `SealCore` (`core.lang()`, `core.hooks()`, ...).
 
 ### Modules (`core/module`)
-- Features live in `modules/<id>/` as `SealModule` subclasses, registered in `SealCore.onEnable` before `modules.freeze()`.
-- Each module owns `modules/<id>.yml` (bundled default at `src/main/resources/modules/<id>.yml`) and is toggled by `modules.<id>` in `config.yml`.
+- Features live in `modules/<id>/` as `SealModule` subclasses (11 modules: `economy`, `combat`, `teleport`, `rtp`, `home`, `team`, `auction`, `order`, `messages`, `misc`, `security`), registered in `SealCore.onEnable` before `modules.freeze()`.
+- Each module owns `modules/<id>/config.yml` (bundled default at `src/main/resources/modules/<id>/config.yml`; legacy `modules/<id>.yml` is fallback only) and is toggled by `modules.<id>` in `config.yml`.
 - Declare `requiredHooks()` and `dependsOn()`; `ModuleGraph` orders enable via topo sort. Failing modules become `FAILED`/`MISSING_HOOK`/`MISSING_DEPENDENCY` without affecting others.
 - Modules toggle at runtime, so register resources only through `listen()`, `track(SealTask)`, `registerPlaceholders()` (exposes `%sealcore_<moduleId>_<params>%`) so they release on disable.
 - `SealSubmodule<P>`: feature inside a module, toggled by `submodules.<id>.enabled` in the parent yml; config via `settings()`; register resources through the parent.
@@ -51,7 +52,7 @@ Shared Hikari pool (SQLite with pool size 1, or MySQL/MariaDB). `query`/`execute
 
 ### Config & language
 - `YamlFile` creates files from jar defaults and on each load merges missing keys (with comments) without overwriting user values. "Free sections" (user-owned maps, e.g. `hooks.excellent-economy.currencies`) are only seeded when absent. Adding a key to a bundled yml is enough to roll it out.
-- `CoreSettings` is an immutable record snapshot of `config.yml`; module-specific settings belong in `modules/<id>.yml`, not `config.yml`.
-- All player-facing text lives in `languages/*.yml` (MiniMessage). `en.yml` is the fallback for missing keys; add new keys to both `en.yml` and `vi.yml` (new bundled languages also go in `LangService.BUNDLED`). Use explicit MiniMessage hex tags in text; no configurable accent tag exists. Templates use `{PLACEHOLDER}` notation (auto-converted to MiniMessage tags). Send with `core.lang().send(sender, "key", Placeholder.unparsed(...))`; use `unparsed` for user-provided values.
-- Economy module: supports shorthand amounts (e.g. `10k`, `1.5m`, `2b`, `5t`) in commands via `MoneyFormat.parsePositiveAmount`. Syntax errors trigger `CommandUsage.send` with villager no sound and actionbar.
+- `CoreSettings` is an immutable record snapshot of `config.yml`; module-specific settings belong in `modules/<id>/config.yml`, not `config.yml`.
+- All player-facing text lives in `languages/*.yml` (MiniMessage). `config.yml` defaults to `vi.yml`; `en.yml` is the fallback for missing keys; add new keys to both `vi.yml` and `en.yml` (new bundled languages also go in `LangService.BUNDLED`). All bundled YAML comments are Vietnamese-only. Use explicit MiniMessage hex tags in text; no configurable accent tag exists. Templates use `{PLACEHOLDER}` notation (auto-converted to MiniMessage tags). Send with `core.lang().send(sender, "key", Placeholder.unparsed(...))`; use `unparsed` for user-provided values.
+- Economy module: supports shorthand amounts (e.g. `10k`, `1.5m`, `2b`, `5t`, `1q`) in commands via `MoneyFormat.parsePositiveAmount`. Syntax errors trigger `CommandUsage.send` with villager no sound and actionbar.
 - Yml files carry `config-version` for future migrations; `[restart]` comments mark keys that only apply after restart.

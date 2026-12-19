@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
+import org.bukkit.Sound;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Player;
@@ -18,6 +19,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
+import sealmc.swe3tie.sealcore.core.combat.DamagerResolver;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.hook.economy.CurrencyService;
 
@@ -42,9 +44,14 @@ public final class CombatListener implements Listener {
         this.core = module.core();
     }
 
+    public void clearSurrenders() {
+        this.surrenders.clear();
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player victim)) return;
+        if (this.surrenders.containsKey(victim.getUniqueId())) return;
 
         Player attacker = DamagerResolver.resolve(event.getDamager());
         if (attacker == null || attacker.getUniqueId().equals(victim.getUniqueId())) return;
@@ -81,7 +88,10 @@ public final class CombatListener implements Listener {
         if (killer == null) {
             EntityDamageEvent lastDamage = victim.getLastDamageCause();
             if (lastDamage instanceof EntityDamageByEntityEvent edbe) {
-                killer = DamagerResolver.resolve(edbe.getDamager());
+                Player resolved = DamagerResolver.resolve(edbe.getDamager());
+                if (resolved != null && resolved.isOnline()) {
+                    killer = resolved;
+                }
             }
         }
         // Only credit a remembered attacker while the victim is still tagged: a stale entry from an
@@ -145,31 +155,32 @@ public final class CombatListener implements Listener {
         // Register the surrender first: the death event fires from inside damage()/setHealth(0) and
         // rewrites the death message and pays the reward for victims listed here.
         this.surrenders.put(uuid, killerId);
-        if (this.core.scheduler().owns(killer)) {
-            // Clear the post-hit invulnerability window so the hit always lands at full strength.
-            player.setNoDamageTicks(0);
-            DamageSource source = DamageSource.builder(DamageType.PLAYER_ATTACK)
-                .withCausingEntity(killer)
-                .withDirectEntity(killer)
-                .build();
-            player.damage(player.getHealth() + player.getAbsorptionAmount(), source);
-        }
+        try {
+            if (this.core.scheduler().owns(killer)) {
+                // Clear the post-hit invulnerability window so the hit always lands at full strength.
+                player.setNoDamageTicks(0);
+                DamageSource source = DamageSource.builder(DamageType.PLAYER_ATTACK)
+                    .withCausingEntity(killer)
+                    .withDirectEntity(killer)
+                    .build();
+                player.damage(player.getHealth() + player.getAbsorptionAmount(), source);
+            }
 
-        // On Folia when killer is in a different region, or if another plugin cancelled damage(),
-        // finish the kill directly on the quitting player's region thread; onPlayerDeath still
-        // attributes the surrender and rewards via this.surrenders.
-        if (!player.isDead() && player.getHealth() > 0.0) {
-            player.setHealth(0.0);
-        }
-
-        if (this.surrenders.remove(uuid) != null) {
-            // No death event ever ran (the player was already being removed), so neither the reward
-            // nor the killer's release would happen otherwise. The entry is gone now, so this can
-            // never run twice.
-            this.endFight(player, killer);
-            this.handleKillReward(killer, player);
-            this.core.getLogger().warning("Combat log by " + player.getName()
-                + " raised no death event; kill credited to " + killer.getName() + " directly.");
+            // On Folia when killer is in a different region, or if another plugin cancelled damage(),
+            // finish the kill directly on the quitting player's region thread; onPlayerDeath still
+            // attributes the surrender and rewards via this.surrenders.
+            if (!player.isDead() && player.getHealth() > 0.0) {
+                player.setHealth(0.0);
+            }
+        } finally {
+            if (this.surrenders.remove(uuid) != null) {
+                // No death event ever ran (the player was already being removed or cancelled), so
+                // credit the kill directly once.
+                this.endFight(player, killer);
+                this.handleKillReward(killer, player);
+                this.core.getLogger().warning("Combat log by " + player.getName()
+                    + " raised no death event; kill credited to " + killer.getName() + " directly.");
+            }
         }
     }
 
@@ -201,11 +212,11 @@ public final class CombatListener implements Listener {
         if (!enabled) return;
         if (!this.core.hooks().isAvailable(Hook.PACKETEVENTS)) return;
 
-        List<Player> viewers = new ArrayList<>(2);
-        viewers.add(player);
+        List<Player> viewers = new ArrayList<>(1);
         if (killer != null && !killer.getUniqueId().equals(player.getUniqueId())) {
             viewers.add(killer);
         }
+        if (viewers.isEmpty()) return;
 
         try {
             FakeLightning.strike(player.getLocation(), viewers,
@@ -231,6 +242,7 @@ public final class CombatListener implements Listener {
             int timeLeft = this.module.timeLeftSeconds(player.getUniqueId());
             this.core.lang().send(player, "combat.blocked.chat",
                 Placeholder.unparsed("time_left", String.valueOf(timeLeft)));
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.8f, 1.0f);
         }
     }
 

@@ -14,12 +14,24 @@ import sealmc.swe3tie.sealcore.core.teleport.WarmupService;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.logging.Level;
+import java.util.regex.Pattern;
 
 /**
  * Coordinates warp creation/removal, warmup bypass world checks, and Folia-safe teleportation.
  */
 public final class WarpService {
+
+    private static final Pattern SAFE_WARP_NAME = Pattern.compile("^[a-zA-Z0-9_-]{1,32}$");
+    private static final Set<String> RESERVED_ALIASES = Set.of(
+        "sealcore", "sc", "warp", "warps", "home", "homes", "sethome", "delhome", "deletehome", "rmhome",
+        "tpa", "tpahere", "tpaccept", "tpcancel", "rtp", "wild", "team", "teams", "t",
+        "ah", "auction", "order", "donhang", "sell", "sel", "shop", "worth", "balance", "bal", "pay",
+        "msg", "w", "whisper", "tell", "r", "reply", "discord", "huongdan", "guide", "rank", "ranks",
+        "op", "deop", "stop", "restart", "reload", "rl", "lp", "luckperms", "ban", "kick", "give", "gamemode", "gm"
+    );
 
     private final WarpSubmodule submodule;
     private final SealCore core;
@@ -120,10 +132,22 @@ public final class WarpService {
 
     public boolean setWarp(@NotNull Player player, @NotNull String warpName, @Nullable String alias) {
         String cleanName = warpName.trim();
-        if (cleanName.isEmpty()) return false;
+        if (!SAFE_WARP_NAME.matcher(cleanName).matches()) {
+            this.sendErrorWithSound(player, "teleport.warp.invalid-name");
+            return false;
+        }
+
+        String normalizedAlias = WarpStore.normalizeAlias(alias);
+        if (normalizedAlias != null && (!SAFE_WARP_NAME.matcher(normalizedAlias).matches()
+            || RESERVED_ALIASES.contains(normalizedAlias.toLowerCase(Locale.ROOT)))) {
+            this.sendErrorWithSound(player, "teleport.warp.invalid-alias", Placeholder.unparsed("alias", normalizedAlias));
+            return false;
+        }
+
+        WarpStore.WarpEntry previous = this.submodule.store().findByName(cleanName);
+        boolean aliasChanged = previous != null && !java.util.Objects.equals(previous.alias(), normalizedAlias);
 
         Location loc = player.getLocation();
-        String normalizedAlias = WarpStore.normalizeAlias(alias);
         WarpStore.WarpEntry entry = new WarpStore.WarpEntry(
             cleanName,
             loc.getWorld().getName(),
@@ -135,23 +159,30 @@ public final class WarpService {
             normalizedAlias
         );
         this.submodule.store().put(entry);
-        try {
-            this.submodule.saveWarps();
-        } catch (IOException e) {
-            this.core.getLogger().log(Level.WARNING, "Failed to save warps.yml", e);
-        }
-
-        if (normalizedAlias != null) {
-            this.core.commands().refreshOnlinePlayers();
-            this.core.lang().send(
-                player,
-                "teleport.warp.set-with-alias",
-                Placeholder.unparsed("warp", cleanName),
-                Placeholder.unparsed("alias", normalizedAlias)
-            );
-        } else {
-            this.core.lang().send(player, "teleport.warp.set", Placeholder.unparsed("warp", cleanName));
-        }
+        this.core.scheduler().async(() -> {
+            try {
+                this.submodule.saveWarps();
+            } catch (IOException e) {
+                this.core.getLogger().log(Level.SEVERE, "Failed to save warps.yml", e);
+                this.sendErrorWithSound(player, "teleport.warp.save-failed");
+                return;
+            }
+            if (normalizedAlias != null || aliasChanged) {
+                this.core.scheduler().global(this.core.commands()::refreshOnlinePlayers);
+            }
+            this.runOnEntity(player, () -> {
+                if (normalizedAlias != null) {
+                    this.core.lang().send(
+                        player,
+                        "teleport.warp.set-with-alias",
+                        Placeholder.unparsed("warp", cleanName),
+                        Placeholder.unparsed("alias", normalizedAlias)
+                    );
+                } else {
+                    this.core.lang().send(player, "teleport.warp.set", Placeholder.unparsed("warp", cleanName));
+                }
+            });
+        });
         return true;
     }
 
@@ -161,15 +192,24 @@ public final class WarpService {
             this.core.lang().send(sender, "teleport.warp.not-found", Placeholder.unparsed("warp", warpName));
             return false;
         }
-        try {
-            this.submodule.saveWarps();
-        } catch (IOException e) {
-            this.core.getLogger().log(Level.WARNING, "Failed to save warps.yml", e);
-        }
-        if (removed.alias() != null) {
-            this.core.commands().refreshOnlinePlayers();
-        }
-        this.core.lang().send(sender, "teleport.warp.removed", Placeholder.unparsed("warp", removed.name()));
+        this.core.scheduler().async(() -> {
+            try {
+                this.submodule.saveWarps();
+            } catch (IOException e) {
+                this.core.getLogger().log(Level.SEVERE, "Failed to save warps.yml", e);
+                this.core.scheduler().global(() -> this.core.lang().send(sender, "teleport.warp.save-failed"));
+                return;
+            }
+            if (removed.alias() != null) {
+                this.core.scheduler().global(this.core.commands()::refreshOnlinePlayers);
+            }
+            Runnable notify = () -> this.core.lang().send(sender, "teleport.warp.removed", Placeholder.unparsed("warp", removed.name()));
+            if (sender instanceof Player player) {
+                this.runOnEntity(player, notify);
+            } else {
+                this.core.scheduler().global(notify);
+            }
+        });
         return true;
     }
 

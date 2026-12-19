@@ -1,7 +1,7 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Module: rtp / GUI: rtp-gui                                   │
+# │ SealCore - Giao diện module rtp                              │
 # ╰──────────────────────────────────────────────────────────────╯
-# All slots use 1-based numbering. MiniMessage supported.
+# Tất cả ô dùng chỉ số 1-based. Hỗ trợ MiniMessage.
 config-version: 1
 
 title: '<dark_gray>ᴅịᴄʜ ᴄʜᴜʏểɴ ɴɢẫᴜ ɴʜɪêɴ'
@@ -15,7 +15,7 @@ items:
     lore:
       - '<white>Nhấp để dịch chuyển ngẫu nhiên'
     locked-lore:
-      - '<red>Thế giới này hiện đang bị khóa'
+      - '<red>Thế giới này hiện đang bị khoá'
   nether:
     slot: 14
     material: NETHERRACK
@@ -23,7 +23,7 @@ items:
     lore:
       - '<white>Nhấp để dịch chuyển ngẫu nhiên'
     locked-lore:
-      - '<red>Thế giới này hiện đang bị khóa'
+      - '<red>Thế giới này hiện đang bị khoá'
   the-end:
     slot: 16
     material: END_STONE
@@ -31,4 +31,4 @@ items:
     lore:
       - '<white>Nhấp để dịch chuyển ngẫu nhiên'
     locked-lore:
-      - '<red>Thế giới này hiện đang bị khóa'
+      - '<red>Thế giới này hiện đang bị khoá'

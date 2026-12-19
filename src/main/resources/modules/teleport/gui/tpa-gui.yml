@@ -1,7 +1,7 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Module: teleport / GUI: tpa-gui                              │
+# │ SealCore - Giao diện TPA (teleport)                          │
 # ╰──────────────────────────────────────────────────────────────╯
-# All slots use 1-based numbering. MiniMessage supported.
+# Tất cả ô dùng chỉ số 1-based. Hỗ trợ MiniMessage.
 config-version: 1
 
 rows: 3

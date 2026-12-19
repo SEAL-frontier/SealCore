@@ -30,7 +30,7 @@ public record CombatConfig(
     public static final boolean DEFAULT_PUNISH_QUIT = true;
     public static final boolean DEFAULT_QUIT_LIGHTNING = true;
     public static final Set<String> DEFAULT_BLOCKED_COMMANDS = Set.of(
-        "tpa", "tpahere", "tpaccept", "tpdeny", "tpcancel", "spawn", "home", "warp", "back", "rtp", "wild"
+        "tpa", "tpahere", "tpaccept", "tpdeny", "tpcancel", "spawn", "home", "homes", "warp", "back", "rtp", "wild"
     );
 
     public long killRewardCooldownMillis() {

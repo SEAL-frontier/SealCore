@@ -157,10 +157,17 @@ public final class WarmupService implements Listener {
         boolean hasBypassPerm = !cfg.bypassPermission().isBlank()
             && player.hasPermission(cfg.bypassPermission());
         if (shouldBypass(cfg.seconds(), hasBypassPerm)) {
-            if (onStartPrepare != null) {
-                onStartPrepare.run();
-            }
-            onComplete.accept(player);
+            this.runOnEntity(player, () -> {
+                if (this.isInCombatBlocked(player)) {
+                    runQuietly(onCancel);
+                    this.sendCombatBlocked(player);
+                    return;
+                }
+                if (onStartPrepare != null) {
+                    onStartPrepare.run();
+                }
+                onComplete.accept(player);
+            });
             return true;
         }
 
@@ -329,12 +336,13 @@ public final class WarmupService implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerMove(@NotNull PlayerMoveEvent event) {
-        if (!this.core.settings().warmup().cancelOnMove()) return;
+        if (this.active.isEmpty() || !this.core.settings().warmup().cancelOnMove()) return;
         Player player = event.getPlayer();
         WarmupSession session = this.active.get(player.getUniqueId());
         if (session == null) return;
 
         Location to = event.getTo();
+        if (to.getWorld() == null) return;
         if (hasMovedBlock(
             session.worldId,
             session.startX,
@@ -400,6 +408,7 @@ public final class WarmupService implements Listener {
             if (player.isOnline()) task.run();
             return;
         }
+        if (!this.core.isEnabled()) return;
         this.core.scheduler().entity(player, () -> {
             if (player.isOnline()) task.run();
         });

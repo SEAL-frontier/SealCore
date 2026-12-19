@@ -1,7 +1,9 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ SealCore - team GUI configuration                            │
+# │ SealCore - Cấu hình giao diện module team                    │
 # ╰──────────────────────────────────────────────────────────────╯
-# Slots use 1-based indexing (1..54 for 6-row GUI, 1..27 for 3-row GUI).
+# Số thứ tự ô dùng hệ 1-based (1..54 cho GUI 6 hàng, 1..27 cho GUI 3 hàng).
+
+config-version: 1
 
 main:
   rows: 6
@@ -85,8 +87,8 @@ main:
       slot: 54
       material: IRON_SWORD
       name: '<#9CC0D9>ᴘᴠᴘ'
-      status-on: '<b><green>ʙẬᴛ</b>'
-      status-off: '<b><red>ᴛắᴛ</b>'
+      status-on: '<green><b>ʙậᴛ</b></green>'
+      status-off: '<red><b>ᴛắᴛ</b></red>'
       lore:
         - '<white>Trạng thái: {STATUS}'
 
@@ -95,7 +97,7 @@ edit-member:
   title: '<dark_gray>ᴄʜỉɴʜ ѕửᴀ {PLAYER_SMALL_CAPS}'
   enabled-material: LIME_DYE
   disabled-material: GRAY_DYE
-  status-enabled: '<green>ʙẬᴛ'
+  status-enabled: '<green>ʙậᴛ'
   status-disabled: '<red>ᴛắᴛ'
   permissions:
     invite:

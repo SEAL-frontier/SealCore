@@ -192,6 +192,15 @@ public final class TpaRequestStore {
         this.cooldowns.put(senderId, nowMs);
     }
 
+    public void purgeExpiredCooldowns(long cooldownSeconds, long nowMs) {
+        if (cooldownSeconds <= 0L) {
+            this.cooldowns.clear();
+            return;
+        }
+        long totalMs = cooldownSeconds * 1000L;
+        this.cooldowns.entrySet().removeIf(entry -> nowMs - entry.getValue() >= totalMs);
+    }
+
     public synchronized void clear() {
         this.requests.clear();
         this.cooldowns.clear();

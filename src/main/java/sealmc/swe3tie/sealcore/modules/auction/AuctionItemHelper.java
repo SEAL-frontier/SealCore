@@ -110,7 +110,8 @@ public final class AuctionItemHelper {
         ItemMeta meta = copy.getItemMeta();
         if (meta != null) {
             if (!meta.hasDisplayName()) {
-                meta.displayName(lang.parse("<white>" + fallbackName, viewer)
+                meta.displayName(lang.parse("<white><name>", viewer,
+                    net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("name", fallbackName))
                     .decoration(TextDecoration.ITALIC, false));
             }
             List<Component> lore = new ArrayList<>(loreTemplates.size());

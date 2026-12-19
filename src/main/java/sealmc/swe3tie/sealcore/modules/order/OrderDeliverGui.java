@@ -8,6 +8,8 @@ import org.bukkit.inventory.InventoryHolder;
 import org.jetbrains.annotations.NotNull;
 import sealmc.swe3tie.sealcore.modules.order.OrderGuiConfig.DeliverConfig;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 /**
  * 4-row free-placement delivery GUI. On close/ESC, all matching items (including inside Shulker Boxes)
  * are delivered to the order, invalid/excess items and Shulker Boxes are returned, and the viewer
@@ -21,8 +23,8 @@ public final class OrderDeliverGui {
     public static final class Holder implements InventoryHolder {
         private final Player viewer;
         private final String orderId;
+        private final AtomicBoolean processed = new AtomicBoolean();
         private Inventory inventory;
-        private boolean processed;
 
         public Holder(@NotNull Player viewer, @NotNull String orderId) {
             this.viewer = viewer;
@@ -40,9 +42,7 @@ public final class OrderDeliverGui {
         }
 
         public boolean markProcessed() {
-            if (this.processed) return false;
-            this.processed = true;
-            return true;
+            return this.processed.compareAndSet(false, true);
         }
 
         public void setInventory(@NotNull Inventory inventory) {

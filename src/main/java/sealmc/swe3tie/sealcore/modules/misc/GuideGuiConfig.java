@@ -20,7 +20,7 @@ public record GuideGuiConfig(
     @NotNull Map<Integer, GuideSlotItem> items
 ) {
 
-    public static final String DEFAULT_TITLE = "<!italic><#3f3f3f>ᴛʜôɴɢ ᴛɪɴ ѕᴇʀᴠᴇʀ";
+    public static final String DEFAULT_TITLE = "<!italic><dark_gray>ᴛʜôɴɢ ᴛɪɴ ѕᴇʀᴠᴇʀ";
     public static final int DEFAULT_ROWS = 3;
 
     public GuideGuiConfig {
@@ -60,7 +60,7 @@ public record GuideGuiConfig(
         for (String key : itemsSec.getKeys(false)) {
             ConfigurationSection sec = itemsSec.getConfigurationSection(key);
             if (sec == null) continue;
-            int slot = Math.clamp(sec.getInt("slot", 0), 0, size - 1);
+            int slot = Math.clamp(sec.getInt("slot", 1) - 1, 0, size - 1);
             Material material = MiscGuiHelper.parseMaterial(sec.getString("material"), Material.PAPER);
             String name = sec.getString("name", "");
             if (name == null) name = "";
@@ -154,7 +154,7 @@ public record GuideGuiConfig(
         putIfValid(map, size, new GuideSlotItem(
             15, Material.COMPARATOR, "<!italic><#9cc0d9>ᴄàɪ đặᴛ",
             List.of(
-                "<!italic><#FFFFFF>Thay đổi một số cài theo sở thích",
+                "<!italic><#FFFFFF>Thay đổi một số cài đặt theo sở thích",
                 "<!italic>",
                 "<!italic><#FFFFFF>Lệnh: <#9cc0d9>/ᴄᴀɪᴅᴀᴛ hoặc /ѕᴇᴛᴛɪɴɢѕ",
                 "<!italic>",

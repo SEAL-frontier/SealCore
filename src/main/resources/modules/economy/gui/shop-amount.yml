@@ -1,8 +1,8 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Module: economy / GUI: shop-amount                           │
+# │ SealCore - Giao diện chọn số lượng mua (/shop)               │
 # ╰──────────────────────────────────────────────────────────────╯
-# All slots use 1-based numbering. MiniMessage and {PLACEHOLDER} syntax supported.
-# Placeholders: {ITEM}, {BUYING_ITEM}, {AMOUNT}, {CURRENCY_PREFIX}, {PRICE_FORMATTED}, {CURRENCY_SUFFIX}, {MAX_VALUE}
+# Tất cả ô dùng chỉ số 1-based. Hỗ trợ MiniMessage và {PLACEHOLDER}.
+# Placeholder: {ITEM}, {BUYING_ITEM}, {AMOUNT}, {CURRENCY_PREFIX}, {PRICE_FORMATTED}, {CURRENCY_SUFFIX}, {MAX_VALUE}
 
 config-version: 2
 

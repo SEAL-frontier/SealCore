@@ -51,6 +51,7 @@ public final class HomeRenameService implements Listener {
         player.closeInventory();
 
         if (renameCfg.preferVirtualSign() && this.core.virtualSign().open(
+            "home",
             player,
             renameCfg.signLines(),
             renameCfg.timeoutSeconds(),
@@ -107,7 +108,7 @@ public final class HomeRenameService implements Listener {
         if (!this.module.isActive() || !player.isOnline()) return;
 
         String trimmed = rawInput.trim();
-        if (isChatFallback && trimmed.equalsIgnoreCase("cancel")) {
+        if ((!isChatFallback && trimmed.isEmpty()) || (isChatFallback && trimmed.equalsIgnoreCase("cancel"))) {
             this.core.lang().send(player, "home.rename-cancelled");
             HomeGui.open(player, this.module);
             return;
@@ -141,7 +142,10 @@ public final class HomeRenameService implements Listener {
         }
 
         HomeEntry updated = current.withName(normalizedName, System.currentTimeMillis());
-        store.save(updated);
+        store.save(updated).exceptionally(err -> {
+            this.core.getLogger().log(java.util.logging.Level.SEVERE, "Failed to persist home rename for " + player.getName(), err);
+            return null;
+        });
 
         if (normalizedName == null) {
             this.core.lang().send(player, "home.rename-reset", Placeholder.unparsed("name", String.valueOf(slot)));
@@ -157,7 +161,7 @@ public final class HomeRenameService implements Listener {
         if (removed != null && removed.timeoutTask != null) {
             removed.timeoutTask.cancel();
         }
-        this.core.virtualSign().clearPlayer(playerId);
+        this.core.virtualSign().clearPlayer("home", playerId);
     }
 
     public void clearAll() {
@@ -167,6 +171,6 @@ public final class HomeRenameService implements Listener {
             }
         }
         this.pendingChat.clear();
-        this.core.virtualSign().clearAll();
+        this.core.virtualSign().clearByOwner("home");
     }
 }

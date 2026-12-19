@@ -227,7 +227,7 @@ public record AuctionGuiConfig(
 
         ConfigurationSection items = sec != null ? sec.getConfigurationSection("items") : null;
         ButtonTemplate prev = loadButton(items != null ? items.getConfigurationSection("previous-page") : null,
-            46, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ", List.of("<white>Nhấp để quay về trang trước"));
+            46, rows * 9, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ", List.of("<white>Nhấp để quay về trang trước"));
 
         ConfigurationSection sortSec = items != null ? items.getConfigurationSection("sort") : null;
         Map<AuctionSort, String> sortLabels = new EnumMap<>(AuctionSort.class);
@@ -260,11 +260,11 @@ public record AuctionGuiConfig(
         );
 
         ButtonTemplate refresh = loadButton(items != null ? items.getConfigurationSection("refresh") : null,
-            50, Material.ANVIL, "<#9CC0D9>ᴄʜợ ᴛʀờɪ", List.of("<white>Nhấp để làm mới"));
+            50, rows * 9, Material.ANVIL, "<#9CC0D9>ᴄʜợ ᴛʀờɪ", List.of("<white>Nhấp để làm mới"));
 
         ConfigurationSection searchSec = items != null ? items.getConfigurationSection("search") : null;
         SearchButtonConfig search = new SearchButtonConfig(
-            clampSlot(searchSec != null ? searchSec.getInt("slot", 51) : 51, 54),
+            clampSlot(searchSec != null ? searchSec.getInt("slot", 51) : 51, rows * 9),
             parseMaterial(str(searchSec, "material", "OAK_SIGN"), Material.OAK_SIGN),
             str(searchSec, "name", "<#9CC0D9>ᴛìᴍ ᴋɪếᴍ"),
             strList(searchSec, "lore", List.of("<white>Nhấp để tìm kiếm")),
@@ -276,10 +276,10 @@ public record AuctionGuiConfig(
         );
 
         ButtonTemplate yourItems = loadButton(items != null ? items.getConfigurationSection("your-items") : null,
-            52, Material.CHEST, "<#9CC0D9>ᴋʜᴏ đồ", List.of("<white>Nhấp để xem vật phẩm đang bán của bạn"));
+            52, rows * 9, Material.CHEST, "<#9CC0D9>ᴋʜᴏ đồ", List.of("<white>Nhấp để xem vật phẩm đang bán của bạn"));
 
         ButtonTemplate next = loadButton(items != null ? items.getConfigurationSection("next-page") : null,
-            54, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ", List.of("<white>Nhấp để sang trang sau"));
+            54, rows * 9, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ", List.of("<white>Nhấp để sang trang sau"));
 
         return new MainConfig(rows, title, listingSlots, itemLore, prev, sort, filter, refresh, search, yourItems, next);
     }
@@ -288,7 +288,7 @@ public record AuctionGuiConfig(
         int rows = clampRows(sec != null ? sec.getInt("rows", 3) : 3, 3);
         String title = str(sec, "title", "<dark_gray>хáᴄ ɴʜậɴ ᴍᴜᴀ");
         ButtonTemplate cancel = loadButton(sec != null ? sec.getConfigurationSection("cancel") : null,
-            12, Material.RED_STAINED_GLASS_PANE, "<red>ʜᴜỷ ʙỏ", List.of("<white>Nhấp để huỷ"));
+            12, rows * 9, Material.RED_STAINED_GLASS_PANE, "<red>ʜᴜỷ ʙỏ", List.of("<white>Nhấp để huỷ"));
 
         ConfigurationSection previewSec = sec != null ? sec.getConfigurationSection("preview") : null;
         int previewSlot = clampSlot(previewSec != null ? previewSec.getInt("slot", 14) : 14, rows * 9);
@@ -299,7 +299,7 @@ public record AuctionGuiConfig(
         ));
 
         ButtonTemplate confirm = loadButton(sec != null ? sec.getConfigurationSection("confirm") : null,
-            16, Material.LIME_STAINED_GLASS_PANE, "<green>хáᴄ ɴʜậɴ",
+            16, rows * 9, Material.LIME_STAINED_GLASS_PANE, "<green>хáᴄ ɴʜậɴ",
             List.of("<white>Nhấp để mua vật phẩm với giá <green>${PRICE_FORMATTED}"));
 
         return new ConfirmBuyConfig(rows, title, cancel, previewSlot, previewLore, confirm);
@@ -308,7 +308,7 @@ public record AuctionGuiConfig(
     private static YourItemsConfig loadYourItems(@Nullable ConfigurationSection sec) {
         int rows = clampRows(sec != null ? sec.getInt("rows", 3) : 3, 3);
         String title = str(sec, "title", "<dark_gray>ᴋʜᴏ đồ");
-        int listingSlots = Math.max(1, Math.min(17, sec != null ? sec.getInt("listing-slots", 17) : 17));
+        int listingSlots = Math.max(1, Math.min(26, sec != null ? sec.getInt("listing-slots", 26) : 26));
         List<String> activeLore = strList(sec, "active-lore", List.of(
             "<white>Giá: <green>${PRICE_FORMATTED}",
             "<white>Hết hạn trong: <#9CC0D9>{EXPIRE_IN}",
@@ -325,7 +325,7 @@ public record AuctionGuiConfig(
             Material.MAP, "<#9CC0D9>đăɴɢ ʙáɴ ᴠậᴛ ᴘʜẩᴍ",
             List.of("<white>Nhấp để đăng bán vật phẩm mới", "<gray>Đang bán: <#9CC0D9>{COUNT}/{LIMIT}"));
         ButtonTemplate historyBtn = loadButton(sec != null ? sec.getConfigurationSection("history-button") : null,
-            27, Material.WRITTEN_BOOK, "<#9CC0D9>ʟịᴄʜ ѕử ɢɪᴀᴏ ᴅịᴄʜ",
+            27, rows * 9, Material.WRITTEN_BOOK, "<#9CC0D9>ʟịᴄʜ ѕử ɢɪᴀᴏ ᴅịᴄʜ",
             List.of("<white>Nhấp để xem lịch sử mua và bán của bạn"));
         return new YourItemsConfig(rows, title, listingSlots, activeLore, expiredLore, sellItem, historyBtn);
     }
@@ -333,7 +333,7 @@ public record AuctionGuiConfig(
     private static SellHopperConfig loadSellHopper(@Nullable ConfigurationSection sec) {
         String title = str(sec, "title", "<dark_gray>ᴄʜᴏ ᴠậᴛ ᴘʜẩᴍ ᴠàᴏ đâʏ để ʙáɴ");
         ButtonTemplate cancel = loadButton(sec != null ? sec.getConfigurationSection("cancel") : null,
-            1, Material.RED_STAINED_GLASS_PANE, "<red>ʜᴜỷ ʙỏ", List.of("<white>Nhấp để huỷ bỏ"));
+            1, 5, Material.RED_STAINED_GLASS_PANE, "<red>ʜᴜỷ ʙỏ", List.of("<white>Nhấp để huỷ bỏ"));
         int itemSlot = clampSlot(sec != null ? sec.getInt("item-slot", 3) : 3, 5);
         ItemTemplate placeholder = loadItemTemplate(sec != null ? sec.getConfigurationSection("placeholder") : null,
             Material.ITEM_FRAME, "<#9CC0D9>ᴄʜᴏ ᴠậᴛ ᴘʜẩᴍ ᴠàᴏ đâʏ để ʙáɴ",
@@ -343,7 +343,7 @@ public record AuctionGuiConfig(
             "<gray>Nhấp để lấy lại vật phẩm"
         ));
         ButtonTemplate confirm = loadButton(sec != null ? sec.getConfigurationSection("confirm") : null,
-            5, Material.LIME_STAINED_GLASS_PANE, "<green>хáᴄ ɴʜậɴ",
+            5, 5, Material.LIME_STAINED_GLASS_PANE, "<green>хáᴄ ɴʜậɴ",
             List.of("<white>Nhấp để xác nhận bán vật phẩm này"));
         return new SellHopperConfig(title, cancel, itemSlot, placeholder, stagedLore, confirm);
     }
@@ -360,12 +360,12 @@ public record AuctionGuiConfig(
         ));
         ConfigurationSection items = sec != null ? sec.getConfigurationSection("items") : null;
         ButtonTemplate prev = loadButton(items != null ? items.getConfigurationSection("previous-page") : null,
-            46, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ", List.of("<white>Nhấp để quay về trang trước"));
+            46, rows * 9, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ", List.of("<white>Nhấp để quay về trang trước"));
         ButtonTemplate refresh = loadButton(items != null ? items.getConfigurationSection("refresh") : null,
-            50, Material.WRITTEN_BOOK, "<#9CC0D9>ʟịᴄʜ ѕử ɢɪᴀᴏ ᴅịᴄʜ",
+            50, rows * 9, Material.WRITTEN_BOOK, "<#9CC0D9>ʟịᴄʜ ѕử ɢɪᴀᴏ ᴅịᴄʜ",
             List.of("<white>Tổng chi: <green>${TOTAL_SPENT_FORMATTED}", "<white>Tổng thu: <green>${TOTAL_EARNED_FORMATTED}"));
         ButtonTemplate next = loadButton(items != null ? items.getConfigurationSection("next-page") : null,
-            54, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ", List.of("<white>Nhấp để sang trang sau"));
+            54, rows * 9, Material.ARROW, "<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ", List.of("<white>Nhấp để sang trang sau"));
         return new HistoryConfig(rows, title, itemSlots, boughtLore, soldLore, prev, refresh, next);
     }
 
@@ -378,7 +378,8 @@ public record AuctionGuiConfig(
         @NotNull List<String> loreLines,
         @NotNull TagResolver... resolvers
     ) {
-        ItemStack stack = new ItemStack(material);
+        Material safeMat = material.isAir() || !material.isItem() ? Material.STONE : material;
+        ItemStack stack = new ItemStack(safeMat);
         ItemMeta meta = stack.getItemMeta();
         if (meta != null) {
             meta.displayName(lang.parse(name, viewer, resolvers).decoration(TextDecoration.ITALIC, false));
@@ -395,11 +396,12 @@ public record AuctionGuiConfig(
     private static ButtonTemplate loadButton(
         @Nullable ConfigurationSection sec,
         int defaultSlot,
+        int maxSlot,
         @NotNull Material defaultMat,
         @NotNull String defaultName,
         @NotNull List<String> defaultLore
     ) {
-        int slot = sec != null ? Math.max(1, sec.getInt("slot", defaultSlot)) : defaultSlot;
+        int slot = clampSlot(sec != null ? sec.getInt("slot", defaultSlot) : defaultSlot, maxSlot);
         Material mat = parseMaterial(str(sec, "material", defaultMat.name()), defaultMat);
         String name = str(sec, "name", defaultName);
         List<String> lore = strList(sec, "lore", defaultLore);

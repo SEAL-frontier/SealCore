@@ -72,7 +72,11 @@ public final class FakeLightning {
         soon.accept(() -> {
             for (Player viewer : viewers) {
                 if (viewer == null || !viewer.isOnline()) continue;
-                send(viewer, new WrapperPlayServerDestroyEntities(entityId));
+                try {
+                    send(viewer, new WrapperPlayServerDestroyEntities(entityId));
+                } catch (LinkageError | RuntimeException ignored) {
+                    // Ignore disconnect or PacketEvents teardown during delayed destroy.
+                }
             }
         });
     }

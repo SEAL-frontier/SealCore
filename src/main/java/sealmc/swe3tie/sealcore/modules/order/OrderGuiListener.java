@@ -151,7 +151,7 @@ public final class OrderGuiListener implements Listener {
     private void reopenLater(@NotNull Player player, @NotNull Runnable action) {
         if (!this.module.isActive()) return;
         this.module.core().scheduler().entityLater(player, () -> {
-            if (this.module.isActive() && player.isOnline()) {
+            if (this.module.isActive() && player.isOnline() && !player.isDead()) {
                 action.run();
             }
         }, null, 1L);

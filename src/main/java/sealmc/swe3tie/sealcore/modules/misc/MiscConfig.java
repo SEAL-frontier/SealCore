@@ -82,10 +82,17 @@ public record MiscConfig(
     }
 
     @NotNull
-    public static String formatConsoleCommand(@NotNull String template, @NotNull String playerName) {
+    public static String formatConsoleCommand(@NotNull String template, @NotNull String playerName, @NotNull String playerUuid) {
         return template
             .replace("{PLAYER}", playerName)
-            .replace("%player%", playerName);
+            .replace("%player%", playerName)
+            .replace("{UUID}", playerUuid)
+            .replace("%uuid%", playerUuid);
+    }
+
+    @NotNull
+    public static String formatConsoleCommand(@NotNull String template, @NotNull String playerName) {
+        return formatConsoleCommand(template, playerName, "");
     }
 
     @NotNull
@@ -147,10 +154,11 @@ public record MiscConfig(
                 ? pkgSec.getStringList("higher-permissions")
                 : (def != null ? def.higherPermissions() : List.of());
             boolean purchasable = pkgSec.getBoolean("purchasable", def == null || def.purchasable());
-            double price = Math.max(0.0, pkgSec.getDouble("price", def != null ? def.price() : 0.0));
+            double rawPrice = pkgSec.getDouble("price", def != null ? def.price() : 0.0);
+            double price = Double.isFinite(rawPrice) && rawPrice >= 0.0 ? rawPrice : (def != null ? def.price() : 0.0);
             String consoleCommand = notNullOr(
                 pkgSec.getString("console-command"),
-                def != null ? def.consoleCommand() : "lp user %player% parent set " + id
+                def != null ? def.consoleCommand() : "lp user %player% parent add " + id
             );
             String clickCommand = notNullOr(
                 pkgSec.getString("click-command"),
@@ -175,12 +183,12 @@ public record MiscConfig(
         Map<String, RankPackage> map = new LinkedHashMap<>();
         map.put("plus", new RankPackage(
             "plus",
-            "<#9cc0d9>ᴘʟᴜѕ",
+            "<#9CC0D9>ᴘʟᴜѕ",
             "sealcore.plus",
             List.of("sealcore.spark", "sealcore.prime"),
             true,
             30.0,
-            "lp user %player% parent set plus",
+            "lp user %player% parent add plus",
             ""
         ));
         map.put("spark", new RankPackage(
@@ -190,7 +198,7 @@ public record MiscConfig(
             List.of("sealcore.prime"),
             true,
             80.0,
-            "lp user %player% parent set spark",
+            "lp user %player% parent add spark",
             ""
         ));
         map.put("prime", new RankPackage(
@@ -200,7 +208,7 @@ public record MiscConfig(
             List.of(),
             true,
             150.0,
-            "lp user %player% parent set prime",
+            "lp user %player% parent add prime",
             ""
         ));
         map.put("media", new RankPackage(

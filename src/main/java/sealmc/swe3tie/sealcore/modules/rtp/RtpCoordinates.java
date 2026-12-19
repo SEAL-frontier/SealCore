@@ -32,6 +32,11 @@ public final class RtpCoordinates {
         Material.POWDER_SNOW,
         Material.COBWEB,
         Material.SCAFFOLDING,
+        Material.BIG_DRIPLEAF,
+        Material.CAULDRON,
+        Material.LAVA_CAULDRON,
+        Material.WATER_CAULDRON,
+        Material.POWDER_SNOW_CAULDRON,
         Material.END_PORTAL,
         Material.END_GATEWAY,
         Material.NETHER_PORTAL,
@@ -165,11 +170,14 @@ public final class RtpCoordinates {
             if (floor == Material.BEDROCK || feetY >= 123) {
                 return false;
             }
-            if (isHazardousNeighbor(col.materialAt(x + 1, feetY, z))
-                || isHazardousNeighbor(col.materialAt(x - 1, feetY, z))
-                || isHazardousNeighbor(col.materialAt(x, feetY, z + 1))
-                || isHazardousNeighbor(col.materialAt(x, feetY, z - 1))) {
-                return false;
+            for (int dy = 0; dy <= 2; dy++) {
+                int y = feetY + dy;
+                if (isHazardousNeighbor(col.materialAt(x + 1, y, z))
+                    || isHazardousNeighbor(col.materialAt(x - 1, y, z))
+                    || isHazardousNeighbor(col.materialAt(x, y, z + 1))
+                    || isHazardousNeighbor(col.materialAt(x, y, z - 1))) {
+                    return false;
+                }
             }
         } else if (dim == RtpDimension.THE_END) {
             int solidNeighbors = 0;

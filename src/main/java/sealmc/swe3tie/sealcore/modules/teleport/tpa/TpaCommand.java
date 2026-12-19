@@ -54,8 +54,10 @@ public final class TpaCommand {
             .then(Commands.argument("player", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
                     String rem = builder.getRemainingLowerCase();
-                    String selfName = ctx.getSource().getSender().getName();
+                    CommandSender sender = ctx.getSource().getSender();
+                    String selfName = sender.getName();
                     Bukkit.getOnlinePlayers().stream()
+                        .filter(online -> !(sender instanceof Player viewer) || viewer.canSee(online))
                         .map(Player::getName)
                         .filter(name -> !name.equalsIgnoreCase(selfName))
                         .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(rem))

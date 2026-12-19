@@ -65,12 +65,22 @@ public final class MiscCommand {
     private int executeDiscord(@NotNull CommandSender sender) {
         String url = this.module.miscConfig().discord().url();
         String shortUrl = stripProtocol(url);
-        this.module.core().lang().send(
-            sender,
-            "misc.discord.invite",
-            Placeholder.styling("discord_link", ClickEvent.openUrl(url)),
-            Placeholder.unparsed("url", shortUrl)
-        );
+        boolean validHttp = url.startsWith("https://") || url.startsWith("http://");
+        if (validHttp) {
+            this.module.core().lang().send(
+                sender,
+                "misc.discord.invite",
+                Placeholder.styling("discord_link", ClickEvent.openUrl(url)),
+                Placeholder.unparsed("url", shortUrl)
+            );
+        } else {
+            this.module.core().lang().send(
+                sender,
+                "misc.discord.invite",
+                Placeholder.styling("discord_link"),
+                Placeholder.unparsed("url", shortUrl)
+            );
+        }
         return 1;
     }
 

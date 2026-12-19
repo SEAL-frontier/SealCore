@@ -5,12 +5,17 @@ import org.jetbrains.annotations.Nullable;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /** Utility for parsing and formatting currency amounts in standard or compact representations. */
 public final class MoneyFormat {
 
     private static final String[] SUFFIXES = {"", "K", "M", "B", "T", "Q", "Qi", "Sx", "Sp", "Oc", "N", "Dc"};
+    private static final Pattern STRICT_DECIMAL = Pattern.compile("^\\d+(?:\\.\\d+)?$");
+    private static final BigDecimal THOUSAND = BigDecimal.valueOf(1_000);
 
     private MoneyFormat() {
     }
@@ -56,15 +61,15 @@ public final class MoneyFormat {
             }
         }
 
-        if (numPart.isEmpty()) return null;
+        if (numPart.isEmpty() || !STRICT_DECIMAL.matcher(numPart).matches()) return null;
 
         try {
             double baseValue = Double.parseDouble(numPart);
-            if (Double.isNaN(baseValue) || Double.isInfinite(baseValue) || baseValue <= 0D) {
+            if (!Double.isFinite(baseValue) || baseValue <= 0D) {
                 return null;
             }
             double total = baseValue * multiplier;
-            if (Double.isNaN(total) || Double.isInfinite(total) || total <= 0D) {
+            if (!Double.isFinite(total) || total <= 0D) {
                 return null;
             }
             return total;
@@ -79,16 +84,10 @@ public final class MoneyFormat {
      */
     @NotNull
     public static String formatStandard(double amount) {
-        if (Double.isNaN(amount) || Double.isInfinite(amount)) return "0";
+        if (!Double.isFinite(amount)) return "0";
         BigDecimal bd = BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros();
-        if (bd.scale() <= 0) {
-            return String.format(Locale.US, "%,d", bd.longValue());
-        }
-        long integerPart = bd.longValue();
-        String plain = bd.toPlainString();
-        int dot = plain.indexOf('.');
-        String fraction = dot >= 0 ? plain.substring(dot) : "";
-        return String.format(Locale.US, "%,d", integerPart) + fraction;
+        DecimalFormat df = new DecimalFormat("#,##0.##", DecimalFormatSymbols.getInstance(Locale.US));
+        return df.format(bd);
     }
 
     /**
@@ -98,7 +97,7 @@ public final class MoneyFormat {
      */
     @NotNull
     public static String formatCompact(double amount) {
-        if (Double.isNaN(amount) || Double.isInfinite(amount)) return "0";
+        if (!Double.isFinite(amount)) return "0";
         if (amount < 0D) return "-" + formatCompact(-amount);
         if (amount < 1000D) return formatStandard(amount);
 
@@ -107,6 +106,10 @@ public final class MoneyFormat {
 
         double base = amount / Math.pow(10D, exp * 3D);
         BigDecimal bd = BigDecimal.valueOf(base).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros();
+        while (bd.compareTo(THOUSAND) >= 0 && exp < SUFFIXES.length - 1) {
+            exp++;
+            bd = bd.divide(THOUSAND, 2, RoundingMode.HALF_UP).stripTrailingZeros();
+        }
         return bd.toPlainString() + SUFFIXES[exp];
     }
 }

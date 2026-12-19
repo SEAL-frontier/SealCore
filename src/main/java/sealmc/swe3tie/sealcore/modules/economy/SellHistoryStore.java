@@ -5,11 +5,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.core.storage.StorageService;
 
-import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -37,6 +34,7 @@ public final class SellHistoryStore {
 
     private final StorageService storage;
     private final ConcurrentMap<UUID, List<SellHistoryEntry>> cache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<UUID, java.util.concurrent.atomic.AtomicLong> epochs = new ConcurrentHashMap<>();
 
     public SellHistoryStore(@NotNull StorageService storage) {
         this.storage = storage;
@@ -61,13 +59,13 @@ public final class SellHistoryStore {
                     ps.setString(4, item.potionType());
                     ps.setString(5, item.category() != null ? item.category().id() : null);
                     ps.setInt(6, item.amount());
-                    ps.setDouble(7, item.totalPrice());
+                    ps.setDouble(7, Double.isFinite(item.totalPrice()) ? item.totalPrice() : 0D);
                     ps.setLong(8, item.soldAt());
                     ps.addBatch();
                 }
                 ps.executeBatch();
             }
-            this.cache.remove(playerId);
+            this.invalidate(playerId);
         });
     }
 
@@ -75,6 +73,7 @@ public final class SellHistoryStore {
     public CompletableFuture<List<SellHistoryEntry>> load(@NotNull UUID playerId) {
         List<SellHistoryEntry> cached = this.cache.get(playerId);
         if (cached != null) return CompletableFuture.completedFuture(cached);
+        long epoch = this.currentEpoch(playerId);
 
         return this.storage.query(connection -> {
             String sql = "SELECT id, material, custom_name, potion_type, category, amount, total_price, sold_at FROM "
@@ -102,20 +101,29 @@ public final class SellHistoryStore {
                 }
             }
             List<SellHistoryEntry> immutable = List.copyOf(list);
-            this.cache.put(playerId, immutable);
+            if (epoch == this.currentEpoch(playerId)) {
+                this.cache.put(playerId, immutable);
+            }
             return immutable;
         });
     }
 
+    private long currentEpoch(@NotNull UUID playerId) {
+        var counter = this.epochs.get(playerId);
+        return counter == null ? 0L : counter.get();
+    }
+
     public void evict(@NotNull UUID playerId) {
-        this.cache.remove(playerId);
+        this.invalidate(playerId);
     }
 
     public void invalidate(@NotNull UUID playerId) {
+        this.epochs.computeIfAbsent(playerId, ignored -> new java.util.concurrent.atomic.AtomicLong()).incrementAndGet();
         this.cache.remove(playerId);
     }
 
     public void clear() {
+        this.epochs.clear();
         this.cache.clear();
     }
 }

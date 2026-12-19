@@ -26,6 +26,11 @@ public final class MiscModule extends SealModule {
     }
 
     @Override
+    protected @NotNull java.util.Collection<String> freeSections() {
+        return java.util.List.of("rank.packages");
+    }
+
+    @Override
     protected void onRegisterCommands() {
         this.miscConfig = MiscConfig.load(this.config());
         this.command.register();

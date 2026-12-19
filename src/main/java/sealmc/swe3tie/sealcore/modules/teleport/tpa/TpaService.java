@@ -99,9 +99,10 @@ public final class TpaService {
 
         String receiverKey = type == TpaType.TPA ? "teleport.tpa.received.tpa-chat" : "teleport.tpa.received.tpahere-chat";
         String senderName = sender.getName();
+        String acceptCmd = cfg.tpacceptCommand().name();
         this.runOnEntity(target, () -> {
             Component msg = this.core.lang().component(receiverKey, target, Placeholder.unparsed("player", senderName))
-                .clickEvent(ClickEvent.runCommand("/tpaccept " + senderName))
+                .clickEvent(ClickEvent.runCommand("/" + acceptCmd + " " + senderName))
                 .hoverEvent(HoverEvent.showText(this.core.lang().component("teleport.tpa.received.hover", target)));
             target.sendMessage(msg);
         });
@@ -113,6 +114,12 @@ public final class TpaService {
         this.runOnEntity(receiver, () ->
             this.core.lang().send(receiver, "teleport.tpa.declined", Placeholder.unparsed("player", removed.senderName()))
         );
+        Player sender = Bukkit.getPlayer(senderId);
+        if (sender != null && sender.isOnline()) {
+            this.runOnEntity(sender, () ->
+                this.core.lang().send(sender, "teleport.tpa.declined-sender", Placeholder.unparsed("player", receiver.getName()))
+            );
+        }
     }
 
     public void cancelRequest(@NotNull Player sender, @Nullable String targetName) {
@@ -187,7 +194,12 @@ public final class TpaService {
         }
 
         if (warmup.isWarmingUp(teleportee.getUniqueId())) {
-            this.sendErrorWithSound(receiver, "core.warmup.already-teleporting");
+            if (teleportee.getUniqueId().equals(receiver.getUniqueId())) {
+                this.sendErrorWithSound(receiver, "core.warmup.already-teleporting");
+            } else {
+                this.sendErrorWithSound(receiver, "teleport.tpa.target-already-teleporting",
+                    Placeholder.unparsed("player", teleportee.getName()));
+            }
             return;
         }
 
@@ -198,7 +210,20 @@ public final class TpaService {
 
         UUID teleporteeId = teleportee.getUniqueId();
         UUID destId = destination.getUniqueId();
+        String destName = destination.getName();
         this.activeDestinationByTeleportee.put(teleporteeId, destId);
+
+        boolean started = warmup.begin(
+            "tpa",
+            teleportee,
+            null,
+            tpPlayer -> this.executeLiveTeleport(tpPlayer, destId, destName),
+            () -> this.activeDestinationByTeleportee.remove(teleporteeId)
+        );
+        if (!started) {
+            this.activeDestinationByTeleportee.remove(teleporteeId);
+            return;
+        }
 
         this.runOnEntity(receiver, () ->
             this.core.lang().send(receiver, "teleport.tpa.accepted.receiver", Placeholder.unparsed("player", sender.getName()))
@@ -206,17 +231,6 @@ public final class TpaService {
         this.runOnEntity(sender, () ->
             this.core.lang().send(sender, "teleport.tpa.accepted.sender", Placeholder.unparsed("player", receiver.getName()))
         );
-
-        boolean started = warmup.begin(
-            "tpa",
-            teleportee,
-            null,
-            tpPlayer -> this.executeLiveTeleport(tpPlayer, destId, destination.getName()),
-            () -> this.activeDestinationByTeleportee.remove(teleporteeId)
-        );
-        if (!started) {
-            this.activeDestinationByTeleportee.remove(teleporteeId);
-        }
     }
 
     private void executeLiveTeleport(@NotNull Player teleportee, @NotNull UUID destId, @NotNull String fallbackDestName) {
@@ -234,6 +248,10 @@ public final class TpaService {
             if (!this.isSubmoduleActive() || !teleportee.isOnline()) return;
             if (!destPlayer.isOnline()) {
                 this.sendErrorWithSound(teleportee, "teleport.tpa.target-offline", Placeholder.unparsed("player", fallbackDestName));
+                return;
+            }
+            if (warmup.isInCombatBlocked(teleportee)) {
+                this.runOnEntity(teleportee, () -> warmup.sendCombatBlocked(teleportee));
                 return;
             }
             if (warmup.isInCombatBlocked(destPlayer)) {
@@ -283,7 +301,9 @@ public final class TpaService {
 
     public void tickMaintenance() {
         if (!this.isSubmoduleActive()) return;
-        this.store.purgeExpired(System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        this.store.purgeExpired(now);
+        this.store.purgeExpiredCooldowns(this.submodule.config().cooldownSeconds(), now);
 
         WarmupService warmup = this.core.warmup();
         for (Map.Entry<UUID, UUID> entry : this.activeDestinationByTeleportee.entrySet()) {

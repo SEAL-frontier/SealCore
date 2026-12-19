@@ -84,6 +84,7 @@ public final class OrderModule extends SealModule {
         OrderMainGui.closeAll();
         this.inputs.clearAll();
         this.service.clearAllRuntimeState();
+        this.store.flushSync(5L);
         this.store.clearCache();
     }
 
@@ -115,9 +116,17 @@ public final class OrderModule extends SealModule {
 
     @NotNull
     public OrderCategory resolveCategory(@NotNull Material material) {
+        return this.resolveCategory(new ItemStack(material));
+    }
+
+    @NotNull
+    public OrderCategory resolveCategory(@NotNull ItemStack item) {
+        if (item.getType() == Material.ENCHANTED_BOOK) {
+            return OrderCategory.BOOKS;
+        }
         ItemPriceService activePrices = this.findEnabledEconomyPriceService();
         ItemPriceService source = activePrices != null ? activePrices : this.fallbackPriceService;
-        SellCategory cat = source.category(new ItemStack(material));
+        SellCategory cat = source.category(item);
         return OrderCategory.fromSellCategory(cat);
     }
 

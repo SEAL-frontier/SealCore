@@ -45,4 +45,15 @@ class ModuleGraphTest {
     void selfDependencyIsACycle() {
         assertThrows(ModuleGraph.CycleException.class, () -> ModuleGraph.order(Map.of("a", Set.of("a"))));
     }
+
+    @Test
+    void cycleMessageSlicesOutNonCyclePrefix() {
+        var e = assertThrows(ModuleGraph.CycleException.class,
+            () -> ModuleGraph.order(Map.of(
+                "root", Set.of("a"),
+                "a", Set.of("b"),
+                "b", Set.of("a"))));
+        assertTrue(e.getMessage().endsWith("a -> b -> a"), e.getMessage());
+        assertTrue(!e.getMessage().contains("root ->"), e.getMessage());
+    }
 }

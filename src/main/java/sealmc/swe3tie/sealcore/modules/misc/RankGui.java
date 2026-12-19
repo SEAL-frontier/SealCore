@@ -119,7 +119,7 @@ public final class RankGui {
                 continue;
             }
             boolean owned = pkg.isOwnedOrHigher(player::hasPermission);
-            double price = itemCfg.priceOverride() != null ? itemCfg.priceOverride() : pkg.price();
+            double price = pkg.price();
             List<String> lore = itemCfg.combinedLore(owned);
             inv.setItem(itemCfg.slot(), MiscGuiHelper.buildItem(
                 itemCfg.material(),

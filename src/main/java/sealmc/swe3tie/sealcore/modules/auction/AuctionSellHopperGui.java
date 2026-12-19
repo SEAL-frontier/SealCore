@@ -14,7 +14,7 @@ import sealmc.swe3tie.sealcore.modules.auction.AuctionGuiConfig.SellHopperConfig
 
 /**
  * 5-slot {@link InventoryType#HOPPER} GUI for staging an item to sell before entering its price.
- * Supports Shift+Click from player inventory and cursor placement on Slots 2, 3, and 4 (0-based 1, 2, 3).
+ * Supports Shift+Click from player inventory and cursor placement on the configured item slot.
  */
 public final class AuctionSellHopperGui {
 
@@ -110,8 +110,8 @@ public final class AuctionSellHopperGui {
         inv.setItem(cfg.confirm().zeroBasedSlot(), cfg.confirm().createItem(player, lang));
     }
 
-    public static boolean isStagingTargetSlot(int zeroBasedSlot) {
-        return zeroBasedSlot >= 1 && zeroBasedSlot <= 3;
+    public static boolean isStagingTargetSlot(int zeroBasedSlot, @NotNull SellHopperConfig cfg) {
+        return zeroBasedSlot == cfg.zeroBasedItemSlot();
     }
 
     public static void handleTopClick(@NotNull Holder holder, int rawSlot, @NotNull Player player,
@@ -138,7 +138,7 @@ public final class AuctionSellHopperGui {
             return;
         }
 
-        if (isStagingTargetSlot(rawSlot)) {
+        if (isStagingTargetSlot(rawSlot, cfg)) {
             ItemStack cursor = event.getCursor();
             if (!AuctionItemHelper.isEmpty(cursor)) {
                 ItemStack toStage = cursor.clone();
@@ -147,7 +147,7 @@ public final class AuctionSellHopperGui {
                 refreshDisplay(holder.getInventory(), player, cfg, module);
                 return;
             }
-            if (rawSlot == cfg.zeroBasedItemSlot() && module.sellSessions().hasStaged(player.getUniqueId())) {
+            if (module.sellSessions().hasStaged(player.getUniqueId())) {
                 module.sellSessions().returnStagedIfPresent(player, module);
                 player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.7f, 1.1f);
                 refreshDisplay(holder.getInventory(), player, cfg, module);
@@ -157,16 +157,15 @@ public final class AuctionSellHopperGui {
 
     public static void closeAll(@NotNull AuctionModule module) {
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (player.getOpenInventory().getTopInventory().getHolder() instanceof Holder holder) {
-                holder.suppressCloseReturn();
-                module.sellSessions().returnStagedIfPresent(player, null);
-                module.core().scheduler().entity(player, () -> {
-                    if (player.getOpenInventory().getTopInventory().getHolder() instanceof Holder h) {
-                        h.suppressCloseReturn();
-                        player.closeInventory();
-                    }
-                });
-            }
+            module.core().scheduler().entity(player, () -> {
+                if (player.getOpenInventory().getTopInventory().getHolder() instanceof Holder h) {
+                    h.suppressCloseReturn();
+                    module.sellSessions().returnStagedIfPresent(player, null);
+                    player.closeInventory();
+                } else {
+                    module.sellSessions().returnStagedIfPresent(player, null);
+                }
+            });
         }
     }
 }

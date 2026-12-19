@@ -22,20 +22,18 @@ public final class RankBuyConfirmGui {
 
     public static final class Holder implements InventoryHolder {
         private final Player player;
-        private final MiscConfig.RankPackage rankPackage;
-        private final double price;
+        private final String packageId;
         private final RankGuiConfig.ConfirmConfig confirmConfig;
         private Inventory inventory;
+        private boolean returnOnClose = true;
 
         public Holder(
             @NotNull Player player,
-            @NotNull MiscConfig.RankPackage rankPackage,
-            double price,
+            @NotNull String packageId,
             @NotNull RankGuiConfig.ConfirmConfig confirmConfig
         ) {
             this.player = player;
-            this.rankPackage = rankPackage;
-            this.price = price;
+            this.packageId = packageId;
             this.confirmConfig = confirmConfig;
         }
 
@@ -45,17 +43,21 @@ public final class RankBuyConfirmGui {
         }
 
         @NotNull
-        public MiscConfig.RankPackage rankPackage() {
-            return this.rankPackage;
-        }
-
-        public double price() {
-            return this.price;
+        public String packageId() {
+            return this.packageId;
         }
 
         @NotNull
         public RankGuiConfig.ConfirmConfig confirmConfig() {
             return this.confirmConfig;
+        }
+
+        public void suppressCloseReturn() {
+            this.returnOnClose = false;
+        }
+
+        public boolean shouldReturnOnClose() {
+            return this.returnOnClose;
         }
 
         void setInventory(@NotNull Inventory inventory) {
@@ -109,7 +111,7 @@ public final class RankBuyConfirmGui {
 
         String titleRaw = MiscGuiHelper.applyPlaceholders(confirmCfg.titleFor(pkg.id()), placeholders);
         Component title = lang.parse(MiscGuiHelper.ensureNonItalic(titleRaw), player);
-        Holder holder = new Holder(player, pkg, price, confirmCfg);
+        Holder holder = new Holder(player, pkg.id(), confirmCfg);
         Inventory inv = Bukkit.createInventory(holder, confirmCfg.size(), title);
         holder.setInventory(inv);
 

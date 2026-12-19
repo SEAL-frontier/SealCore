@@ -16,7 +16,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 3-row "Your Orders" GUI showing up to 26 orders owned by the player plus a "New Order" button at slot 27.
+ * 3-row "Your Orders" GUI showing up to 27 orders owned by the player. When below the player's
+ * order limit and fewer than 27 orders are shown, slot 27 displays the "New Order" button.
  */
 public final class OrderYourOrdersGui {
 
@@ -82,14 +83,18 @@ public final class OrderYourOrdersGui {
 
         long now = System.currentTimeMillis();
         List<BuyOrder> own = module.store().ordersByOwner(player.getUniqueId());
-        int limit = Math.min(cfg.orderSlots(), own.size());
-        for (int i = 0; i < limit; i++) {
+        int shown = Math.min(cfg.orderSlots(), own.size());
+        for (int i = 0; i < shown; i++) {
             BuyOrder order = own.get(i);
             inv.setItem(i, OrderItemDisplay.buildOrderItem(order, player, cfg.itemName(), cfg.itemLore(), now, module));
             holder.slotOrderIds.put(i, order.id());
         }
 
-        inv.setItem(cfg.newOrder().zeroBasedSlot(), cfg.newOrder().createItem(player, module.core().lang()));
+        int orderLimit = module.service().resolveLimit(player);
+        int newOrderSlot = cfg.newOrder().zeroBasedSlot();
+        if (own.size() < orderLimit && !holder.slotOrderIds.containsKey(newOrderSlot)) {
+            inv.setItem(newOrderSlot, cfg.newOrder().createItem(player, module.core().lang()));
+        }
         player.openInventory(inv);
     }
 
@@ -97,22 +102,27 @@ public final class OrderYourOrdersGui {
         Player player = holder.viewer();
         YourOrdersConfig cfg = holder.config();
 
+        String orderId = holder.orderIdAt(rawSlot);
+        if (orderId != null) {
+            holder.suppressCloseReturn();
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.0f);
+            OrderEditGui.open(player, orderId, module);
+            return;
+        }
+
         if (rawSlot == cfg.newOrder().zeroBasedSlot()) {
             if (!player.hasPermission(module.orderConfig().command().createPermission())) {
                 module.core().lang().send(player, "core.no-permission");
                 return;
             }
+            int ownCount = module.store().countOrdersByOwner(player.getUniqueId());
+            if (ownCount >= module.service().resolveLimit(player)) {
+                return;
+            }
             holder.suppressCloseReturn();
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.1f);
             OrderNewGui.open(player, module);
-            return;
         }
-
-        String orderId = holder.orderIdAt(rawSlot);
-        if (orderId == null) return;
-        holder.suppressCloseReturn();
-        player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.0f);
-        OrderEditGui.open(player, orderId, module);
     }
 
     public static void closeAll() {

@@ -79,6 +79,15 @@ public final class RtpSpotCache {
         this.cooldowns.put(playerId, nowMs);
     }
 
+    public void purgeExpiredCooldowns(long cooldownSeconds, long nowMs) {
+        if (cooldownSeconds <= 0L) {
+            this.cooldowns.clear();
+            return;
+        }
+        long totalMs = cooldownSeconds * 1000L;
+        this.cooldowns.entrySet().removeIf(entry -> nowMs - entry.getValue() >= totalMs);
+    }
+
     public void clear() {
         this.clearSpots();
         this.cooldowns.clear();

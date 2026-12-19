@@ -84,8 +84,9 @@ public final class ShopCommand implements Listener {
         return 1;
     }
 
-    @EventHandler(priority = EventPriority.HIGH)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onInventoryClick(@NotNull InventoryClickEvent event) {
+        if (!this.module.isActive()) return;
         Inventory top = event.getView().getTopInventory();
         if (!(event.getWhoClicked() instanceof Player player)) return;
 
@@ -116,8 +117,9 @@ public final class ShopCommand implements Listener {
         if (inv.getHolder() instanceof ShopAmountGui.Holder amountHolder) {
             if (amountHolder.consumeSuppressedClose()) return;
             if (event.getReason() != InventoryCloseEvent.Reason.PLAYER) return;
+            if (!this.module.isActive()) return;
             this.module.core().scheduler().entityLater(player, () -> {
-                if (!player.isOnline()) return;
+                if (!this.module.isActive() || !player.isOnline() || player.isDead()) return;
                 ShopCategoryGui.open(player, this.module, amountHolder.categoryId());
             }, null, 1L);
             return;
@@ -126,8 +128,9 @@ public final class ShopCommand implements Listener {
         if (inv.getHolder() instanceof ShopCategoryGui.Holder catHolder) {
             if (catHolder.consumeSuppressedClose()) return;
             if (event.getReason() != InventoryCloseEvent.Reason.PLAYER) return;
+            if (!this.module.isActive()) return;
             this.module.core().scheduler().entityLater(player, () -> {
-                if (!player.isOnline()) return;
+                if (!this.module.isActive() || !player.isOnline() || player.isDead()) return;
                 ShopMainGui.open(player, this.module);
             }, null, 1L);
         }

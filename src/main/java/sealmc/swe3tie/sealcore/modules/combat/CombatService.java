@@ -8,11 +8,13 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
-/** Pure state tracking active combat expiration per player. Thread-safe. */
+/** Pure state tracking active combat expiration and last attacker per player. Thread-safe. */
 public final class CombatService {
 
-    private final ConcurrentMap<UUID, Long> expiryMillis = new ConcurrentHashMap<>();
-    private final ConcurrentMap<UUID, UUID> lastAttackers = new ConcurrentHashMap<>();
+    private record CombatState(long expiryMillis, @Nullable UUID lastAttacker) {
+    }
+
+    private final ConcurrentMap<UUID, CombatState> states = new ConcurrentHashMap<>();
 
     public void enterCombat(@NotNull UUID a, @NotNull UUID b, long durationMs) {
         long now = System.currentTimeMillis();
@@ -20,19 +22,22 @@ public final class CombatService {
     }
 
     public void enterCombat(@NotNull UUID attacker, @NotNull UUID victim, long durationMs, long nowMillis) {
-        this.enterCombat(attacker, durationMs, nowMillis);
-        this.enterCombat(victim, durationMs, nowMillis);
-        this.lastAttackers.put(victim, attacker);
+        long newExpiry = nowMillis + Math.max(0L, durationMs);
+        this.states.compute(attacker, (id, existing) ->
+            new CombatState(newExpiry, existing != null && nowMillis < existing.expiryMillis() ? existing.lastAttacker() : null));
+        this.states.put(victim, new CombatState(newExpiry, attacker));
     }
 
     @Nullable
     public UUID lastAttacker(@NotNull UUID uuid) {
-        return this.lastAttackers.get(uuid);
+        CombatState state = this.states.get(uuid);
+        return state == null ? null : state.lastAttacker();
     }
 
     public void enterCombat(@NotNull UUID uuid, long durationMs, long nowMillis) {
-        long newExpiry = nowMillis + Math.max(0, durationMs);
-        this.expiryMillis.put(uuid, newExpiry);
+        long newExpiry = nowMillis + Math.max(0L, durationMs);
+        this.states.compute(uuid, (id, existing) ->
+            new CombatState(newExpiry, existing != null && nowMillis < existing.expiryMillis() ? existing.lastAttacker() : null));
     }
 
     public boolean isInCombat(@NotNull UUID uuid) {
@@ -40,10 +45,10 @@ public final class CombatService {
     }
 
     public boolean isInCombat(@NotNull UUID uuid, long nowMillis) {
-        Long expiry = this.expiryMillis.get(uuid);
-        if (expiry == null) return false;
-        if (nowMillis >= expiry) {
-            this.expire(uuid, expiry);
+        CombatState state = this.states.get(uuid);
+        if (state == null) return false;
+        if (nowMillis >= state.expiryMillis()) {
+            this.states.remove(uuid, state);
             return false;
         }
         return true;
@@ -54,11 +59,11 @@ public final class CombatService {
     }
 
     public long timeLeftMillis(@NotNull UUID uuid, long nowMillis) {
-        Long expiry = this.expiryMillis.get(uuid);
-        if (expiry == null) return 0L;
-        long left = expiry - nowMillis;
-        if (left <= 0) {
-            this.expire(uuid, expiry);
+        CombatState state = this.states.get(uuid);
+        if (state == null) return 0L;
+        long left = state.expiryMillis() - nowMillis;
+        if (left <= 0L) {
+            this.states.remove(uuid, state);
             return 0L;
         }
         return left;
@@ -70,29 +75,20 @@ public final class CombatService {
 
     public int timeLeftSeconds(@NotNull UUID uuid, long nowMillis) {
         long left = this.timeLeftMillis(uuid, nowMillis);
-        if (left <= 0) return 0;
+        if (left <= 0L) return 0;
         return (int) Math.ceil(left / 1000.0);
     }
 
-    /** Expiry must drop the attacker too, or a death long after the fight would still be credited to them. */
-    private void expire(@NotNull UUID uuid, long expiry) {
-        if (this.expiryMillis.remove(uuid, expiry)) {
-            this.lastAttackers.remove(uuid);
-        }
-    }
-
     public boolean endCombat(@NotNull UUID uuid, @NotNull CombatEndReason reason) {
-        this.lastAttackers.remove(uuid);
-        return this.expiryMillis.remove(uuid) != null;
+        return this.states.remove(uuid) != null;
     }
 
     @NotNull
     public Set<UUID> activeCombatants() {
-        return Set.copyOf(this.expiryMillis.keySet());
+        return Set.copyOf(this.states.keySet());
     }
 
     public void clear() {
-        this.expiryMillis.clear();
-        this.lastAttackers.clear();
+        this.states.clear();
     }
 }

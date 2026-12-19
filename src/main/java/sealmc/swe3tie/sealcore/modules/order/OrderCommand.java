@@ -64,6 +64,9 @@ public final class OrderCommand {
         if (playerFilter != null && !playerFilter.isBlank()) {
             view.setSearchQuery(playerFilter);
             view.setPage(1);
+        } else if (!view.searchQuery().isEmpty()) {
+            view.setSearchQuery("");
+            view.setPage(1);
         }
         OrderMainGui.open(player, this.module);
         return 1;

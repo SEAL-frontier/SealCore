@@ -114,7 +114,10 @@ public final class HomeService implements Listener {
             loc.getPitch(),
             System.currentTimeMillis()
         );
-        this.module.store().save(entry);
+        this.module.store().save(entry).exceptionally(err -> {
+            this.core.getLogger().log(Level.SEVERE, "Failed to save home slot " + slot + " for " + player.getName(), err);
+            return null;
+        });
         this.core.lang().send(
             player,
             existing == null ? "home.set" : "home.updated",
@@ -188,7 +191,10 @@ public final class HomeService implements Listener {
                 loc.getPitch(),
                 System.currentTimeMillis()
             );
-            this.module.store().save(entry);
+            this.module.store().save(entry).exceptionally(err -> {
+                this.core.getLogger().log(Level.SEVERE, "Failed to save home slot " + freeSlot + " for " + player.getName(), err);
+                return null;
+            });
             this.core.lang().send(player, "home.set", Placeholder.unparsed("name", entry.displayName()));
             player.playSound(loc, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
         });
@@ -226,12 +232,18 @@ public final class HomeService implements Listener {
                 this.sendError(player, "home.not-found", Placeholder.unparsed("name", query.trim()));
                 return;
             }
-            HomeDeleteGui.open(player, entry, this.module);
+            HomeDeleteGui.open(player, entry, HomeDeleteGui.ReturnTarget.NONE, this.module);
         });
     }
 
     public void teleportToHome(@NotNull Player player, @NotNull HomeEntry entry) {
         if (!this.module.isActive()) return;
+
+        int limit = this.resolveLimit(player);
+        if (entry.slot() > limit) {
+            this.sendError(player, "home.slot-locked", Placeholder.unparsed("limit", String.valueOf(limit)));
+            return;
+        }
 
         World world = Bukkit.getWorld(entry.worldName());
         if (world == null) {
@@ -263,7 +275,10 @@ public final class HomeService implements Listener {
 
     public void deleteHome(@NotNull Player player, @NotNull HomeEntry entry) {
         if (!this.module.isActive()) return;
-        this.module.store().delete(player.getUniqueId(), entry.slot());
+        this.module.store().delete(player.getUniqueId(), entry.slot()).exceptionally(err -> {
+            this.core.getLogger().log(Level.SEVERE, "Failed to delete home slot " + entry.slot() + " for " + player.getName(), err);
+            return null;
+        });
         this.core.lang().send(player, "home.deleted", Placeholder.unparsed("name", entry.displayName()));
         player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.0f);
     }

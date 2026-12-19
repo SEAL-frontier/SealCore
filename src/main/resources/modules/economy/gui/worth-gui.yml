@@ -1,5 +1,5 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Module: economy - worth lookup GUI                           │
+# │ SealCore - Giao diện tra cứu giá bán (/worth)                │
 # ╰──────────────────────────────────────────────────────────────╯
 # Giao diện tra cứu danh mục giá bán từ prices.yml (/worth).
 # Tiêu đề hỗ trợ: {PAGE}, {CURRENT_PAGE}, {MAX_PAGE}.
@@ -7,7 +7,7 @@
 
 config-version: 1
 
-title: "ɢɪá ᴛʀị ᴠậᴛ ᴘʜẩᴍ — {PAGE}/{MAX_PAGE}"
+title: "<dark_gray>ɢɪá ᴛʀị ᴠậᴛ ᴘʜẩᴍ — {PAGE}/{MAX_PAGE}"
 rows: 6
 
 item-lore:

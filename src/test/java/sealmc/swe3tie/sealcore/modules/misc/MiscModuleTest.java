@@ -67,7 +67,7 @@ class MiscModuleTest {
         assertTrue(plus.isOwnedOrHigher(plusOnly::contains));
         assertFalse(spark.isOwnedOrHigher(plusOnly::contains));
         assertFalse(prime.isOwnedOrHigher(plusOnly::contains));
-        assertEquals("<#9cc0d9>ᴘʟᴜѕ", head.resolveRankLabel(plusOnly::contains));
+        assertEquals("<#9CC0D9>ᴘʟᴜѕ", head.resolveRankLabel(plusOnly::contains));
 
         Set<String> sparkPerms = Set.of("sealcore.spark");
         assertTrue(plus.isOwnedOrHigher(sparkPerms::contains));
@@ -85,12 +85,16 @@ class MiscModuleTest {
     @Test
     void consoleCommandFormatsPlayerPlaceholders() {
         assertEquals(
-            "lp user Steve parent set plus",
-            MiscConfig.formatConsoleCommand("lp user %player% parent set plus", "Steve")
+            "lp user Steve parent add plus",
+            MiscConfig.formatConsoleCommand("lp user %player% parent add plus", "Steve")
         );
         assertEquals(
-            "lp user Alex parent set prime",
-            MiscConfig.formatConsoleCommand("lp user {PLAYER} parent set prime", "Alex")
+            "lp user Alex parent add prime",
+            MiscConfig.formatConsoleCommand("lp user {PLAYER} parent add prime", "Alex")
+        );
+        assertEquals(
+            "lp user Steve 550e8400-e29b-41d4-a716-446655440000",
+            MiscConfig.formatConsoleCommand("lp user %player% %uuid%", "Steve", "550e8400-e29b-41d4-a716-446655440000")
         );
     }
 
@@ -98,7 +102,7 @@ class MiscModuleTest {
     void guideGuiDefaultsMatchExactMaterialsSlotsAndCommands() {
         GuideGuiConfig cfg = GuideGuiConfig.load(null);
         assertEquals(27, cfg.size());
-        assertEquals("<!italic><#3f3f3f>ᴛʜôɴɢ ᴛɪɴ ѕᴇʀᴠᴇʀ", cfg.title());
+        assertEquals("<!italic><dark_gray>ᴛʜôɴɢ ᴛɪɴ ѕᴇʀᴠᴇʀ", cfg.title());
         assertEquals(7, cfg.items().size());
 
         assertEquals(Material.LANTERN, cfg.items().get(10).material());
@@ -133,37 +137,37 @@ class MiscModuleTest {
         RankGuiConfig cfg = RankGuiConfig.load(null);
 
         assertEquals(36, cfg.main().size());
-        assertEquals("<#3f3f3f>ʀᴀɴᴋ", cfg.main().title());
+        assertEquals("<dark_gray>ʀᴀɴᴋ", cfg.main().title());
         assertEquals(13, cfg.main().head().slot());
 
         RankGuiConfig.RankItem plus = cfg.main().ranks().get("plus");
         assertEquals(19, plus.slot());
         assertEquals(Material.LEATHER_HELMET, plus.material());
-        assertEquals("#9cc0d9", plus.colorHex());
-        assertEquals(30.0, plus.priceOverride());
+        assertEquals("#9CC0D9", plus.colorHex());
+        assertNull(plus.priceOverride());
         List<String> plusBuyLore = plus.combinedLore(false);
-        assertEquals("<#9cc0d9>Nhấp để mua", plusBuyLore.getLast());
+        assertEquals("<#9CC0D9>Nhấp để mua", plusBuyLore.getLast());
         List<String> plusOwnedLore = plus.combinedLore(true);
         assertEquals("<#fc5454>Bạn đã có rank này rồi", plusOwnedLore.getLast());
 
         RankGuiConfig.RankItem spark = cfg.main().ranks().get("spark");
         assertEquals(21, spark.slot());
         assertEquals("#fcaed6", spark.colorHex());
-        assertEquals(80.0, spark.priceOverride());
+        assertNull(spark.priceOverride());
 
         RankGuiConfig.RankItem prime = cfg.main().ranks().get("prime");
         assertEquals(23, prime.slot());
         assertEquals("#b491ff", prime.colorHex());
-        assertEquals(150.0, prime.priceOverride());
+        assertNull(prime.priceOverride());
 
         RankGuiConfig.RankItem media = cfg.main().ranks().get("media");
         assertEquals(25, media.slot());
         assertEquals("#f91954", media.colorHex());
 
         assertEquals(27, cfg.confirm().size());
-        assertEquals("<#9cc0d9>ᴍᴜᴀ ᴘʟᴜѕ", cfg.confirm().titleFor("plus"));
-        assertEquals("<#fcaed6>ᴍᴜᴀ ѕᴘᴀʀᴋ", cfg.confirm().titleFor("spark"));
-        assertEquals("<#b491ff>ᴍᴜᴀ ᴘʀɪᴍᴇ", cfg.confirm().titleFor("prime"));
+        assertEquals("<dark_gray>ᴍᴜᴀ ᴘʟᴜѕ", cfg.confirm().titleFor("plus"));
+        assertEquals("<dark_gray>ᴍᴜᴀ ѕᴘᴀʀᴋ", cfg.confirm().titleFor("spark"));
+        assertEquals("<dark_gray>ᴍᴜᴀ ᴘʀɪᴍᴇ", cfg.confirm().titleFor("prime"));
         assertEquals(11, cfg.confirm().cancel().slot());
         assertEquals(13, cfg.confirm().previewSlot());
         assertEquals(15, cfg.confirm().confirm().slot());

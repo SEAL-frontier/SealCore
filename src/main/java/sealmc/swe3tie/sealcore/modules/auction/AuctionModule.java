@@ -81,6 +81,7 @@ public final class AuctionModule extends SealModule {
         this.inputs.clearAll();
         this.sellSessions.flushAllOnline();
         this.service.clearAllRuntimeState();
+        this.store.flushSync(5L);
         this.store.clearCache();
     }
 

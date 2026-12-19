@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.modules.economy.SellCategory;
 
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Identifies an active /sell or category-progress GUI session for a player. */
 public final class SellInventoryHolder implements InventoryHolder {
@@ -21,9 +22,14 @@ public final class SellInventoryHolder implements InventoryHolder {
     private final SellCategory category;
     @Nullable
     private final SellGuiConfig guiConfig;
+    private final AtomicBoolean processed = new AtomicBoolean(false);
     private int page;
     private boolean suppressClose;
     private Inventory inventory;
+
+    public boolean markProcessed() {
+        return this.processed.compareAndSet(false, true);
+    }
 
     public SellInventoryHolder(@NotNull Player player, @NotNull Set<Integer> sellSlots) {
         this(player, Kind.SELL, null, sellSlots, null, 1, null);

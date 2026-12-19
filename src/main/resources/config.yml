@@ -1,60 +1,54 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ SealCore - all-in-one Economy SMP plugin                     │
+# │ SealCore - Plugin Economy SMP tích hợp toàn diện             │
 # ╰──────────────────────────────────────────────────────────────╯
-# Core configuration for engine settings, database storage, and plugin hooks.
 # Cấu hình trung tâm của SealCore: thiết lập hệ thống, database và hook plugin.
 #
-# Per-module configs / Cấu hình từng module: modules/<module_id>/config.yml
-# Player messages / Toàn bộ tin nhắn:       languages/<language_id>.yml
+# Cấu hình từng module: modules/<module_id>/config.yml
+# Toàn bộ tin nhắn:    languages/<language_id>.yml
 #
-# Missing keys are automatically restored with comments on startup/reload without overwriting edits.
 # Các khóa bị thiếu sẽ được tự động bổ sung kèm chú thích khi khởi động/reload mà không ghi đè thiết lập của bạn.
-# Keys marked [restart] require a full server restart / Khóa có nhãn [restart] cần khởi động lại server.
+# Khóa có nhãn [restart] yêu cầu khởi động lại server.
 
-# Config schema version — do not edit manually / Phiên bản cấu hình — không tự ý sửa.
+# Phiên bản cấu hình — không tự ý sửa.
 config-version: 1
 
-# Active language file inside languages/ (fallback: en.yml).
 # Tên file ngôn ngữ kích hoạt trong thư mục languages/ (dự phòng khi thiếu khóa: en.yml).
 lang: vi.yml
 
-# General engine settings / Cài đặt chung của hệ thống.
+# Cài đặt chung của hệ thống.
 general:
-  # Enable verbose debug logging / Bật ghi log chi tiết để kiểm tra lỗi.
+  # Bật ghi log chi tiết để kiểm tra lỗi.
   debug: false
 
-# [restart] SQL storage configuration (SQLite or MySQL/MariaDB). Changes require a restart.
 # [restart] Cấu hình lưu trữ dữ liệu SQL (SQLite hoặc MySQL/MariaDB). Thay đổi cần khởi động lại server.
 storage:
-  # Database backend: sqlite or mysql (MariaDB uses mysql) / Loại database: sqlite hoặc mysql.
+  # Loại database: sqlite hoặc mysql (MariaDB dùng chung mysql).
   type: sqlite
-  # SQLite file name relative to plugins/SealCore/data/ / Tên file SQLite trong plugins/SealCore/data/.
+  # Tên file SQLite trong thư mục plugins/SealCore/data/.
   file: sealcore.db
-  # MySQL connection settings (ignored for sqlite) / Kết nối MySQL (bỏ qua nếu dùng sqlite).
+  # Kết nối MySQL (bỏ qua nếu dùng sqlite).
   host: localhost
   port: 3306
   database: sealcore
   username: root
   password: ''
   use-ssl: false
-  # Table name prefix to avoid collisions in shared databases / Tiền tố tên bảng để tránh trùng lặp.
+  # Tiền tố tên bảng để tránh trùng lặp khi dùng chung database.
   table-prefix: 'sealcore_'
-  # HikariCP connection pool tuning / Cấu hình HikariCP Connection Pool.
+  # Cấu hình HikariCP Connection Pool.
   pool:
     maximum-size: 10
     minimum-idle: 2
     connection-timeout-ms: 10000
     max-lifetime-ms: 1800000
 
-# External plugin integrations / Tích hợp plugin bên ngoài (Hooks).
+# Tích hợp plugin bên ngoài (Hooks).
 hooks:
-  # Economy integration via ExcellentEconomy / Tích hợp kinh tế qua ExcellentEconomy.
+  # Tích hợp kinh tế qua ExcellentEconomy.
   excellent-economy:
-    # [restart] Refuse to start if ExcellentEconomy is missing (recommended true in production).
     # [restart] Từ chối khởi động nếu thiếu ExcellentEconomy (khuyến nghị bật true trên server chính).
     required: false
-    # Map SealCore currency keys (left) to ExcellentEconomy IDs (right). Deleted entries stay deleted.
-    # Ánh xạ mã tiền tệ SealCore (trái) sang ID trong ExcellentEconomy (phải). Mục đã xóa sẽ không tự tạo lại.
+    # Ánh xạ mã tiền tệ SealCore (trái) sang ID trong ExcellentEconomy (phải). Mục đã xoá sẽ không tự tạo lại.
     currencies:
       money: money
       shards: shards
@@ -64,18 +58,17 @@ hooks:
       prime_key: prime_key
       crimson_key: crimson_key
       amethyst_key: amethyst_key
-    # Default currency when a command/feature omits it / Tiền tệ mặc định khi không chỉ định.
+    # Tiền tệ mặc định khi một lệnh/tính năng không chỉ định.
     default-currency: money
-  # PlaceholderAPI integration (%...%) / Tích hợp phân giải placeholder PlaceholderAPI (%...%).
+  # Tích hợp phân giải placeholder PlaceholderAPI (%...%).
   placeholderapi:
-    # Parse PlaceholderAPI placeholders in player messages & GUIs / Tự động parse PlaceholderAPI trong tin nhắn & GUI.
+    # Tự động phân giải PlaceholderAPI trong tin nhắn & GUI.
     parse-in-messages: true
-  # PacketEvents integration for client-side visuals / Tích hợp PacketEvents cho hiệu ứng/lore phía client.
+  # Tích hợp PacketEvents cho hiệu ứng/lore phía client.
   packetevents:
-    # [restart] Enable or disable PacketEvents hook / Bật hoặc tắt hook PacketEvents.
+    # [restart] Bật hoặc tắt hook PacketEvents.
     enabled: true
 
-# Shared teleport warmup used across modules (teleport, rtp, home, etc.).
 # Thời gian đếm ngược dịch chuyển dùng chung giữa các module (teleport, rtp, home, ...).
 warmup:
   seconds: 5
@@ -83,9 +76,8 @@ warmup:
   cancel-on-move: true
   cancel-on-damage: true
 
-# Enable or disable feature modules (takes effect immediately on /sealcore reload).
 # Bật/tắt các module tính năng (áp dụng ngay sau khi chạy /sealcore reload).
-# Module settings / Cấu hình chi tiết nằm tại: modules/<module_id>/config.yml
+# Cấu hình chi tiết nằm tại: modules/<module_id>/config.yml
 modules:
   economy: true
   combat: true

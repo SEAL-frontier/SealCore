@@ -6,8 +6,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.jetbrains.annotations.NotNull;
@@ -83,9 +83,8 @@ public final class RankListener implements Listener {
                 return;
             }
 
-            double price = item.priceOverride() != null ? item.priceOverride() : pkg.price();
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.0f);
-            RankBuyConfirmGui.open(player, pkg, price, this.module);
+            RankBuyConfirmGui.open(player, pkg, pkg.price(), this.module);
             return;
         }
     }
@@ -97,14 +96,37 @@ public final class RankListener implements Listener {
     ) {
         RankGuiConfig.ConfirmConfig cfg = holder.confirmConfig();
         if (rawSlot == cfg.cancel().slot()) {
+            holder.suppressCloseReturn();
             player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.0f);
             RankGui.open(player, this.module);
             return;
         }
 
         if (rawSlot == cfg.confirm().slot()) {
-            this.module.rankService().purchase(player, holder.rankPackage(), holder.price());
+            MiscConfig.RankPackage livePkg = this.module.miscConfig().rank().findPackage(holder.packageId());
+            if (livePkg == null) {
+                holder.suppressCloseReturn();
+                player.closeInventory();
+                return;
+            }
+            this.module.rankService().purchase(player, livePkg, livePkg.price());
         }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onInventoryClose(@NotNull InventoryCloseEvent event) {
+        if (!(event.getInventory().getHolder() instanceof RankBuyConfirmGui.Holder holder)) return;
+        if (!holder.shouldReturnOnClose() || !this.module.isActive()) return;
+        InventoryCloseEvent.Reason reason = event.getReason();
+        if (reason != InventoryCloseEvent.Reason.PLAYER && reason != InventoryCloseEvent.Reason.UNKNOWN) {
+            return;
+        }
+        if (!(event.getPlayer() instanceof Player player) || !player.isOnline() || player.isDead()) return;
+        this.module.core().scheduler().entityLater(player, () -> {
+            if (this.module.isActive() && player.isOnline() && !player.isDead()) {
+                RankGui.open(player, this.module);
+            }
+        }, null, 1L);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -113,10 +135,5 @@ public final class RankListener implements Listener {
         if (holder instanceof RankGui.Holder || holder instanceof RankBuyConfirmGui.Holder) {
             event.setCancelled(true);
         }
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onPlayerQuit(@NotNull PlayerQuitEvent event) {
-        this.module.rankService().onPlayerQuit(event.getPlayer().getUniqueId());
     }
 }

@@ -18,6 +18,7 @@ public final class ProgressStore {
 
     private final StorageService storage;
     private final ConcurrentMap<UUID, Map<SellCategory, Double>> cache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<UUID, java.util.concurrent.atomic.AtomicLong> epochs = new ConcurrentHashMap<>();
     private final ConcurrentMap<UUID, CompletableFuture<Void>> writes = new ConcurrentHashMap<>();
 
     public ProgressStore(@NotNull StorageService storage) {
@@ -36,6 +37,7 @@ public final class ProgressStore {
     private CompletableFuture<Map<SellCategory, Double>> loadUnchained(@NotNull UUID playerId) {
         Map<SellCategory, Double> loaded = this.cache.get(playerId);
         if (loaded != null) return CompletableFuture.completedFuture(loaded);
+        long epoch = this.currentEpoch(playerId);
         return this.storage.query(connection -> {
             EnumMap<SellCategory, Double> values = empty();
             String sql = "SELECT category, paid FROM " + this.storage.table("economy_sell_progress")
@@ -50,8 +52,11 @@ public final class ProgressStore {
                 }
             }
             Map<SellCategory, Double> immutable = Map.copyOf(values);
-            Map<SellCategory, Double> prior = this.cache.putIfAbsent(playerId, immutable);
-            return prior != null ? prior : immutable;
+            if (epoch == this.currentEpoch(playerId)) {
+                Map<SellCategory, Double> prior = this.cache.putIfAbsent(playerId, immutable);
+                return prior != null ? prior : immutable;
+            }
+            return immutable;
         });
     }
 
@@ -59,6 +64,7 @@ public final class ProgressStore {
     public CompletableFuture<Map<SellCategory, Double>> add(@NotNull UUID playerId, @NotNull SellCategory category,
                                                               double amount) {
         if (!(amount > 0D) || !Double.isFinite(amount)) return this.load(playerId);
+        long epoch = this.currentEpoch(playerId);
         CompletableFuture<Map<SellCategory, Double>> result = new CompletableFuture<>();
         this.writes.compute(playerId, (id, previous) -> {
             CompletableFuture<Void> prev = previous != null ? previous : CompletableFuture.completedFuture(null);
@@ -66,6 +72,9 @@ public final class ProgressStore {
                 .thenCompose(ignored -> this.loadUnchained(playerId))
                 .thenCompose(values -> {
                     double paid = values.getOrDefault(category, 0D) + amount;
+                    if (!Double.isFinite(paid)) {
+                        return CompletableFuture.failedFuture(new IllegalStateException("Sell progress overflow for " + playerId));
+                    }
                     EnumMap<SellCategory, Double> updated = new EnumMap<>(SellCategory.class);
                     updated.putAll(values);
                     updated.put(category, paid);
@@ -75,7 +84,9 @@ public final class ProgressStore {
                             if (err != null) {
                                 result.completeExceptionally(err);
                             } else {
-                                this.cache.put(playerId, immutable);
+                                if (epoch == this.currentEpoch(playerId)) {
+                                    this.cache.put(playerId, immutable);
+                                }
                                 result.complete(immutable);
                             }
                         });
@@ -90,11 +101,18 @@ public final class ProgressStore {
         return result;
     }
 
+    private long currentEpoch(@NotNull UUID playerId) {
+        var counter = this.epochs.get(playerId);
+        return counter == null ? 0L : counter.get();
+    }
+
     public void evict(@NotNull UUID playerId) {
+        this.epochs.computeIfAbsent(playerId, ignored -> new java.util.concurrent.atomic.AtomicLong()).incrementAndGet();
         this.cache.remove(playerId);
     }
 
     public void clear() {
+        this.epochs.clear();
         this.cache.clear();
         this.writes.clear();
     }

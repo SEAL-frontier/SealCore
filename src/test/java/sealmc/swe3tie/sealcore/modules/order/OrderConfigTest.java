@@ -27,7 +27,7 @@ class OrderConfigTest {
         assertEquals("money", cfg.currency());
         assertEquals(168L, cfg.expireHours());
         assertEquals(5, cfg.defaultLimit());
-        assertEquals(26, cfg.maxLimit());
+        assertEquals(27, cfg.maxLimit());
         assertEquals(1, cfg.minAmount());
         assertEquals(100_000, cfg.maxAmount());
         assertEquals(1.0D, cfg.minPrice());

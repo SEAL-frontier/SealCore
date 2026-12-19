@@ -1,67 +1,55 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ SealCore - security module                                   │
+# │ SealCore - Cấu hình module security                          │
 # ╰──────────────────────────────────────────────────────────────╯
-# Blocks unnecessary commands, plugin command namespaces (plugin:cmd),
-# and command tab-completion for regular players.
 # Chặn các lệnh không cần thiết, command namespace (plugin:cmd) và
 # tab-completion đối với người chơi thông thường.
 
 config-version: 1
 
-# Filtering mode / Chế độ lọc lệnh:
-# - blacklist: Block commands in blocked-commands (allow everything else)
-# - whitelist: Only allow commands in allowed-commands (block everything else)
+# Chế độ lọc lệnh:
+# - blacklist: Chặn các lệnh trong blocked-commands (cho phép phần còn lại)
+# - whitelist: Chỉ cho phép các lệnh trong allowed-commands (chặn phần còn lại)
 mode: blacklist
 
-# Players with OP, sealcore.admin, or this permission bypass all restrictions.
 # Người chơi có OP, sealcore.admin hoặc quyền này sẽ bỏ qua toàn bộ giới hạn.
 bypass-permission: sealcore.security.bypass
 
-# Block commands containing ':' (e.g. /bukkit:plugins, /minecraft:me, /sealcore:home).
 # Chặn lệnh chứa dấu ':' (ví dụ /bukkit:plugins, /minecraft:me, /sealcore:home).
 block-namespaces:
   enabled: true
-  # Optional list of plugin namespaces to allow (without ':') / Danh sách namespace được phép (không cần ':').
+  # Danh sách namespace plugin được phép (không cần dấu ':').
   allowed-namespaces: []
 
-# Tab completion & command tree hiding / Ẩn lệnh và chặn tab-completion.
+# Ẩn lệnh và chặn tab-completion.
 tab-complete:
-  # Hide blocked & namespaced commands from client /command suggestions (PlayerCommandSendEvent).
   # Ẩn các lệnh bị chặn & lệnh namespace khỏi gợi ý gõ lệnh của client.
   hide-blocked-commands: true
-  # Hide ALL commands from non-bypass players' command tree / Ẩn toàn bộ lệnh khỏi gợi ý.
+  # Ẩn toàn bộ lệnh khỏi gợi ý.
   hide-all-commands: false
-  # Cancel ALL server-side tab completion for non-bypass players / Chặn toàn bộ tab-complete phía server.
+  # Chặn toàn bộ tab-complete phía server.
   block-all-tab-complete: false
-  # Extra allowed commands whose argument tab-completion should still be blocked (e.g. help).
   # Các lệnh vẫn cho phép dùng nhưng chặn gợi ý tham số khi bấm Tab.
   blocked-tab-commands: []
 
-# Custom denied feedback / Thông báo tùy chỉnh khi lệnh bị chặn.
-# Leave empty ('') to use languages/<lang>.yml (security.command-denied / security.namespace-denied).
-# Set a MiniMessage string here to override directly (placeholders: {PREFIX}, {COMMAND}, {PLAYER}).
-# Set to 'none' to suppress the message completely.
-# Để trống ('') để dùng trong languages/<lang>.yml, nhập MiniMessage để ghi đè trực tiếp, hoặc 'none' để tắt.
+# Thông báo tuỳ chỉnh khi lệnh bị chặn.
+# Để trống ('') để dùng trong languages/<lang>.yml (security.command-denied / security.namespace-denied).
+# Nhập chuỗi MiniMessage để ghi đè trực tiếp (placeholder: {PREFIX}, {COMMAND}, {PLAYER}).
+# Đặt 'none' để tắt hoàn toàn thông báo.
 messages:
   command-denied: ''
   namespace-denied: ''
-  # Sound played when a command is blocked (set '' or 'none' to disable).
   # Âm thanh phát khi bị chặn lệnh (đặt '' hoặc 'none' để tắt).
   denied-sound: 'minecraft:entity.villager.no'
-  # Per-command custom denied messages (user-editable; key without leading /).
-  # Thông báo từ chối riêng cho từng lệnh (tự do thêm/xóa; không cần dấu / ở đầu).
+  # Thông báo từ chối riêng cho từng lệnh (tự do thêm/xoá; không cần dấu / ở đầu).
   per-command: {}
-  # Example / Ví dụ:
+  # Ví dụ:
   # per-command:
   #   plugins: '<red>Bạn không được phép xem danh sách plugin!'
   #   pl: '<red>Bạn không được phép xem danh sách plugin!'
 
-# Blocked commands (used in blacklist mode, and as explicit subcommand overrides in whitelist mode).
-# Supports exact names (pl), double-slash commands (//calc), trailing wildcards (//*, ia*),
-# and subcommand prefixes (k admin).
 # Danh sách lệnh bị chặn (hỗ trợ tên chính xác, //*, ia* hoặc lệnh con như 'k admin').
 blocked-commands:
-  # Server / plugin recon & help leaks
+  # Lộ thông tin server / plugin / trợ giúp
   - pl
   - plugins
   - ver
@@ -83,7 +71,7 @@ blocked-commands:
   - info
   - einfo
   - seed
-  # SealCore & permission / server administration
+  # SealCore, quyền hạn & quản trị server
   - sealcore
   - sc
   - lp
@@ -122,7 +110,7 @@ blocked-commands:
   - restart
   - reload
   - rl
-  # Protocol / visual / admin plugin commands
+  # Lệnh plugin giao thức / hiển thị / quản trị
   - protocol
   - protocollib
   - packetevents
@@ -188,7 +176,7 @@ blocked-commands:
   - undisguise
   - d
   - dis
-  # Vanilla admin / unused commands
+  # Lệnh quản trị / ít dùng của Vanilla
   - me
   - say
   - tellraw
@@ -267,7 +255,7 @@ blocked-commands:
   - storm
   - whitelist
   - worldborder
-  # Essentials admin / unused commands & e-prefixed aliases
+  # Lệnh quản trị / ít dùng của Essentials và alias tiền tố e-
   - essentials
   - ess
   - antioch
@@ -408,7 +396,6 @@ blocked-commands:
   - eworkbench
   - eworth
 
-# Allowed commands (exceptions in blacklist mode, or sole allowlist when mode: whitelist).
 # Danh sách lệnh được phép (ngoại lệ khi mode: blacklist, hoặc toàn bộ lệnh hợp lệ khi mode: whitelist).
 allowed-commands:
   # SealCore
@@ -438,6 +425,8 @@ allowed-commands:
   - t
   - ah
   - auction
+  - order
+  - donhang
   - msg
   - w
   - whisper
@@ -462,7 +451,7 @@ allowed-commands:
   - offline
   - cracked
   - email
-  # Gameplay & Essentials player commands
+  # Lệnh người chơi (gameplay & Essentials)
   - spawn
   - back
   - tpdeny

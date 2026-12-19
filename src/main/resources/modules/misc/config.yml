@@ -1,12 +1,11 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ SealCore - misc module                                       │
+# │ SealCore - Cấu hình module misc                              │
 # ╰──────────────────────────────────────────────────────────────╯
-# Miscellaneous commands & GUIs: /discord, /huongdan (/guide), and /rank.
 # Các lệnh & GUI tiện ích: /discord, /huongdan (/guide) và /rank.
 
 config-version: 1
 
-# Command names and aliases [restart] / Tên lệnh và alias [khởi động lại].
+# [restart] Tên lệnh và alias (thay đổi yêu cầu khởi động lại server).
 commands:
   discord:
     name: discord
@@ -23,25 +22,24 @@ commands:
       - ranks
     permission: sealcore.rank.use
 
-# Discord invite link shown by /discord / Link mời Discord hiển thị bởi /discord.
+# Link mời Discord hiển thị bởi /discord.
 discord:
   url: 'https://dsc.gg/sgcityvn'
 
-# Rank shop settings (/rank) / Cài đặt cửa hàng Rank (/rank).
+# Cài đặt cửa hàng Rank (/rank). Dùng parent add để không làm mất nhóm media/staff.
 rank:
-  # Currency key mapped in hooks.excellent-economy.currencies (e.g. coins, shards, money).
   # Mã tiền tệ ánh xạ trong hooks.excellent-economy.currencies (ví dụ: coins, shards, money).
   currency: coins
   packages:
     plus:
-      display-name: '<#9cc0d9>ᴘʟᴜѕ'
+      display-name: '<#9CC0D9>ᴘʟᴜѕ'
       permission: sealcore.plus
       higher-permissions:
         - sealcore.spark
         - sealcore.prime
       purchasable: true
       price: 30.0
-      console-command: 'lp user %player% parent set plus'
+      console-command: 'lp user %player% parent add plus'
     spark:
       display-name: '<#fcaed6>ѕᴘᴀʀᴋ'
       permission: sealcore.spark
@@ -49,14 +47,14 @@ rank:
         - sealcore.prime
       purchasable: true
       price: 80.0
-      console-command: 'lp user %player% parent set spark'
+      console-command: 'lp user %player% parent add spark'
     prime:
       display-name: '<#b491ff>ᴘʀɪᴍᴇ'
       permission: sealcore.prime
       higher-permissions: []
       purchasable: true
       price: 150.0
-      console-command: 'lp user %player% parent set prime'
+      console-command: 'lp user %player% parent add prime'
     media:
       display-name: '<#f91954>ᴍᴇᴅɪᴀ'
       permission: sealcore.media

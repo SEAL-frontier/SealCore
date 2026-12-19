@@ -1,8 +1,8 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Module: economy / GUI: sell-multiplier                       │
+# │ SealCore - Giao diện hệ số bán đồ                            │
 # ╰──────────────────────────────────────────────────────────────╯
-# All slots use 1-based numbering. MiniMessage and {PLACEHOLDER} syntax supported.
-# Placeholders: {SECTION}, {CURRENT_PAGE}, {MAX_PAGE}, {MULTIPLIER}, {NEXT_MULTIPLIER},
+# Tất cả ô dùng chỉ số 1-based. Hỗ trợ MiniMessage và {PLACEHOLDER}.
+# Placeholder: {SECTION}, {CURRENT_PAGE}, {MAX_PAGE}, {MULTIPLIER}, {NEXT_MULTIPLIER},
 # {CURRENT}, {CURRENT_FORMATTED}, {NEED}, {NEED_FORMATTED}, {TARGET}, {TARGET_FORMATTED},
 # {REMAINING}, {REMAINING_FORMATTED}, {PERCENTAGE}, {PROGRESS_BAR}.
 

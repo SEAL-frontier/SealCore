@@ -31,7 +31,7 @@ public record OrderConfig(
 ) {
 
     public static final String LIMIT_PERMISSION_PREFIX = "sealcore.order.limit.";
-    public static final int HARD_MAX_LIMIT = 26;
+    public static final int HARD_MAX_LIMIT = 27;
 
     public static final Set<String> DEFAULT_ILLEGAL_ITEMS = Set.of(
         "BEDROCK",
@@ -161,8 +161,12 @@ public record OrderConfig(
         int minAmount = Math.max(1, root.getInt("min-amount", 1));
         int maxAmount = Math.max(minAmount, root.getInt("max-amount", 100_000));
 
-        double minPrice = Math.max(0.01D, root.getDouble("min-price", 1.0D));
-        double maxPrice = Math.max(minPrice, root.getDouble("max-price", 1_000_000_000.0D));
+        double rawMinPrice = root.getDouble("min-price", 1.0D);
+        double minPrice = Double.isFinite(rawMinPrice) && rawMinPrice >= 0.01D ? rawMinPrice : 1.0D;
+        double rawMaxPrice = root.getDouble("max-price", 1_000_000_000.0D);
+        double maxPrice = Double.isFinite(rawMaxPrice) && rawMaxPrice >= minPrice
+            ? rawMaxPrice
+            : Math.max(minPrice, 1_000_000_000.0D);
 
         long timeoutSeconds = Math.max(5L, root.getLong("input-timeout-seconds", 30L));
         String cancelKeyword = root.getString("chat-cancel-keyword", "cancel");

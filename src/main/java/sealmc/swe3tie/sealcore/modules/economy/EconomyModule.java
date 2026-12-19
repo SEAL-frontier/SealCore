@@ -42,7 +42,7 @@ public final class EconomyModule extends SealModule {
     private static final List<String> BUNDLED_SHOP_CATEGORIES = List.of("end", "nether", "gear", "food", "shards");
 
     private final ItemPriceService priceService = new ItemPriceService();
-    private final YamlFile pricesFile = this.resolveFile("prices.yml");
+    private final YamlFile pricesFile = this.resolveFile("prices.yml", List.of("prices"));
     private final YamlFile sellGuiFile = this.resolveGuiFile("sell-gui.yml");
     private final YamlFile multiplierGuiFile = this.resolveGuiFile("sell-multiplier.yml");
     private final YamlFile sellHistoryGuiFile = this.resolveGuiFile("sell-history.yml");
@@ -140,11 +140,18 @@ public final class EconomyModule extends SealModule {
             }),
             new StorageService.Migration(4, (connection, storage) -> {
                 String table = storage.table("economy_sell_history");
-                try (Statement st = connection.createStatement()) {
-                    try {
+                boolean exists = false;
+                try (java.sql.ResultSet cols = connection.getMetaData().getColumns(null, null, table, "potion_type")) {
+                    exists = cols.next();
+                }
+                if (!exists) {
+                    try (java.sql.ResultSet cols = connection.getMetaData().getColumns(null, null, table.toUpperCase(java.util.Locale.ROOT), "POTION_TYPE")) {
+                        exists = cols.next();
+                    }
+                }
+                if (!exists) {
+                    try (Statement st = connection.createStatement()) {
                         st.executeUpdate("ALTER TABLE " + table + " ADD COLUMN potion_type VARCHAR(64)");
-                    } catch (SQLException ignored) {
-                        // Column already added in migration 3 on fresh databases
                     }
                 }
             })
@@ -208,7 +215,7 @@ public final class EconomyModule extends SealModule {
 
         Map<String, YamlConfiguration> categoryYamls = new java.util.LinkedHashMap<>();
         for (String id : BUNDLED_SHOP_CATEGORIES) {
-            categoryYamls.put(id, this.resolveFile("shop/" + id + ".yml").load());
+            categoryYamls.put(id, this.resolveFile("shop/" + id + ".yml", List.of("items")).load());
         }
 
         java.nio.file.Path shopDir = this.core().getDataFolder().toPath().resolve("modules/economy/shop");
@@ -373,7 +380,8 @@ public final class EconomyModule extends SealModule {
         if (currency == null || player == null) return null;
 
         Player online = player.getPlayer();
-        double balance = online != null ? currency.balance(online, "money") : 0D;
+        if (online == null) return null;
+        double balance = currency.balance(online, "money");
 
         return switch (params) {
             case "balance", "money" -> MoneyFormat.formatStandard(balance);

@@ -49,7 +49,7 @@ class AuctionGuiConfigTest {
 
         // Your Items 3-row GUI
         assertEquals(3, gui.yourItems().rows());
-        assertEquals(17, gui.yourItems().listingSlots());
+        assertEquals(26, gui.yourItems().listingSlots());
         assertEquals(Material.MAP, gui.yourItems().sellItem().material());
         assertEquals(27, gui.yourItems().historyButton().slot());
         assertEquals(Material.WRITTEN_BOOK, gui.yourItems().historyButton().material());

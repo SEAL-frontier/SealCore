@@ -1,31 +1,31 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Module: rtp                                                  │
+# │ SealCore - Cấu hình module rtp                               │
 # ╰──────────────────────────────────────────────────────────────╯
 config-version: 1
 
-# [restart] Command configuration / Cấu hình lệnh /rtp
+# [restart] Cấu hình lệnh /rtp
 command:
   name: rtp
   aliases:
     - wild
   permission: sealcore.rtp
 
-# Cooldown between successful RTPs in seconds (0 = disabled)
+# Thời gian chờ giữa các lần RTP thành công theo giây (0 = tắt)
 cooldown-seconds: 30
 bypass-permission: sealcore.rtp.bypass
 
-# Stay this many blocks inside the live world border edge
+# Khoảng cách tối thiểu tính từ viền WorldBorder vào trong (block)
 border-margin: 16
-# Optional max radius cap from world border center (0 = full live world border)
+# Bán kính tối đa tính từ tâm WorldBorder (0 = dùng toàn bộ WorldBorder thực tế)
 max-radius: 0
-# Optional min radius from world border center (0 = anywhere inside border)
+# Bán kính tối thiểu tính từ tâm WorldBorder (0 = bất kỳ vị trí nào trong biên)
 min-radius: 0
-# Max chunk attempts per search when finding a safe location
+# Số lần thử chunk tối đa mỗi lượt tìm điểm an toàn
 max-attempts: 32
-# Allow generating chunks if a sampled chunk is not pre-generated yet
+# Cho phép tạo mới chunk nếu chunk được chọn chưa được tạo sẵn
 generate-chunks: true
 
-# Background safe-spot cache per dimension for instant RTP
+# Bộ nhớ đệm điểm an toàn chạy nền theo từng chiều không gian giúp RTP tức thì
 cache:
   size-per-dimension: 10
   refill-interval-ticks: 20

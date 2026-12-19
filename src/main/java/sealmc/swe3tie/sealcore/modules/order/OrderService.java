@@ -27,8 +27,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.logging.Level;
 
 /**
  * Core business logic for {@code order}: slot limits, escrow creation, concurrency-safe deliveries
@@ -123,6 +125,7 @@ public final class OrderService {
     private final OrderModule module;
     private final SealCore core;
     private final Set<String> inFlightOrderIds = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> inFlightCreateOrder = ConcurrentHashMap.newKeySet();
     private final ConcurrentHashMap<UUID, ViewState> viewStates = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, PickItemState> pickItemStates = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, OrderDraft> drafts = new ConcurrentHashMap<>();
@@ -159,6 +162,7 @@ public final class OrderService {
 
     public void clearAllRuntimeState() {
         this.inFlightOrderIds.clear();
+        this.inFlightCreateOrder.clear();
         this.viewStates.clear();
         this.pickItemStates.clear();
         this.drafts.clear();
@@ -276,138 +280,194 @@ public final class OrderService {
             return;
         }
 
-        OrderConfig cfg = this.module.orderConfig();
-        if (!owner.hasPermission(cfg.command().createPermission())) {
-            this.core.lang().send(owner, "core.no-permission");
-            onFinished.accept(false);
-            return;
-        }
-
-        int limit = this.resolveLimit(owner);
-        int current = this.module.store().countOrdersByOwner(owner.getUniqueId());
-        if (current >= limit) {
-            this.sendError(owner, "order.limit-reached",
-                Placeholder.unparsed("limit", Integer.toString(limit)));
-            onFinished.accept(false);
-            return;
-        }
-
-        Integer validAmount = this.validateAmount(owner, draft.amount());
-        if (validAmount == null) {
-            onFinished.accept(false);
-            return;
-        }
-        Double validPrice = this.validatePrice(owner, draft.pricePerItem());
-        if (validPrice == null) {
-            onFinished.accept(false);
-            return;
-        }
-
-        double totalCost = validAmount * validPrice;
-        if (!Double.isFinite(totalCost) || totalCost <= 0D) {
-            this.sendError(owner, "order.total-overflow");
-            onFinished.accept(false);
-            return;
-        }
-
-        CurrencyService currency = this.core.hooks().currency();
-        if (currency == null) {
-            this.sendError(owner, "core.hook-missing", Placeholder.unparsed("hook", Hook.ECONOMY.pluginName()));
-            onFinished.accept(false);
-            return;
-        }
-
-        Material material = draft.material();
-        Map<String, Integer> enchants = OrderEnchantmentCodec.normalize(draft.enchantments());
-        String currencyKey = cfg.currency();
-        String orderId = UUID.randomUUID().toString();
         UUID ownerUuid = owner.getUniqueId();
-        String ownerName = owner.getName();
-        String totalFormatted = MoneyFormat.formatCompact(totalCost);
-        String priceFormatted = MoneyFormat.formatCompact(validPrice);
-        String itemSummary = OrderCatalog.formatItemSummary(material, enchants);
-        OrderCategory category = this.module.resolveCategory(material);
-        String searchText = OrderCatalog.buildSearchText(material, enchants, ownerName);
+        if (!this.inFlightCreateOrder.add(ownerUuid)) {
+            onFinished.accept(false);
+            return;
+        }
 
-        currency.balance(ownerUuid, currencyKey).thenCompose(balance -> {
-            if (balance < totalCost) {
-                this.core.scheduler().entity(owner, () -> {
-                    if (owner.isOnline()) {
-                        this.sendError(owner, "order.insufficient-funds",
-                            Placeholder.unparsed("total_formatted", totalFormatted),
-                            Placeholder.unparsed("total", MoneyFormat.formatStandard(totalCost)));
-                    }
-                    onFinished.accept(false);
-                });
-                return java.util.concurrent.CompletableFuture.completedFuture(null);
+        boolean asyncStarted = false;
+        try {
+            OrderConfig cfg = this.module.orderConfig();
+            if (!owner.hasPermission(cfg.command().createPermission())) {
+                this.core.lang().send(owner, "core.no-permission");
+                onFinished.accept(false);
+                return;
             }
 
-            return currency.withdraw(ownerUuid, currencyKey, totalCost, "order:create:" + orderId)
-                .thenAccept(withdrawn -> {
-                    if (!Boolean.TRUE.equals(withdrawn)) {
-                        this.core.scheduler().entity(owner, () -> {
-                            if (owner.isOnline()) {
-                                this.sendError(owner, "order.transaction-failed");
-                            }
-                            onFinished.accept(false);
-                        });
-                        return;
-                    }
+            int limit = this.resolveLimit(owner);
+            int current = this.module.store().countOrdersByOwner(ownerUuid);
+            if (current >= limit) {
+                this.sendError(owner, "order.limit-reached",
+                    Placeholder.unparsed("limit", Integer.toString(limit)));
+                onFinished.accept(false);
+                return;
+            }
 
+            Material material = draft.material();
+            if (OrderCatalog.isDisallowed(material, cfg.illegalItems())) {
+                this.sendError(owner, "order.transaction-failed");
+                onFinished.accept(false);
+                return;
+            }
+
+            int draftAmount = draft.amount();
+            double draftPrice = draft.pricePerItem();
+            Integer validAmount = this.validateAmount(owner, draftAmount);
+            if (validAmount == null) {
+                onFinished.accept(false);
+                return;
+            }
+            Double validPrice = this.validatePrice(owner, draftPrice);
+            if (validPrice == null) {
+                onFinished.accept(false);
+                return;
+            }
+
+            double totalCost = validAmount * validPrice;
+            if (!Double.isFinite(totalCost) || totalCost <= 0D) {
+                this.sendError(owner, "order.total-overflow");
+                onFinished.accept(false);
+                return;
+            }
+
+            CurrencyService currency = this.core.hooks().currency();
+            String currencyKey = cfg.currency();
+            if (currency == null || !currency.exists(currencyKey)) {
+                this.sendError(owner, "core.hook-missing", Placeholder.unparsed("hook", Hook.ECONOMY.pluginName()));
+                onFinished.accept(false);
+                return;
+            }
+
+            Map<String, Integer> enchants = OrderEnchantmentCodec.normalize(draft.enchantments());
+            String orderId = UUID.randomUUID().toString();
+            String ownerName = owner.getName();
+            String totalFormatted = MoneyFormat.formatCompact(totalCost);
+            String priceFormatted = MoneyFormat.formatCompact(validPrice);
+            String itemSummary = OrderCatalog.formatItemSummary(material, enchants);
+            ItemStack categorySample = new ItemStack(material);
+            OrderCatalog.applyEnchantments(categorySample, enchants);
+            OrderCategory category = this.module.resolveCategory(categorySample);
+            String searchText = OrderCatalog.buildSearchText(material, enchants, ownerName);
+
+            asyncStarted = true;
+            currency.balance(ownerUuid, currencyKey).thenCompose(balance -> {
+                if (balance < totalCost) {
                     this.core.scheduler().entity(owner, () -> {
-                        if (!this.module.isActive() || this.module.store().countOrdersByOwner(ownerUuid) >= limit) {
-                            currency.deposit(ownerUuid, currencyKey, totalCost, "order:refund-create:" + orderId);
-                            if (owner.isOnline()) {
-                                this.sendError(owner, "order.limit-reached",
-                                    Placeholder.unparsed("limit", Integer.toString(limit)));
-                            }
-                            onFinished.accept(false);
+                        this.inFlightCreateOrder.remove(ownerUuid);
+                        if (owner.isOnline()) {
+                            this.sendError(owner, "order.insufficient-funds",
+                                Placeholder.unparsed("total_formatted", totalFormatted),
+                                Placeholder.unparsed("total", MoneyFormat.formatStandard(totalCost)));
+                        }
+                        onFinished.accept(false);
+                    }, () -> this.inFlightCreateOrder.remove(ownerUuid));
+                    return CompletableFuture.completedFuture(null);
+                }
+
+                return currency.withdraw(ownerUuid, currencyKey, totalCost, "order:create:" + orderId)
+                    .thenAccept(withdrawn -> {
+                        if (!Boolean.TRUE.equals(withdrawn)) {
+                            this.core.scheduler().entity(owner, () -> {
+                                this.inFlightCreateOrder.remove(ownerUuid);
+                                if (owner.isOnline()) {
+                                    this.sendError(owner, "order.transaction-failed");
+                                }
+                                onFinished.accept(false);
+                            }, () -> this.inFlightCreateOrder.remove(ownerUuid));
                             return;
                         }
 
-                        long now = System.currentTimeMillis();
-                        BuyOrder order = new BuyOrder(
-                            orderId,
-                            ownerUuid,
-                            ownerName,
-                            material.name(),
-                            enchants,
-                            itemSummary,
-                            searchText,
-                            category.id(),
-                            validAmount,
-                            0,
-                            validPrice,
-                            0D,
-                            now,
-                            now + cfg.expireMillis()
-                        );
-                        this.module.store().addOrder(order);
-                        draft.reset(cfg.minPrice());
+                        Runnable refundAndRelease = () -> {
+                            this.inFlightCreateOrder.remove(ownerUuid);
+                            this.refundWithLogging(currency, ownerUuid, currencyKey, totalCost, "order:refund-create:" + orderId);
+                        };
 
-                        if (owner.isOnline()) {
-                            this.core.lang().send(owner, "order.created",
-                                Placeholder.unparsed("amount", MoneyFormat.formatStandard(validAmount)),
-                                Placeholder.unparsed("item", itemSummary),
-                                Placeholder.unparsed("price_formatted", priceFormatted),
-                                Placeholder.unparsed("total_formatted", totalFormatted));
-                            owner.playSound(owner.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.2f);
-                        }
-                        onFinished.accept(true);
+                        this.core.scheduler().entity(owner, () -> {
+                            if (!this.module.isActive()) {
+                                refundAndRelease.run();
+                                if (owner.isOnline()) {
+                                    this.sendError(owner, "order.transaction-failed");
+                                }
+                                onFinished.accept(false);
+                                return;
+                            }
+                            if (this.module.store().countOrdersByOwner(ownerUuid) >= limit) {
+                                refundAndRelease.run();
+                                if (owner.isOnline()) {
+                                    this.sendError(owner, "order.limit-reached",
+                                        Placeholder.unparsed("limit", Integer.toString(limit)));
+                                }
+                                onFinished.accept(false);
+                                return;
+                            }
+
+                            long now = System.currentTimeMillis();
+                            BuyOrder order = new BuyOrder(
+                                orderId,
+                                ownerUuid,
+                                ownerName,
+                                material.name(),
+                                enchants,
+                                itemSummary,
+                                searchText,
+                                category.id(),
+                                validAmount,
+                                0,
+                                validPrice,
+                                0D,
+                                now,
+                                now + cfg.expireMillis()
+                            );
+                            this.module.store().addOrder(order);
+                            this.inFlightCreateOrder.remove(ownerUuid);
+
+                            if (draft.material() == material
+                                && draft.amount() == draftAmount
+                                && Double.compare(draft.pricePerItem(), draftPrice) == 0
+                                && draft.enchantments().equals(enchants)) {
+                                draft.reset(cfg.minPrice());
+                            }
+
+                            if (owner.isOnline()) {
+                                this.core.lang().send(owner, "order.created",
+                                    Placeholder.unparsed("amount", MoneyFormat.formatStandard(validAmount)),
+                                    Placeholder.unparsed("item", itemSummary),
+                                    Placeholder.unparsed("price_formatted", priceFormatted),
+                                    Placeholder.unparsed("total_formatted", totalFormatted));
+                                owner.playSound(owner.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.2f);
+                            }
+                            onFinished.accept(true);
+                        }, refundAndRelease);
                     });
-                });
-        }).exceptionally(err -> {
-            this.core.scheduler().entity(owner, () -> {
-                if (owner.isOnline()) {
-                    this.sendError(owner, "order.transaction-failed");
-                }
-                onFinished.accept(false);
+            }).exceptionally(err -> {
+                this.core.getLogger().log(Level.SEVERE, "Order creation failed for " + ownerUuid + " (" + orderId + ")", err);
+                this.core.scheduler().entity(owner, () -> {
+                    this.inFlightCreateOrder.remove(ownerUuid);
+                    if (owner.isOnline()) {
+                        this.sendError(owner, "order.transaction-failed");
+                    }
+                    onFinished.accept(false);
+                }, () -> this.inFlightCreateOrder.remove(ownerUuid));
+                return null;
             });
-            return null;
-        });
+        } finally {
+            if (!asyncStarted) {
+                this.inFlightCreateOrder.remove(ownerUuid);
+            }
+        }
     }
 
     public void processDelivery(@NotNull Player deliverer, @NotNull String orderId, @NotNull Inventory deliverInv) {
+        this.processDelivery(deliverer, orderId, deliverInv, null);
+    }
+
+    public void processDelivery(
+        @NotNull Player deliverer,
+        @NotNull String orderId,
+        @NotNull Inventory deliverInv,
+        @Nullable Consumer<List<ItemStack>> returnOverride
+    ) {
         List<ItemStack> allContents = new ArrayList<>();
         for (int i = 0; i < deliverInv.getSize(); i++) {
             ItemStack stack = deliverInv.getItem(i);
@@ -418,55 +478,75 @@ public final class OrderService {
 
         if (!this.module.isActive()) {
             deliverInv.clear();
-            returnAll(deliverer, allContents);
+            this.deliverReturns(deliverer, allContents, returnOverride);
             return;
         }
 
         if (!this.inFlightOrderIds.add(orderId)) {
             deliverInv.clear();
-            returnAll(deliverer, allContents);
+            this.deliverReturns(deliverer, allContents, returnOverride);
             if (deliverer.isOnline()) {
                 this.sendError(deliverer, "order.order-not-found");
             }
             return;
         }
 
+        boolean asyncStarted = false;
         try {
             BuyOrder order = this.module.store().findById(orderId);
             long now = System.currentTimeMillis();
             if (order == null) {
                 deliverInv.clear();
-                returnAll(deliverer, allContents);
+                this.deliverReturns(deliverer, allContents, returnOverride);
                 if (deliverer.isOnline()) this.sendError(deliverer, "order.order-not-found");
                 return;
             }
             if (order.ownerUuid().equals(deliverer.getUniqueId())) {
                 deliverInv.clear();
-                returnAll(deliverer, allContents);
+                this.deliverReturns(deliverer, allContents, returnOverride);
                 if (deliverer.isOnline()) this.sendError(deliverer, "order.deliver-self");
                 return;
             }
             if (order.isFulfilled()) {
                 deliverInv.clear();
-                returnAll(deliverer, allContents);
+                this.deliverReturns(deliverer, allContents, returnOverride);
                 if (deliverer.isOnline()) this.sendError(deliverer, "order.order-fulfilled");
                 return;
             }
             if (order.isExpired(now)) {
                 deliverInv.clear();
-                returnAll(deliverer, allContents);
+                this.deliverReturns(deliverer, allContents, returnOverride);
                 if (deliverer.isOnline()) this.sendError(deliverer, "order.order-expired");
                 return;
             }
 
-            Material targetMaterial = OrderCatalog.parseMaterialOrStone(order.materialName());
+            CurrencyService currency = this.core.hooks().currency();
+            String currencyKey = this.module.orderConfig().currency();
+            if (currency == null || !currency.exists(currencyKey)) {
+                deliverInv.clear();
+                this.deliverReturns(deliverer, allContents, returnOverride);
+                if (deliverer.isOnline()) {
+                    this.sendError(deliverer, "core.hook-missing", Placeholder.unparsed("hook", Hook.ECONOMY.pluginName()));
+                }
+                return;
+            }
+
+            Material targetMaterial = OrderCatalog.parseMaterial(order.materialName());
+            if (targetMaterial == null) {
+                deliverInv.clear();
+                this.deliverReturns(deliverer, allContents, returnOverride);
+                this.core.getLogger().warning("Order " + order.id() + " references invalid material: " + order.materialName());
+                if (deliverer.isOnline()) this.sendError(deliverer, "order.transaction-failed");
+                return;
+            }
+
             DeliveryExtraction extraction = OrderItemMatcher.extractFromInventory(
                 deliverInv, targetMaterial, order.enchantments(), order.remainingAmount()
             );
-            deliverInv.clear();
 
-            boolean overflowed = returnAll(deliverer, extraction.returnedItems());
             if (extraction.acceptedCount() <= 0) {
+                deliverInv.clear();
+                boolean overflowed = this.deliverReturns(deliverer, extraction.returnedItems(), returnOverride);
                 if (deliverer.isOnline()) {
                     if (!extraction.returnedItems().isEmpty()) {
                         this.sendError(deliverer, "order.no-valid-items");
@@ -478,64 +558,109 @@ public final class OrderService {
                 return;
             }
 
-            int deliveredCount = extraction.acceptedCount();
-            double payout = deliveredCount * order.pricePerItem();
-            BuyOrder updated = order.withDelivery(deliveredCount, payout);
-
+            // Serialize accepted stacks BEFORE clearing the delivery inventory.
             List<DeliveredStack> newStacks = new ArrayList<>(extraction.acceptedStacks().size());
-            for (ItemStack accepted : extraction.acceptedStacks()) {
-                newStacks.add(new DeliveredStack(
-                    UUID.randomUUID().toString(),
-                    order.id(),
-                    accepted.serializeAsBytes(),
-                    accepted.getAmount(),
-                    now
-                ));
+            try {
+                for (ItemStack accepted : extraction.acceptedStacks()) {
+                    newStacks.add(new DeliveredStack(
+                        UUID.randomUUID().toString(),
+                        order.id(),
+                        accepted.serializeAsBytes(),
+                        accepted.getAmount(),
+                        now
+                    ));
+                }
+            } catch (Exception e) {
+                this.core.getLogger().log(Level.SEVERE, "Failed to serialize delivered items for order " + order.id(), e);
+                deliverInv.clear();
+                this.deliverReturns(deliverer, allContents, returnOverride);
+                if (deliverer.isOnline()) this.sendError(deliverer, "order.transaction-failed");
+                return;
             }
+
+            deliverInv.clear();
+            boolean overflowed = this.deliverReturns(deliverer, extraction.returnedItems(), returnOverride);
+
+            int deliveredCount = extraction.acceptedCount();
+            double payout = Math.min(order.unspentMoney(), deliveredCount * order.pricePerItem());
+            if (!Double.isFinite(payout) || payout < 0D) {
+                payout = 0D;
+            }
+            BuyOrder updated = order.withDelivery(deliveredCount, payout);
 
             Player ownerOnline = Bukkit.getPlayer(order.ownerUuid());
             OfflineDeliveryNotification offlineNotify = (ownerOnline != null && ownerOnline.isOnline())
                 ? null
                 : new OfflineDeliveryNotification(0L, order.ownerUuid(), deliverer.getName(), order.itemDisplayName(), deliveredCount, payout, now);
 
-            this.module.store().recordDelivery(updated, newStacks, offlineNotify);
+            final double finalPayout = payout;
+            final boolean hadReturns = !extraction.returnedItems().isEmpty();
+            final String paidFormatted = MoneyFormat.formatCompact(finalPayout);
+            final String amountFormatted = MoneyFormat.formatStandard(deliveredCount);
 
-            CurrencyService currency = this.core.hooks().currency();
-            if (currency != null && payout > 0D) {
-                currency.deposit(deliverer.getUniqueId(), this.module.orderConfig().currency(), payout, "order:deliver:" + order.id());
-            }
+            asyncStarted = true;
+            this.module.store().recordDelivery(order, updated, newStacks, offlineNotify)
+                .whenComplete((ignored, err) -> {
+                    if (err != null) {
+                        this.inFlightOrderIds.remove(orderId);
+                        this.core.getLogger().log(Level.SEVERE, "Failed to persist delivery for order " + orderId, err);
+                        this.core.scheduler().entity(deliverer, () -> {
+                            this.deliverReturns(deliverer, extraction.acceptedStacks(), returnOverride);
+                            if (deliverer.isOnline()) {
+                                this.sendError(deliverer, "order.transaction-failed");
+                            }
+                        });
+                        return;
+                    }
 
-            String paidFormatted = MoneyFormat.formatCompact(payout);
-            String amountFormatted = MoneyFormat.formatStandard(deliveredCount);
+                    if (finalPayout > 0D) {
+                        currency.deposit(deliverer.getUniqueId(), currencyKey, finalPayout, "order:deliver:" + order.id())
+                            .whenComplete((deposited, payErr) -> {
+                                if (payErr != null || !Boolean.TRUE.equals(deposited)) {
+                                    this.core.getLogger().log(
+                                        Level.SEVERE,
+                                        "CRITICAL: Order delivery " + order.id() + " persisted but payout of " + finalPayout
+                                            + " to " + deliverer.getUniqueId() + " failed!",
+                                        payErr
+                                    );
+                                }
+                            });
+                    }
 
-            if (deliverer.isOnline()) {
-                this.core.lang().send(deliverer, "order.delivered",
-                    Placeholder.unparsed("amount", amountFormatted),
-                    Placeholder.unparsed("item", order.itemDisplayName()),
-                    Placeholder.unparsed("owner", order.ownerName()),
-                    Placeholder.unparsed("paid_formatted", paidFormatted));
-                if (!extraction.returnedItems().isEmpty()) {
-                    this.core.lang().send(deliverer, "order.excess-returned");
-                }
-                if (overflowed) {
-                    this.core.lang().send(deliverer, "order.inventory-full-dropped");
-                }
-                deliverer.playSound(deliverer.getLocation(), Sound.ENTITY_MINECART_RIDING, 0.7f, 1.1f);
-            }
+                    this.inFlightOrderIds.remove(orderId);
 
-            if (ownerOnline != null && ownerOnline.isOnline()) {
-                this.core.scheduler().entity(ownerOnline, () -> {
-                    if (!ownerOnline.isOnline()) return;
-                    this.core.lang().send(ownerOnline, "order.received-delivery",
-                        Placeholder.unparsed("deliverer", deliverer.getName()),
-                        Placeholder.unparsed("amount", amountFormatted),
-                        Placeholder.unparsed("item", order.itemDisplayName()),
-                        Placeholder.unparsed("paid_formatted", paidFormatted));
-                    ownerOnline.playSound(ownerOnline.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.3f);
+                    this.core.scheduler().entity(deliverer, () -> {
+                        if (!deliverer.isOnline()) return;
+                        this.core.lang().send(deliverer, "order.delivered",
+                            Placeholder.unparsed("amount", amountFormatted),
+                            Placeholder.unparsed("item", order.itemDisplayName()),
+                            Placeholder.unparsed("owner", order.ownerName()),
+                            Placeholder.unparsed("paid_formatted", paidFormatted));
+                        if (hadReturns) {
+                            this.core.lang().send(deliverer, "order.excess-returned");
+                        }
+                        if (overflowed) {
+                            this.core.lang().send(deliverer, "order.inventory-full-dropped");
+                        }
+                        deliverer.playSound(deliverer.getLocation(), Sound.ENTITY_MINECART_RIDING, 0.7f, 1.1f);
+                    });
+
+                    if (ownerOnline != null && ownerOnline.isOnline()) {
+                        this.core.scheduler().entity(ownerOnline, () -> {
+                            if (!ownerOnline.isOnline()) return;
+                            this.core.lang().send(ownerOnline, "order.received-delivery",
+                                Placeholder.unparsed("deliverer", deliverer.getName()),
+                                Placeholder.unparsed("amount", amountFormatted),
+                                Placeholder.unparsed("item", order.itemDisplayName()),
+                                Placeholder.unparsed("paid_formatted", paidFormatted));
+                            ownerOnline.playSound(ownerOnline.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.3f);
+                        });
+                    }
                 });
-            }
         } finally {
-            this.inFlightOrderIds.remove(orderId);
+            if (!asyncStarted) {
+                this.inFlightOrderIds.remove(orderId);
+            }
         }
     }
 
@@ -550,6 +675,7 @@ public final class OrderService {
             return;
         }
 
+        boolean asyncStarted = false;
         try {
             BuyOrder order = this.module.store().findById(orderId);
             if (order == null || !order.ownerUuid().equals(owner.getUniqueId())) {
@@ -565,31 +691,93 @@ public final class OrderService {
                 return;
             }
 
-            BuyOrder removed = this.module.store().deleteOrder(orderId);
-            if (removed == null) {
-                this.sendError(owner, "order.order-not-found");
+            CurrencyService currency = this.core.hooks().currency();
+            String currencyKey = this.module.orderConfig().currency();
+            double expectedRefund = order.unspentMoney();
+            if (expectedRefund > 0D && (currency == null || !currency.exists(currencyKey))) {
+                this.sendError(owner, "core.hook-missing", Placeholder.unparsed("hook", Hook.ECONOMY.pluginName()));
                 onFinished.accept(false);
                 return;
             }
 
-            double refund = removed.unspentMoney();
-            if (refund > 0D) {
-                CurrencyService currency = this.core.hooks().currency();
-                if (currency != null) {
-                    currency.deposit(owner.getUniqueId(), this.module.orderConfig().currency(), refund, "order:cancel-refund:" + orderId);
+            UUID ownerUuid = owner.getUniqueId();
+            asyncStarted = true;
+            this.module.store().deleteOrderAsync(orderId).whenComplete((removed, err) -> {
+                if (err != null) {
+                    this.inFlightOrderIds.remove(orderId);
+                    this.core.getLogger().log(Level.SEVERE, "Failed to delete order " + orderId + " during cancel", err);
+                    this.core.scheduler().entity(owner, () -> {
+                        if (owner.isOnline()) this.sendError(owner, "order.transaction-failed");
+                        onFinished.accept(false);
+                    }, () -> onFinished.accept(false));
+                    return;
                 }
-                this.core.lang().send(owner, "order.cancelled-refunded",
-                    Placeholder.unparsed("item", removed.itemDisplayName()),
-                    Placeholder.unparsed("refund_formatted", MoneyFormat.formatCompact(refund)));
-            } else {
-                this.core.lang().send(owner, "order.cancelled",
-                    Placeholder.unparsed("item", removed.itemDisplayName()));
-            }
-            owner.playSound(owner.getLocation(), Sound.ENTITY_ITEM_BREAK, 0.7f, 1.0f);
-            onFinished.accept(true);
+                if (removed == null) {
+                    this.inFlightOrderIds.remove(orderId);
+                    this.core.scheduler().entity(owner, () -> {
+                        if (owner.isOnline()) this.sendError(owner, "order.order-not-found");
+                        onFinished.accept(false);
+                    }, () -> onFinished.accept(false));
+                    return;
+                }
+
+                double refund = removed.unspentMoney();
+                if (refund > 0D && currency != null) {
+                    this.refundWithLogging(currency, ownerUuid, currencyKey, refund, "order:cancel-refund:" + orderId);
+                }
+
+                this.inFlightOrderIds.remove(orderId);
+                this.core.scheduler().entity(owner, () -> {
+                    if (owner.isOnline()) {
+                        if (refund > 0D) {
+                            this.core.lang().send(owner, "order.cancelled-refunded",
+                                Placeholder.unparsed("item", removed.itemDisplayName()),
+                                Placeholder.unparsed("refund_formatted", MoneyFormat.formatCompact(refund)));
+                        } else {
+                            this.core.lang().send(owner, "order.cancelled",
+                                Placeholder.unparsed("item", removed.itemDisplayName()));
+                        }
+                        owner.playSound(owner.getLocation(), Sound.ENTITY_ITEM_BREAK, 0.7f, 1.0f);
+                    }
+                    onFinished.accept(true);
+                }, () -> onFinished.accept(true));
+            });
         } finally {
-            this.inFlightOrderIds.remove(orderId);
+            if (!asyncStarted) {
+                this.inFlightOrderIds.remove(orderId);
+            }
         }
+    }
+
+    private void refundWithLogging(
+        @NotNull CurrencyService currency,
+        @NotNull UUID ownerUuid,
+        @NotNull String currencyKey,
+        double amount,
+        @NotNull String reason
+    ) {
+        currency.deposit(ownerUuid, currencyKey, amount, reason).whenComplete((ok, err) -> {
+            if (err != null || !Boolean.TRUE.equals(ok)) {
+                this.core.getLogger().log(
+                    Level.SEVERE,
+                    "CRITICAL: Failed to deposit " + amount + " (" + currencyKey + ") to " + ownerUuid + " for " + reason,
+                    err
+                );
+            }
+        });
+    }
+
+    private boolean deliverReturns(
+        @NotNull Player player,
+        @NotNull List<ItemStack> items,
+        @Nullable Consumer<List<ItemStack>> returnOverride
+    ) {
+        if (items.isEmpty()) return false;
+        if (returnOverride != null) {
+            returnOverride.accept(items);
+            return false;
+        }
+        return returnAll(player, items);
     }
 
     /**

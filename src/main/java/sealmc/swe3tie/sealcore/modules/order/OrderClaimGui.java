@@ -178,8 +178,8 @@ public final class OrderClaimGui {
                     holder.getInventory().setItem(i, null);
                 }
             }
-            holder.resetToPageOneOnNext = true;
             if (module.store().countUnclaimedStacks(holder.orderId) > 0) {
+                holder.resetToPageOneOnNext = true;
                 holder.getInventory().setItem(cfg.nextPage().zeroBasedSlot(), cfg.nextPage().createItem(player, module.core().lang()));
             }
             return;

@@ -28,8 +28,15 @@ class MoneyFormatTest {
         assertEquals(69_770_000.0, MoneyFormat.parsePositiveAmount("69.77M"));
         assertEquals(2_000_000_000.0, MoneyFormat.parsePositiveAmount("2b"));
         assertEquals(5_000_000_000_000.0, MoneyFormat.parsePositiveAmount("5t"));
+        assertEquals(1_000_000_000_000_000.0, MoneyFormat.parsePositiveAmount("1q"));
         assertNull(MoneyFormat.parsePositiveAmount("k"));
         assertNull(MoneyFormat.parsePositiveAmount("-5m"));
+        assertNull(MoneyFormat.parsePositiveAmount("+100"));
+        assertNull(MoneyFormat.parsePositiveAmount("10d"));
+        assertNull(MoneyFormat.parsePositiveAmount("10f"));
+        assertNull(MoneyFormat.parsePositiveAmount("1e3k"));
+        assertNull(MoneyFormat.parsePositiveAmount("1e19"));
+        assertNull(MoneyFormat.parsePositiveAmount("1" + "0".repeat(300) + "q"));
         assertNull(MoneyFormat.parsePositiveAmount("0k"));
         assertNull(MoneyFormat.parsePositiveAmount("abcM"));
     }
@@ -42,6 +49,8 @@ class MoneyFormatTest {
         assertEquals("1,234.56", MoneyFormat.formatStandard(1234.56));
         assertEquals("1,234.5", MoneyFormat.formatStandard(1234.5));
         assertEquals("10,000,000", MoneyFormat.formatStandard(10_000_000));
+        assertEquals("0", MoneyFormat.formatStandard(Double.NaN));
+        assertEquals("0", MoneyFormat.formatStandard(Double.POSITIVE_INFINITY));
     }
 
     @Test
@@ -50,8 +59,10 @@ class MoneyFormatTest {
         assertEquals("999", MoneyFormat.formatCompact(999));
         assertEquals("1K", MoneyFormat.formatCompact(1000));
         assertEquals("1.5K", MoneyFormat.formatCompact(1500));
+        assertEquals("1M", MoneyFormat.formatCompact(999_999.999));
         assertEquals("69.77M", MoneyFormat.formatCompact(69_770_000));
         assertEquals("1.5B", MoneyFormat.formatCompact(1_500_000_000));
         assertEquals("2T", MoneyFormat.formatCompact(2_000_000_000_000L));
+        assertEquals("0", MoneyFormat.formatCompact(Double.NaN));
     }
 }

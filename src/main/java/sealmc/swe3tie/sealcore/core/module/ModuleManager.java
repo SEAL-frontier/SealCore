@@ -9,10 +9,13 @@ import sealmc.swe3tie.sealcore.core.hook.Hook;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Level;
 
 /**
@@ -26,7 +29,8 @@ public final class ModuleManager {
     private final Map<String, SealModule> modules = new LinkedHashMap<>();
     private final Map<String, String> lastError = new LinkedHashMap<>();
     private Map<String, String> lastSyncErrors = Map.of();
-    private List<String> order = List.of();
+    private volatile List<String> order = List.of();
+    private boolean frozen;
 
     public ModuleManager(@NotNull SealCore core) {
         this.core = core;
@@ -34,6 +38,9 @@ public final class ModuleManager {
 
     public void register(@NotNull SealModule module) {
         synchronized (this.lifecycleLock) {
+            if (this.frozen) {
+                throw new IllegalStateException("Cannot register module '" + module.id() + "' after freeze()");
+            }
             if (this.modules.putIfAbsent(module.id().toLowerCase(Locale.ROOT), module) != null) {
                 throw new IllegalStateException("Duplicate module id: " + module.id());
             }
@@ -43,9 +50,16 @@ public final class ModuleManager {
     /** Computes the enable order and registers module commands before lifecycle freezes. */
     public void freeze() {
         synchronized (this.lifecycleLock) {
-            Map<String, java.util.Set<String>> graph = new LinkedHashMap<>();
-            this.modules.forEach((id, module) -> graph.put(id, module.dependsOn()));
-            this.order = ModuleGraph.order(graph);
+            Map<String, Set<String>> graph = new LinkedHashMap<>();
+            this.modules.forEach((id, module) -> {
+                Set<String> deps = new LinkedHashSet<>();
+                for (String dep : module.dependsOn()) {
+                    if (dep != null && !dep.isBlank()) deps.add(dep.toLowerCase(Locale.ROOT));
+                }
+                graph.put(id, deps);
+            });
+            this.order = List.copyOf(ModuleGraph.order(graph));
+            this.frozen = true;
             for (String id : this.order) {
                 this.modules.get(id).registerCommands();
             }
@@ -172,7 +186,10 @@ public final class ModuleManager {
         boolean wanted = ignoreToggle || this.core.settings().isModuleEnabled(id);
 
         if (!wanted) {
-            if (wasActive) module.disable();
+            if (wasActive) {
+                this.disableInternal(module, true);
+                module.disable();
+            }
             module.setState(ModuleState.DISABLED);
             this.lastError.remove(id);
             return wasActive;
@@ -180,11 +197,13 @@ public final class ModuleManager {
 
         for (Hook hook : module.requiredHooks()) {
             if (!this.core.hooks().isAvailable(hook)) {
-                if (wasActive) module.disable();
+                if (wasActive) {
+                    this.disableInternal(module, true);
+                    module.disable();
+                }
                 module.setState(ModuleState.MISSING_HOOK);
                 this.lastError.put(id, hook.pluginName());
                 this.core.getLogger().warning("Module '" + module.id() + "' skipped: requires " + hook.pluginName());
-                if (wasActive) this.disableInternal(module, true);
                 return wasActive;
             }
         }
@@ -192,11 +211,13 @@ public final class ModuleManager {
         for (String dep : module.dependsOn()) {
             SealModule dependency = this.modules.get(dep.toLowerCase(Locale.ROOT));
             if (dependency == null || !dependency.isActive()) {
-                if (wasActive) module.disable();
+                if (wasActive) {
+                    this.disableInternal(module, true);
+                    module.disable();
+                }
                 module.setState(ModuleState.MISSING_DEPENDENCY);
                 this.lastError.put(id, dep);
                 this.core.getLogger().warning("Module '" + module.id() + "' skipped: requires module '" + dep + "'");
-                if (wasActive) this.disableInternal(module, true);
                 return wasActive;
             }
         }
@@ -225,23 +246,29 @@ public final class ModuleManager {
             return false;
         } catch (Exception | LinkageError e) {
             if (wasActive) {
+                this.disableInternal(module, true);
                 module.disable();
             } else {
                 module.release();
+                this.disableInternal(module, true);
             }
             module.setState(ModuleState.FAILED);
             this.lastError.put(id, String.valueOf(e.getMessage()));
             this.core.getLogger().log(Level.SEVERE, "Module '" + module.id() + "' failed: " + e.getMessage(), e);
-            this.disableInternal(module, true);
             return wasActive;
         }
     }
 
     private boolean dependsTransitively(SealModule module, SealModule target) {
+        return this.dependsTransitively(module, target, new HashSet<>());
+    }
+
+    private boolean dependsTransitively(SealModule module, SealModule target, Set<SealModule> visited) {
+        if (!visited.add(module)) return false;
         for (String dep : module.dependsOn()) {
             SealModule d = this.modules.get(dep.toLowerCase(Locale.ROOT));
             if (d == null) continue;
-            if (d == target || this.dependsTransitively(d, target)) return true;
+            if (d == target || this.dependsTransitively(d, target, visited)) return true;
         }
         return false;
     }

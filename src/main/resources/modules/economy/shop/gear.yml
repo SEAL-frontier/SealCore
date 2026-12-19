@@ -1,7 +1,7 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Module: economy / Shop: gear                                  │
+# │ Module: economy / Cửa hàng: gear                             │
 # ╰──────────────────────────────────────────────────────────────╯
-# All slots use 1-based numbering. MiniMessage and {PLACEHOLDER} syntax supported.
+# Tất cả ô dùng chỉ số 1-based. Hỗ trợ MiniMessage và {PLACEHOLDER}.
 
 config-version: 1
 

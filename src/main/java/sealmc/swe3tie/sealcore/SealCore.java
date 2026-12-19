@@ -31,6 +31,8 @@ import java.util.logging.Level;
 /** SealCore: all-in-one Economy SMP plugin for Paper and Folia. */
 public final class SealCore extends JavaPlugin {
 
+    private final Object reloadLock = new Object();
+
     private ConfigService config;
     private LangService lang;
     private SealScheduler scheduler;
@@ -61,48 +63,68 @@ public final class SealCore extends JavaPlugin {
             if (this.config.settings().economy().required() && !this.hooks.isAvailable(Hook.ECONOMY)) {
                 throw new IllegalStateException("ExcellentEconomy is required (hooks.excellent-economy.required) but is not available");
             }
+
+            this.commands = new CommandService(this);
+            this.commands.install();
+            new SealCommand(this).register(this.commands);
+
+            this.warmup = new WarmupService(this);
+            this.warmup.install();
+
+            this.virtualSign = new VirtualSignService(this);
+            this.virtualSign.refresh();
+
+            this.modules = new ModuleManager(this);
+            this.modules.register(new EconomyModule(this));
+            this.modules.register(new CombatModule(this));
+            this.modules.register(new TeleportModule(this));
+            this.modules.register(new RtpModule(this));
+            this.modules.register(new HomeModule(this));
+            this.modules.register(new TeamModule(this));
+            this.modules.register(new AuctionModule(this));
+            this.modules.register(new OrderModule(this));
+            this.modules.register(new MessagesModule(this));
+            this.modules.register(new MiscModule(this));
+            this.modules.register(new SecurityModule(this));
+            this.modules.freeze();
+            this.modules.sync();
         } catch (Exception | LinkageError e) {
             this.getLogger().log(Level.SEVERE, "SealCore could not start: " + e.getMessage(), e);
             this.getServer().getPluginManager().disablePlugin(this);
             return;
         }
 
-        this.commands = new CommandService(this);
-        this.commands.install();
-        new SealCommand(this).register(this.commands);
-
-        this.warmup = new WarmupService(this);
-        this.warmup.install();
-
-        this.virtualSign = new VirtualSignService(this);
-        this.virtualSign.refresh();
-
-        this.modules = new ModuleManager(this);
-        this.modules.register(new EconomyModule(this));
-        this.modules.register(new CombatModule(this));
-        this.modules.register(new TeleportModule(this));
-        this.modules.register(new RtpModule(this));
-        this.modules.register(new HomeModule(this));
-        this.modules.register(new TeamModule(this));
-        this.modules.register(new AuctionModule(this));
-        this.modules.register(new OrderModule(this));
-        this.modules.register(new MessagesModule(this));
-        this.modules.register(new MiscModule(this));
-        this.modules.register(new SecurityModule(this));
-        this.modules.freeze();
-        this.modules.sync();
-
         this.getLogger().info("SealCore " + this.getPluginMeta().getVersion() + " enabled.");
     }
 
     @Override
     public void onDisable() {
-        if (this.warmup != null) this.warmup.cancelAll();
-        if (this.virtualSign != null) this.virtualSign.shutdown();
-        if (this.modules != null) this.modules.disableAll();
-        if (this.scheduler != null) this.scheduler.cancelAll();
-        if (this.hooks != null) this.hooks.disable();
-        if (this.storage != null) this.storage.close();
+        runShutdownStep("warmup", () -> {
+            if (this.warmup != null) this.warmup.cancelAll();
+        });
+        runShutdownStep("virtualSign", () -> {
+            if (this.virtualSign != null) this.virtualSign.shutdown();
+        });
+        runShutdownStep("modules", () -> {
+            if (this.modules != null) this.modules.disableAll();
+        });
+        runShutdownStep("scheduler", () -> {
+            if (this.scheduler != null) this.scheduler.cancelAll();
+        });
+        runShutdownStep("hooks", () -> {
+            if (this.hooks != null) this.hooks.disable();
+        });
+        runShutdownStep("storage", () -> {
+            if (this.storage != null) this.storage.close();
+        });
+    }
+
+    private void runShutdownStep(@NotNull String step, @NotNull Runnable action) {
+        try {
+            action.run();
+        } catch (Throwable t) {
+            this.getLogger().log(Level.WARNING, "Shutdown step '" + step + "' threw an error", t);
+        }
     }
 
     /**
@@ -111,12 +133,18 @@ public final class SealCore extends JavaPlugin {
      * Storage settings are restart-only.
      */
     public void reload() throws ConfigException {
-        CoreSettings nextSettings = this.config.previewLoad();
-        this.lang.load(nextSettings);
-        this.config.commit(nextSettings);
-        this.hooks.enable(nextSettings);
-        this.virtualSign.refresh();
-        this.modules.sync();
+        synchronized (this.reloadLock) {
+            CoreSettings nextSettings = this.config.previewLoad();
+            this.lang.load(nextSettings);
+            this.config.commit(nextSettings);
+            this.hooks.enable(nextSettings);
+            try {
+                this.virtualSign.refresh();
+            } catch (RuntimeException | LinkageError e) {
+                this.getLogger().log(Level.WARNING, "Could not refresh VirtualSignService on reload", e);
+            }
+            this.modules.sync();
+        }
     }
 
     @NotNull

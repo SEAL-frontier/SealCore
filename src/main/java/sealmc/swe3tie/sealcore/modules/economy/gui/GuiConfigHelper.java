@@ -142,7 +142,8 @@ public final class GuiConfigHelper {
 
             if (this.base64 != null && !this.base64.isBlank() && meta instanceof SkullMeta skullMeta) {
                 try {
-                    PlayerProfile profile = Bukkit.createProfile(UUID.randomUUID());
+                    PlayerProfile profile = Bukkit.createProfile(
+                        UUID.nameUUIDFromBytes(this.base64.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
                     profile.setProperty(new ProfileProperty("textures", this.base64));
                     skullMeta.setPlayerProfile(profile);
                 } catch (Throwable ignored) {
@@ -190,7 +191,8 @@ public final class GuiConfigHelper {
 
             if (this.base64 != null && !this.base64.isBlank() && meta instanceof SkullMeta skullMeta) {
                 try {
-                    PlayerProfile profile = Bukkit.createProfile(UUID.randomUUID());
+                    PlayerProfile profile = Bukkit.createProfile(
+                        UUID.nameUUIDFromBytes(this.base64.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
                     profile.setProperty(new ProfileProperty("textures", this.base64));
                     skullMeta.setPlayerProfile(profile);
                 } catch (Throwable ignored) {

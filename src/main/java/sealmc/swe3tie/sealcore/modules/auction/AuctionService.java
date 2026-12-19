@@ -165,6 +165,18 @@ public final class AuctionService {
     public boolean listItem(@NotNull Player seller, @NotNull ItemStack item, double price) {
         if (!this.module.isActive() || AuctionItemHelper.isEmpty(item)) return false;
 
+        String sellPerm = this.module.auctionConfig().command().sellPermission();
+        if (!sellPerm.isBlank() && !seller.hasPermission(sellPerm)) {
+            this.sendError(seller, "core.no-permission");
+            return false;
+        }
+        CurrencyService currency = this.core.hooks().currency();
+        String currencyKey = this.module.auctionConfig().currency();
+        if (currency == null || !currency.exists(currencyKey)) {
+            this.sendError(seller, "core.hook-missing", Placeholder.unparsed("hook", Hook.ECONOMY.pluginName()));
+            return false;
+        }
+
         int limit = this.resolveLimit(seller);
         int current = this.module.store().countListingsBySeller(seller.getUniqueId());
         if (current >= limit) {
@@ -280,14 +292,14 @@ public final class AuctionService {
         }
 
         CurrencyService currency = this.core.hooks().currency();
-        if (currency == null) {
+        String currencyKey = this.module.auctionConfig().currency();
+        if (currency == null || !currency.exists(currencyKey)) {
             this.inFlightListingIds.remove(listingId);
             this.sendError(buyer, "core.hook-missing", Placeholder.unparsed("hook", Hook.ECONOMY.pluginName()));
             onFinished.accept(false);
             return;
         }
 
-        String currencyKey = this.module.auctionConfig().currency();
         double price = listing.price();
         String priceFormatted = MoneyFormat.formatCompact(price);
 
@@ -325,11 +337,18 @@ public final class AuctionService {
 
                     this.module.store().completeSale(listing, buyer.getUniqueId(), buyer.getName(), soldAt, offlineNotifyLabel)
                         .whenComplete((ignored, sqlErr) -> {
-                            this.inFlightListingIds.remove(listingId);
                             if (sqlErr != null) {
                                 // Restore listing and refund buyer if SQL failed
                                 this.module.store().restoreInMemory(listing);
-                                currency.deposit(buyer.getUniqueId(), currencyKey, price, "auction:refund:" + listing.id());
+                                this.inFlightListingIds.remove(listingId);
+                                currency.deposit(buyer.getUniqueId(), currencyKey, price, "auction:refund:" + listing.id())
+                                    .whenComplete((ok, refErr) -> {
+                                        if (refErr != null || !Boolean.TRUE.equals(ok)) {
+                                            this.core.getLogger().log(java.util.logging.Level.SEVERE,
+                                                "CRITICAL: Failed to refund buyer " + buyer.getUniqueId() + " (" + price
+                                                    + " " + currencyKey + ") for auction " + listing.id(), refErr);
+                                        }
+                                    });
                                 this.core.scheduler().entity(buyer, () -> {
                                     if (buyer.isOnline()) {
                                         this.sendError(buyer, "auction.transaction-failed");
@@ -338,9 +357,17 @@ public final class AuctionService {
                                 });
                                 return;
                             }
+                            this.inFlightListingIds.remove(listingId);
 
-                            // Deposit 100% of price to seller (0% tax)
-                            currency.deposit(listing.sellerUuid(), currencyKey, price, "auction:sell:" + listing.id());
+                            // Deposit 100% of price to seller (0% tax) and log loudly if it fails.
+                            currency.deposit(listing.sellerUuid(), currencyKey, price, "auction:sell:" + listing.id())
+                                .whenComplete((ok, depErr) -> {
+                                    if (depErr != null || !Boolean.TRUE.equals(ok)) {
+                                        this.core.getLogger().log(java.util.logging.Level.SEVERE,
+                                            "CRITICAL: Failed to pay seller " + listing.sellerUuid() + " (" + price
+                                                + " " + currencyKey + ") for sold auction " + listing.id(), depErr);
+                                    }
+                                });
 
                             if (sellerOnline != null && sellerOnline.isOnline()) {
                                 this.core.scheduler().entity(sellerOnline, () -> {
@@ -369,6 +396,12 @@ public final class AuctionService {
                                     buyer.playSound(buyer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.4f);
                                 }
                                 onFinished.accept(true);
+                            }, () -> {
+                                // Buyer retired/disconnected after paying & deleting listing: refund so item is never lost.
+                                this.core.getLogger().warning("Buyer " + buyer.getUniqueId() + " disconnected before receiving auction "
+                                    + listing.id() + "; refunding " + price + " " + currencyKey + " and restoring listing.");
+                                this.module.store().addListing(listing);
+                                currency.deposit(buyer.getUniqueId(), currencyKey, price, "auction:retired-refund:" + listing.id());
                             });
                         });
                 });

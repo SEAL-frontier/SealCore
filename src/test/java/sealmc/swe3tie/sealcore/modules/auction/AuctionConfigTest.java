@@ -28,7 +28,7 @@ class AuctionConfigTest {
         assertEquals("money", cfg.currency());
         assertEquals(72L, cfg.expireHours());
         assertEquals(5, cfg.defaultLimit());
-        assertEquals(17, cfg.maxLimit());
+        assertEquals(26, cfg.maxLimit());
         assertEquals(1.0D, cfg.minPrice());
         assertEquals(1_000_000_000.0D, cfg.maxPrice());
         assertEquals(30L, cfg.inputTimeoutSeconds());

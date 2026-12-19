@@ -45,7 +45,8 @@ public record HomeGuiConfig(
 
         @NotNull
         public ItemStack createItem(@NotNull Player player, @NotNull LangService lang, @NotNull TagResolver... resolvers) {
-            ItemStack item = new ItemStack(this.material);
+            Material safeMat = this.material.isAir() || !this.material.isItem() ? Material.STONE : this.material;
+            ItemStack item = new ItemStack(safeMat);
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return item;
 

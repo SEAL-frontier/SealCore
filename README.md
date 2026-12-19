@@ -29,8 +29,12 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 - **🎲 Random Teleport (`rtp`)** — 3-row `/rtp` dimension selector (Overworld / Nether / The End) with live world-border checks, safe Nether/End placement, background spot caching, and core warmup.
 - **🏠 Home (`home`)** — SQL-backed `/home` 6-row GUI (10 rank-limited slots, click-to-set/teleport/delete confirm), virtual sign/chat rename, `/sethome`, `/delhome`, and Team Home hook.
 - **👥 Team (`team`)** — SQL-backed player teams with 6-row `/team` GUI (search, sort, pagination, Team Home, PvP toggle), Edit Player permissions, confirm GUIs, and `/home` integration.
-- **🏷️ Auction (`auction`)** — SQL-backed `/ah` 6-row marketplace (sort, category filter, virtual-sign/chat search, Buy Confirm GUI), `/ah sell`, Hopper staging GUI, `"ᴋʜᴏ đồ"` manager, and transaction history.
-- **⚙️ Core Engine** — Paper & Folia native scheduling, shared teleport warmup & virtual sign service, runtime module/submodule toggles (`/sealcore reload`), auto-merging YAML configs, `en.yml`/`vi.yml` MiniMessage localization, and `PluginLoader` library resolution.
+- **🏷️ Auction (`auction`)** — SQL-backed `/ah` 6-row marketplace (sort, category filter, virtual-sign/chat search, Buy Confirm GUI), `/ah sell`, Hopper staging GUI, `"ᴋʜᴏ đồ"` manager (up to 26 slots), and transaction history.
+- **📦 Order (`order`)** — SQL-backed `/order` (`/donhang`) 6-row buy-order board (sort, category filter, virtual-sign/chat search, item & enchantment pickers, delivery staging GUI, claim GUI, up to 27 own orders).
+- **💬 Messages (`messages`)** — Private messaging (`/msg`, `/r`) with cached LuckPerms/PlaceholderAPI formatting safe for Folia & async chat.
+- **🧰 Misc (`misc`)** — `/discord` invite link, `/guide` (`/huongdan`) 1-based GUI, and `/rank` store GUI purchasing ranks with Coins.
+- **🛡️ Security (`security`)** — Configurable blacklist/whitelist command blocker, namespace (`plugin:cmd`) filtering, tab-completion hiding, and denied feedback.
+- **⚙️ Core Engine** — Paper & Folia native scheduling, shared teleport warmup & virtual sign service, runtime module/submodule toggles (`/sealcore reload`), auto-merging YAML configs, `vi.yml`/`en.yml` MiniMessage localization, and `PluginLoader` library resolution.
 
 ---
 
@@ -41,13 +45,17 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 - [x] **teleport** — `/tpa`, `/tpahere`, `/tpaccept`, `/tpcancel`, `/warp` (`/sealcore warp` & custom aliases)
 - [x] **rtp** — `/rtp` dimension GUI, live border & safety checks, background spot cache
 - [x] **home** — Rank-based `/home` GUI, `/sethome`, `/delhome`, virtual sign/chat rename, SQL persistence
+- [x] **team** — Player teams with 6-row management GUI, per-member permissions, PvP toggle, private team chat, and Team Home
+- [x] **auction** — Player-to-player auction house (`/ah`, `/ah sell`, Confirm Buy, Your Items up to 26, Hopper sell GUI, Transaction History)
+- [x] **order** — Player-to-player buy orders (`/order`, `/donhang`, item & enchant pickers, deliver GUI, claim GUI, Your Orders up to 27)
+- [x] **messages** — Private messaging (`/msg`, `/r`) with async-safe prefix/PAPI caching
+- [x] **misc** — `/discord`, `/guide` (`/huongdan`), `/rank` coin store
+- [x] **security** — Command & namespace blocking, tab-complete filtering
 - [ ] **shards** — AFK shard rewards & custom Amethyst gear
-- [x] **auction** — Player-to-player auction house (`/ah`, `/ah sell`, Confirm Buy, Your Items, Hopper sell GUI, Transaction History)
 - [ ] **bounty** — Player bounty hunting system
 - [ ] **duel** — 1v1 PvP arenas with optional item stakes
 - [ ] **stats** — Survival statistics & leaderboards
 - [ ] **spawner** — Virtual spawners for lag-free grinding
-- [x] **team** — Player teams with 6-row management GUI, per-member permissions, PvP toggle, and Team Home
 
 ---
 
@@ -65,7 +73,10 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 | `/sethome [name]` | Set a home in the next free slot or update an existing home | `sealcore.home.sethome` |
 | `/delhome <name\|1-10>` | Open the delete confirmation GUI for a home | `sealcore.home.delhome` |
 | `/team [create\|invite\|join\|kick\|leave\|disband\|home\|sethome\|chat]` (`/teams`, `/t`) | Open `/team` GUI or manage team membership, home, PvP, and chat toggle | `sealcore.team`, `sealcore.team.create`, `sealcore.team.size.<N>` |
-| `/ah [sell <price>]` (`/auction`) | Open the `/ah` auction house GUI or list your held item | `sealcore.auction`, `sealcore.auction.sell`, `sealcore.auction.limit.<1-17>` |
+| `/ah [sell <price>]` (`/auction`) | Open the `/ah` auction house GUI or list your held item | `sealcore.auction`, `sealcore.auction.sell`, `sealcore.auction.limit.<1-26>` |
+| `/order` (`/donhang`) | Open the `/order` buy-order board GUI | `sealcore.order`, `sealcore.order.create`, `sealcore.order.limit.<1-27>` |
+| `/msg <player> <message>`, `/r <message>` | Send or reply to private messages | `sealcore.messages.msg`, `sealcore.messages.reply` |
+| `/discord`, `/guide` (`/huongdan`), `/rank` (`/ranks`) | Show Discord invite, open guide GUI, or buy ranks with Coins | `sealcore.discord.use`, `sealcore.guide.use`, `sealcore.rank.use` |
 | `/tpa <player>`, `/tpahere <player>` | Send a teleport request with confirmation GUI | `sealcore.teleport.tpa`, `sealcore.teleport.tpahere` |
 | `/tpaccept [player]`, `/tpcancel [player]` | Accept (GUI) or cancel a pending teleport request | `sealcore.teleport.tpaccept`, `sealcore.teleport.tpcancel` |
 | `/warp [warp]` (`/<alias>`) | List warps or teleport to a warp | `sealcore.teleport.warp` |
@@ -75,8 +86,8 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 | `/sealcore debug` | Show hook, storage, language, and module diagnostics | `sealcore.command.debug` |
 | `/sealcore module <list\|enable\|disable\|reload> [id]` | Manage modules at runtime | `sealcore.command.module` |
 
-- `sealcore.admin` *(default: `op`)* grants all admin subcommands, bypass permissions (`sealcore.combat.bypass`, `sealcore.economy.pay.bypass`, `sealcore.rtp.bypass`, `sealcore.teleport.tpa.bypass`), `sealcore.home.limit.*`, `sealcore.team.size.*`, and `sealcore.auction.limit.*`.
-- Player economy, teleport, `/home`, `/team`, and `/ah` commands default to `true`; `sealcore.home.limit.<1-10>` (default `2`), `sealcore.team.size.<N>` (default `10`), `sealcore.auction.limit.<1-17>` (default `5`), and `sealcore.teleport.warmup.bypass` default to `false`.
+- `sealcore.admin` *(default: `op`)* grants all admin subcommands, bypass permissions (`sealcore.combat.bypass`, `sealcore.economy.pay.bypass`, `sealcore.rtp.bypass`, `sealcore.teleport.tpa.bypass`, `sealcore.security.bypass`), `sealcore.home.limit.*`, `sealcore.team.size.*`, `sealcore.auction.limit.*`, and `sealcore.order.limit.*`.
+- Player economy, teleport, `/home`, `/team`, `/ah`, `/order`, messaging, and misc commands default to `true`; `sealcore.home.limit.<1-10>` (default `2`), `sealcore.team.size.<N>` (default `10`), `sealcore.auction.limit.<1-26>` (default `5`), `sealcore.order.limit.<1-27>` (default `5`), and `sealcore.teleport.warmup.bypass` default to `false`.
 
 ---
 
@@ -85,11 +96,12 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 When **PlaceholderAPI** is installed, SealCore registers the `%sealcore_<module>_<param>%` expansion:
 
 - `%sealcore_economy_balance%` / `%sealcore_economy_money%` — Standard formatted balance
-- `%sealcore_economy_balance_compact%` / `%sealcore_economy_balance_formatted%` — Compact formatted balance (`1.5M`)
+- `%sealcore_economy_balance_compact%` / `%sealcore_economy_balance_formatted%` / `%sealcore_economy_money_formatted%` — Compact formatted balance (`1.5M`)
 - `%sealcore_combat_in_combat%` — `true` or `false`
 - `%sealcore_combat_time_left%` — Remaining combat seconds (`0` when out of combat)
 - `%sealcore_team_name%`, `%sealcore_team_role%`, `%sealcore_team_members%`, `%sealcore_team_online%`, `%sealcore_team_pvp%`, `%sealcore_team_chat%` — Team info & toggle states
 - `%sealcore_auction_active%`, `%sealcore_auction_player_listed%`, `%sealcore_auction_player_expired%`, `%sealcore_auction_player_limit%` — Active market & player listing counts
+- `%sealcore_order_active%`, `%sealcore_order_player_count%`, `%sealcore_order_player_limit%`, `%sealcore_order_player_unclaimed%` — Active buy orders & player order/claim counts
 
 ---
 
@@ -126,9 +138,17 @@ When **PlaceholderAPI** is installed, SealCore registers the `%sealcore_<module>
        ├── home/
        │   ├── config.yml
        │   └── gui/
+       ├── messages/config.yml
+       ├── misc/
+       │   ├── config.yml
+       │   └── gui/
+       ├── order/
+       │   ├── config.yml
+       │   └── gui/
        ├── rtp/
        │   ├── config.yml
        │   └── gui/
+       ├── security/config.yml
        ├── team/
        │   ├── config.yml
        │   └── gui/

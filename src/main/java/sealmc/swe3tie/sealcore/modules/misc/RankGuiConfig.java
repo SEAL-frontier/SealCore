@@ -128,20 +128,25 @@ public record RankGuiConfig(
         return new RankGuiConfig(loadMain(mainSec), loadConfirm(confirmSec));
     }
 
+    private static int readSlot(@Nullable ConfigurationSection sec, int defaultZeroBased, int size) {
+        if (sec == null || !sec.contains("slot")) return Math.clamp(defaultZeroBased, 0, Math.max(0, size - 1));
+        return Math.clamp(sec.getInt("slot") - 1, 0, Math.max(0, size - 1));
+    }
+
     private static int readSize(@Nullable ConfigurationSection sec, int defaultSize) {
         if (sec == null) return defaultSize;
-        if (sec.contains("size")) {
-            int raw = sec.getInt("size", defaultSize);
-            int rows = Math.clamp(Math.max(1, (raw + 8) / 9), 1, 6);
+        if (sec.contains("rows")) {
+            int rows = Math.clamp(sec.getInt("rows", defaultSize / 9), 1, 6);
             return rows * 9;
         }
-        int rows = Math.clamp(sec.getInt("rows", defaultSize / 9), 1, 6);
+        int raw = sec.getInt("size", defaultSize);
+        int rows = Math.clamp(Math.max(1, (raw + 8) / 9), 1, 6);
         return rows * 9;
     }
 
     @NotNull
     private static MainConfig loadMain(@Nullable ConfigurationSection sec) {
-        String title = nonBlankOr(sec == null ? null : sec.getString("title"), "<#3f3f3f>ʀᴀɴᴋ");
+        String title = nonBlankOr(sec == null ? null : sec.getString("title"), "<dark_gray>ʀᴀɴᴋ");
         int size = readSize(sec, 36);
 
         ConfigurationSection itemsSec = sec == null ? null : sec.getConfigurationSection("items");
@@ -149,11 +154,11 @@ public record RankGuiConfig(
         ConfigurationSection headRanksSec = headSec == null ? null : headSec.getConfigurationSection("ranks");
 
         HeadItem head = new HeadItem(
-            Math.clamp(headSec == null ? 13 : headSec.getInt("slot", 13), 0, size - 1),
-            notNullOr(headSec == null ? null : headSec.getString("name"), "<#9cc0d9>ʀᴀɴᴋ ʜɪệɴ ᴛạɪ: {RANK}"),
+            readSlot(headSec, 13, size),
+            notNullOr(headSec == null ? null : headSec.getString("name"), "<#9CC0D9>ʀᴀɴᴋ ʜɪệɴ ᴛạɪ: {RANK}"),
             notNullOr(headRanksSec == null ? null : headRanksSec.getString("prime"), "<#b491ff>ᴘʀɪᴍᴇ"),
             notNullOr(headRanksSec == null ? null : headRanksSec.getString("spark"), "<#fcaed6>ѕᴘᴀʀᴋ"),
-            notNullOr(headRanksSec == null ? null : headRanksSec.getString("plus"), "<#9cc0d9>ᴘʟᴜѕ"),
+            notNullOr(headRanksSec == null ? null : headRanksSec.getString("plus"), "<#9CC0D9>ᴘʟᴜѕ"),
             notNullOr(headRanksSec == null ? null : headRanksSec.getString("none"), "<#a7a7a7>ᴋʜôɴɢ"),
             headSec != null && headSec.contains("lore")
                 ? headSec.getStringList("lore")
@@ -201,16 +206,13 @@ public record RankGuiConfig(
         @Nullable RankItem def,
         int size
     ) {
-        int slot = Math.clamp(rSec.getInt("slot", def != null ? def.slot() : 13), 0, size - 1);
+        int slot = readSlot(rSec, def != null ? def.slot() : 13, size);
         Material mat = MiscGuiHelper.parseMaterial(
             rSec.getString("material"),
             def != null ? def.material() : Material.LEATHER_HELMET
         );
-        String colorHex = notNullOr(rSec.getString("color"), def != null ? def.colorHex() : "#9cc0d9");
-        Double priceOverride = rSec.contains("price")
-            ? Double.valueOf(Math.max(0.0, rSec.getDouble("price")))
-            : (def != null ? def.priceOverride() : null);
-        String name = notNullOr(rSec.getString("name"), def != null ? def.name() : "<#9cc0d9>" + id);
+        String colorHex = notNullOr(rSec.getString("color"), def != null ? def.colorHex() : "#9CC0D9");
+        String name = notNullOr(rSec.getString("name"), def != null ? def.name() : "<#9CC0D9>" + id);
         List<String> lore = rSec.contains("lore")
             ? rSec.getStringList("lore")
             : (def != null ? def.lore() : List.of());
@@ -220,7 +222,7 @@ public record RankGuiConfig(
         List<String> footerBuy = rSec.contains("footer-buy")
             ? rSec.getStringList("footer-buy")
             : (def != null ? def.footerBuy() : List.of());
-        return new RankItem(id, slot, mat, colorHex, priceOverride, name, lore, footerOwned, footerBuy);
+        return new RankItem(id, slot, mat, colorHex, null, name, lore, footerOwned, footerBuy);
     }
 
     @NotNull
@@ -228,9 +230,9 @@ public record RankGuiConfig(
         return List.of(
             "<#FFFFFF>Số dư coins: <#FFFF55>{BALANCE}⛃",
             "<#FFFFFF>Quyền lợi:",
-            "  <#FFAA00>Tối đa 3 vị trí home",
-            "  <#FFAA00>Tối đa 10 món auction/order",
-            "  <#FFAA00>Thời gian chờ rtp 2 phút",
+            "  <#FFAA00>Tối đa 2 vị trí home",
+            "  <#FFAA00>Tối đa 5 món auction/order",
+            "  <#FFAA00>Thời gian chờ rtp 30 giây",
             "  <#FFAA00>1 shard mỗi 1 phút",
             "  <#FFAA00>10 shards mỗi 1 mạng giết"
         );
@@ -243,15 +245,15 @@ public record RankGuiConfig(
             "plus",
             Math.min(19, size - 1),
             Material.LEATHER_HELMET,
-            "#9cc0d9",
-            30.0,
-            "<#9cc0d9>ᴘʟᴜѕ",
+            "#9CC0D9",
+            null,
+            "<#9CC0D9>ᴘʟᴜѕ",
             List.of(
-                "<#FFFFFF>Xem trước tên: <#a7a7a7>[<#9cc0d9>+<#a7a7a7>] <#FFFFFF>{PLAYER}",
+                "<#FFFFFF>Xem trước tên: <#a7a7a7>[<#9CC0D9>+<#a7a7a7>] <#FFFFFF>{PLAYER}",
                 "<#FFFFFF>Quyền lợi:",
                 "  <#FFAA00>Tối đa 6 vị trí home",
                 "  <#FFAA00>Tối đa 16 món auction/order",
-                "  <#FFAA00>Thời gian chờ rtp 1 phút",
+                "  <#FFAA00>Thời gian chờ rtp 30 giây",
                 "  <#FFAA00>Nhận 1 shard mỗi 45 giây",
                 "  <#FFAA00>Nhận 1 shard mỗi 60 giây ở mọi nơi",
                 "  <#FFAA00>Nhận 15 shards mỗi mạng giết",
@@ -261,8 +263,8 @@ public record RankGuiConfig(
             ),
             List.of("<#fc5454>Bạn đã có rank này rồi"),
             List.of(
-                "<#FFFFFF>Giá: <#FFFF55>30⛃",
-                "<#9cc0d9>Nhấp để mua"
+                "<#FFFFFF>Giá: <#FFFF55>{PRICE}⛃",
+                "<#9CC0D9>Nhấp để mua"
             )
         ));
         map.put("spark", new RankItem(
@@ -270,13 +272,13 @@ public record RankGuiConfig(
             Math.min(21, size - 1),
             Material.LEATHER_HELMET,
             "#fcaed6",
-            80.0,
+            null,
             "<#fcaed6>ѕᴘᴀʀᴋ",
             List.of(
                 "<#FFFFFF>Xem trước tên: <#a7a7a7>[<#fcaed6>⚡<#a7a7a7>] <#FFFFFF>{PLAYER}",
                 "<#FFFFFF>Quyền lợi:",
-                "  <#FFAA00>Tối đa 10 vị trí home",
-                "  <#FFAA00>Tối đa 25 món auction/order",
+                "  <#FFAA00>Tối đa 8 vị trí home",
+                "  <#FFAA00>Tối đa 22 món auction/order",
                 "  <#FFAA00>Thời gian chờ rtp 30 giây",
                 "  <#FFAA00>Nhận 1 shard mỗi 45 giây",
                 "  <#FFAA00>Nhận 1 shard mỗi 45 giây ở mọi nơi",
@@ -287,8 +289,8 @@ public record RankGuiConfig(
             ),
             List.of("<#fc5454>Bạn đã có rank này rồi"),
             List.of(
-                "<#FFFFFF>Giá: <#FFFF55>80⛃",
-                "<#9cc0d9>Nhấp để mua"
+                "<#FFFFFF>Giá: <#FFFF55>{PRICE}⛃",
+                "<#9CC0D9>Nhấp để mua"
             )
         ));
         map.put("prime", new RankItem(
@@ -296,14 +298,14 @@ public record RankGuiConfig(
             Math.min(23, size - 1),
             Material.LEATHER_HELMET,
             "#b491ff",
-            150.0,
+            null,
             "<#b491ff>ᴘʀɪᴍᴇ",
             List.of(
                 "<#FFFFFF>Xem trước tên: <#a7a7a7>[<#b491ff>✦<#a7a7a7>] <#FFFFFF>{PLAYER}",
                 "<#FFFFFF>Quyền lợi:",
                 "  <#FFAA00>Tối đa 10 vị trí home",
-                "  <#FFAA00>Tối đa 50 món auction/order",
-                "  <#FFAA00>Thời gian chờ rtp 15 giây",
+                "  <#FFAA00>Tối đa 26 món auction / 27 đơn order",
+                "  <#FFAA00>Thời gian chờ rtp 30 giây",
                 "  <#FFAA00>Nhận 1 shard mỗi 30 giây",
                 "  <#FFAA00>Nhận 1 shard mỗi 30 giây ở mọi nơi",
                 "  <#FFAA00>Nhận 25 shards mỗi mạng giết",
@@ -313,8 +315,8 @@ public record RankGuiConfig(
             ),
             List.of("<#fc5454>Bạn đã có rank này rồi"),
             List.of(
-                "<#FFFFFF>Giá: <#FFFF55>150⛃",
-                "<#9cc0d9>Nhấp để mua"
+                "<#FFFFFF>Giá: <#FFFF55>{PRICE}⛃",
+                "<#9CC0D9>Nhấp để mua"
             )
         ));
         map.put("media", new RankItem(
@@ -337,7 +339,7 @@ public record RankGuiConfig(
             List.of("<#fc5454>Bạn đã có rank này rồi"),
             List.of(
                 "<#FFFFFF>Tạo ticket trong Discord để có rank",
-                "<#9cc0d9>Nhấp để tham gia Discord"
+                "<#9CC0D9>Nhấp để tham gia Discord"
             )
         ));
         return map;
@@ -345,9 +347,9 @@ public record RankGuiConfig(
 
     @NotNull
     private static ConfirmConfig loadConfirm(@Nullable ConfigurationSection sec) {
-        String titlePlus = nonBlankOr(sec == null ? null : sec.getString("title-plus"), "<#9cc0d9>ᴍᴜᴀ ᴘʟᴜѕ");
-        String titleSpark = nonBlankOr(sec == null ? null : sec.getString("title-spark"), "<#fcaed6>ᴍᴜᴀ ѕᴘᴀʀᴋ");
-        String titlePrime = nonBlankOr(sec == null ? null : sec.getString("title-prime"), "<#b491ff>ᴍᴜᴀ ᴘʀɪᴍᴇ");
+        String titlePlus = nonBlankOr(sec == null ? null : sec.getString("title-plus"), "<dark_gray>ᴍᴜᴀ ᴘʟᴜѕ");
+        String titleSpark = nonBlankOr(sec == null ? null : sec.getString("title-spark"), "<dark_gray>ᴍᴜᴀ ѕᴘᴀʀᴋ");
+        String titlePrime = nonBlankOr(sec == null ? null : sec.getString("title-prime"), "<dark_gray>ᴍᴜᴀ ᴘʀɪᴍᴇ");
         int size = readSize(sec, 27);
 
         ConfigurationSection itemsSec = sec == null ? null : sec.getConfigurationSection("items");
@@ -360,11 +362,11 @@ public record RankGuiConfig(
             List.of("<#FFFFFF>Nhấp để quay lại")
         );
         ConfigurationSection previewSec = itemsSec == null ? null : itemsSec.getConfigurationSection("preview");
-        int previewSlot = Math.clamp(
-            previewSec != null ? previewSec.getInt("slot", 13) : (itemsSec != null ? itemsSec.getInt("preview-slot", 13) : 13),
-            0,
-            size - 1
-        );
+        int previewSlot = previewSec != null
+            ? readSlot(previewSec, 13, size)
+            : (itemsSec != null && itemsSec.contains("preview-slot")
+                ? Math.clamp(itemsSec.getInt("preview-slot") - 1, 0, Math.max(0, size - 1))
+                : Math.min(13, size - 1));
         ConfirmButton confirm = loadConfirmButton(
             itemsSec == null ? null : itemsSec.getConfigurationSection("confirm"),
             size,
@@ -388,7 +390,7 @@ public record RankGuiConfig(
         if (sec == null) {
             return new ConfirmButton(Math.min(defaultSlot, size - 1), defaultMat, defaultName, defaultLore);
         }
-        int slot = Math.clamp(sec.getInt("slot", defaultSlot), 0, size - 1);
+        int slot = readSlot(sec, defaultSlot, size);
         Material mat = MiscGuiHelper.parseMaterial(sec.getString("material"), defaultMat);
         String name = notNullOr(sec.getString("name"), defaultName);
         List<String> lore = sec.contains("lore") ? sec.getStringList("lore") : defaultLore;

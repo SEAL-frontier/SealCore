@@ -1,49 +1,48 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Module: misc / GUI: guide-gui                                │
+# │ SealCore - Giao diện hướng dẫn server (misc)                 │
 # ╰──────────────────────────────────────────────────────────────╯
-# Slots use 0-based indexing (0..26 for a 3-row GUI). MiniMessage supported.
-# Ô sử dụng chỉ số bắt đầu từ 0 (0..26 cho GUI 3 hàng). Hỗ trợ MiniMessage.
+# Số thứ tự ô dùng hệ 1-based (1..27 cho GUI 3 hàng). Hỗ trợ MiniMessage.
 config-version: 1
 
-title: '<!italic><#3f3f3f>ᴛʜôɴɢ ᴛɪɴ ѕᴇʀᴠᴇʀ'
+title: '<!italic><dark_gray>ᴛʜôɴɢ ᴛɪɴ ѕᴇʀᴠᴇʀ'
 rows: 3
 
 items:
   intro:
-    slot: 10
+    slot: 11
     material: LANTERN
-    name: '<!italic><gradient:#9cc0d9:#d0e7e6>ѕɢᴄɪᴛʏ ѕᴍᴘ</gradient>'
+    name: '<!italic><gradient:#9CC0D9:#d0e7e6>ѕɢᴄɪᴛʏ ѕᴍᴘ</gradient>'
     lore:
       - '<!italic><#FFFFFF>Xây căn cứ, chiến đấu và'
       - '<!italic><#FFFFFF>trở thành người mạnh nhất'
       - '<!italic>'
-      - '<!italic><#FFFFFF>PvP: <#9cc0d9>ʙậᴛ'
-      - '<!italic><#FFFFFF>Giữ đồ khi chết: <#9cc0d9>ᴛắᴛ'
-      - '<!italic><#FFFFFF>Độ khó: <#9cc0d9>ᴋʜó'
+      - '<!italic><#FFFFFF>PvP: <#9CC0D9>ʙậᴛ'
+      - '<!italic><#FFFFFF>Giữ đồ khi chết: <#9CC0D9>ᴛắᴛ'
+      - '<!italic><#FFFFFF>Độ khó: <#9CC0D9>ᴋʜó'
       - '<!italic>'
-      - '<!italic><#FFFFFF>Lệnh: <#9cc0d9>/ʟᴇɴʜ hoặc /ᴄᴏᴍᴍᴀɴᴅѕ'
+      - '<!italic><#FFFFFF>Lệnh: <#9CC0D9>/ʟᴇɴʜ hoặc /ᴄᴏᴍᴍᴀɴᴅѕ'
       - '<!italic>'
       - '<!italic><#a7a7a7>Nhấp để xem các lệnh'
     left-command: 'lenh'
   economy:
-    slot: 11
+    slot: 12
     material: DIAMOND
-    name: '<!italic><#9cc0d9>ʜệ ᴛʜốɴɢ ᴛɪềɴ ᴛệ'
+    name: '<!italic><#9CC0D9>ʜệ ᴛʜốɴɢ ᴛɪềɴ ᴛệ'
     lore:
       - '<!italic><#FFFFFF>Kiếm tiền trong server bằng cách bán'
       - '<!italic><#FFFFFF>các vật phẩm lên /sell hoặc chợ trời'
       - '<!italic><#FFFFFF>để nâng cấp giáp và trang bị PvP'
       - '<!italic>'
-      - '<!italic><#FFFFFF>Lệnh: <#9cc0d9>/ѕᴇʟʟ và /ᴀʜ'
+      - '<!italic><#FFFFFF>Lệnh: <#9CC0D9>/ѕᴇʟʟ và /ᴀʜ'
       - '<!italic>'
       - '<!italic><#a7a7a7>Chuột trái để mở /sell'
       - '<!italic><#a7a7a7>Chuột phải để mở chợ trời'
     left-command: 'sell'
     right-command: 'ah'
   rules:
-    slot: 12
+    slot: 13
     material: KNOWLEDGE_BOOK
-    name: '<!italic><#9cc0d9>ʟᴜậᴛ ʟệ'
+    name: '<!italic><#9CC0D9>ʟᴜậᴛ ʟệ'
     lore:
       - '<!italic><#FFFFFF>Hãy đọc kỹ luật lệ trước khi tham gia'
       - '<!italic><#FFFFFF>server, mọi người chơi phải tuân theo,'
@@ -54,21 +53,21 @@ items:
       - '<!italic><#a7a7a7>Nhấp để xem luật lệ'
     left-command: 'rules'
   discord:
-    slot: 13
+    slot: 14
     material: LANTERN
-    name: '<!italic><#9cc0d9>ᴍạɴɢ хã ʜộɪ'
+    name: '<!italic><#9CC0D9>ᴍạɴɢ хã ʜộɪ'
     lore:
       - '<!italic><#FFFFFF>Thấy cô đơn khi chơi game? Vào ngay'
       - '<!italic><#FFFFFF>Discord để giao lưu, tìm đồng đội!'
       - '<!italic>'
-      - '<!italic><#FFFFFF>Link: <#9cc0d9>dsc.gg/sgcityvn'
+      - '<!italic><#FFFFFF>Link: <#9CC0D9>dsc.gg/sgcityvn'
       - '<!italic>'
       - '<!italic><#a7a7a7>Nhấp để tham gia discord'
     left-command: 'discord'
   afk:
-    slot: 14
+    slot: 15
     material: AMETHYST_SHARD
-    name: '<!italic><#9cc0d9>ʜệ ᴛʜốɴɢ ѕʜᴀʀᴅѕ'
+    name: '<!italic><#9CC0D9>ʜệ ᴛʜốɴɢ ѕʜᴀʀᴅѕ'
     lore:
       - '<!italic><#FFFFFF>Kiếm shards bằng cách AFK tại'
       - '<!italic><#FFFFFF>/warp afk để mua các vật phẩm như'
@@ -80,26 +79,26 @@ items:
       - '<!italic><#a7a7a7>Nhấp để tới warp afk'
     left-command: 'warp afk'
   settings:
-    slot: 15
+    slot: 16
     material: COMPARATOR
-    name: '<!italic><#9cc0d9>ᴄàɪ đặᴛ'
+    name: '<!italic><#9CC0D9>ᴄàɪ đặᴛ'
     lore:
-      - '<!italic><#FFFFFF>Thay đổi một số cài theo sở thích'
+      - '<!italic><#FFFFFF>Thay đổi một số cài đặt theo sở thích'
       - '<!italic>'
-      - '<!italic><#FFFFFF>Lệnh: <#9cc0d9>/ᴄᴀɪᴅᴀᴛ hoặc /ѕᴇᴛᴛɪɴɢѕ'
+      - '<!italic><#FFFFFF>Lệnh: <#9CC0D9>/ᴄᴀɪᴅᴀᴛ hoặc /ѕᴇᴛᴛɪɴɢѕ'
       - '<!italic>'
       - '<!italic><#a7a7a7>Nhấp để mở cài đặt'
     left-command: 'caidat'
   rtp:
-    slot: 16
+    slot: 17
     material: PALE_OAK_SAPLING
-    name: '<!italic><#9cc0d9>ᴅịᴄʜ ᴄʜᴜʏểɴ ɴɢẫᴜ ɴʜɪêɴ'
+    name: '<!italic><#9CC0D9>ᴅịᴄʜ ᴄʜᴜʏểɴ ɴɢẫᴜ ɴʜɪêɴ'
     lore:
       - '<!italic><#FFFFFF>Sử dụng dịch chuyển ngẫu nhiên'
       - '<!italic><#FFFFFF>để đi ra xa khỏi khu vực spawn'
       - '<!italic><#FFFFFF>và xây dựng căn cứ'
       - '<!italic>'
-      - '<!italic><#FFFFFF>Lệnh: <#9cc0d9>/ʀᴛᴘ'
+      - '<!italic><#FFFFFF>Lệnh: <#9CC0D9>/ʀᴛᴘ'
       - '<!italic>'
       - '<!italic><#a7a7a7>Nhấp để bắt đầu cuộc phiêu lưu!'
     left-command: 'rtp'

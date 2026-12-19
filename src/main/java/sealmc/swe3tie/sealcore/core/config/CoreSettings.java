@@ -88,7 +88,9 @@ public record CoreSettings(
         if (currencySection != null) {
             for (String key : currencySection.getKeys(false)) {
                 String target = currencySection.getString(key);
-                if (target != null && !target.isBlank()) currencies.put(key.toLowerCase(Locale.ROOT), target);
+                if (target != null && !target.isBlank()) {
+                    currencies.put(key.trim().toLowerCase(Locale.ROOT), target.trim());
+                }
             }
         }
         EconomySettings economy = new EconomySettings(

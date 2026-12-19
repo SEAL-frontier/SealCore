@@ -63,6 +63,7 @@ public final class RtpModule extends SealModule {
     private void startRefillTask() {
         if (this.refillTask != null) {
             this.refillTask.cancel();
+            this.untrack(this.refillTask);
             this.refillTask = null;
         }
         int cacheSize = this.rtpConfig.cache().sizePerDimension();

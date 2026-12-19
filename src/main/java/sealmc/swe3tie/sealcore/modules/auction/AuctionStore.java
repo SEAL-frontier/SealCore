@@ -60,8 +60,8 @@ public final class AuctionStore {
                         + "seller_uuid VARCHAR(36) NOT NULL, "
                         + "seller_name VARCHAR(32) NOT NULL, "
                         + "item_bytes " + blobType + ", "
-                        + "item_name VARCHAR(255) NOT NULL, "
-                        + "search_text VARCHAR(512) NOT NULL, "
+                        + "item_name VARCHAR(1024) NOT NULL, "
+                        + "search_text TEXT NOT NULL, "
                         + "category VARCHAR(32) NOT NULL, "
                         + "amount INT NOT NULL, "
                         + "price DOUBLE NOT NULL, "
@@ -79,7 +79,7 @@ public final class AuctionStore {
                         + "buyer_uuid VARCHAR(36) NOT NULL, "
                         + "buyer_name VARCHAR(32) NOT NULL, "
                         + "item_bytes " + blobType + ", "
-                        + "item_name VARCHAR(255) NOT NULL, "
+                        + "item_name VARCHAR(1024) NOT NULL, "
                         + "amount INT NOT NULL, "
                         + "price DOUBLE NOT NULL, "
                         + "sold_at BIGINT NOT NULL"
@@ -92,7 +92,7 @@ public final class AuctionStore {
                         + idCol + ", "
                         + "seller_uuid VARCHAR(36) NOT NULL, "
                         + "buyer_name VARCHAR(32) NOT NULL, "
-                        + "item_label VARCHAR(255) NOT NULL, "
+                        + "item_label VARCHAR(1024) NOT NULL, "
                         + "price DOUBLE NOT NULL, "
                         + "sold_at BIGINT NOT NULL"
                         + notifyIndex + ")");
@@ -109,6 +109,17 @@ public final class AuctionStore {
                         st.executeUpdate("CREATE INDEX IF NOT EXISTS " + stSvc.table("idx_ah_notify_seller")
                             + " ON " + notificationsTable + " (seller_uuid, id)");
                     }
+                }
+            }),
+            new StorageService.Migration(2, (connection, stSvc) -> {
+                if (stSvc.dialect() != StorageService.Dialect.MYSQL) return;
+                try (Statement st = connection.createStatement()) {
+                    st.executeUpdate("ALTER TABLE " + stSvc.table("auction_listings")
+                        + " MODIFY item_name TEXT NOT NULL, MODIFY search_text TEXT NOT NULL");
+                    st.executeUpdate("ALTER TABLE " + stSvc.table("auction_history")
+                        + " MODIFY item_name TEXT NOT NULL");
+                    st.executeUpdate("ALTER TABLE " + stSvc.table("auction_notifications")
+                        + " MODIFY item_label TEXT NOT NULL");
                 }
             })
         ));
@@ -213,7 +224,10 @@ public final class AuctionStore {
                 try (PreparedStatement del = conn.prepareStatement(
                     "DELETE FROM " + this.storage.table("auction_listings") + " WHERE id = ?")) {
                     del.setString(1, listing.id());
-                    del.executeUpdate();
+                    int deletedRows = del.executeUpdate();
+                    if (deletedRows != 1) {
+                        throw new SQLException("Expected to delete 1 auction listing (" + listing.id() + "), deleted " + deletedRows);
+                    }
                 }
 
                 String histSql = "INSERT INTO " + this.storage.table("auction_history")
@@ -378,6 +392,18 @@ public final class AuctionStore {
             ps.setLong(10, listing.createdAt());
             ps.setLong(11, listing.expireAt());
             ps.executeUpdate();
+        }
+    }
+
+    public void flushSync(long timeoutSeconds) {
+        CompletableFuture<Void> tail;
+        synchronized (this.writeLock) {
+            tail = this.writeChain;
+        }
+        try {
+            tail.get(Math.max(1L, timeoutSeconds), java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception e) {
+            this.logger.log(Level.WARNING, "Timed out or failed flushing pending auction SQL writes", e);
         }
     }
 

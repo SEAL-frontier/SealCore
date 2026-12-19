@@ -31,9 +31,14 @@ import java.util.concurrent.ConcurrentMap;
  */
 public final class SecurityListener implements Listener {
 
+    private static final long BYPASS_CACHE_TTL_MS = 10_000L;
+
+    private record BypassEntry(boolean bypass, long expiresAtMs) {
+    }
+
     private final SecurityModule module;
     private final SealCore core;
-    private final ConcurrentMap<UUID, Boolean> bypassCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<UUID, BypassEntry> bypassCache = new ConcurrentHashMap<>();
 
     public SecurityListener(@NotNull SecurityModule module) {
         this.module = module;
@@ -48,12 +53,13 @@ public final class SecurityListener implements Listener {
         boolean bypass = player.isOp()
             || player.hasPermission("sealcore.admin")
             || (!cfg.bypassPermission().isEmpty() && player.hasPermission(cfg.bypassPermission()));
-        this.bypassCache.put(player.getUniqueId(), bypass);
+        this.bypassCache.put(player.getUniqueId(), new BypassEntry(bypass, System.currentTimeMillis() + BYPASS_CACHE_TTL_MS));
         return bypass;
     }
 
     private boolean hasCachedBypass(@NotNull Player player) {
-        return player.isOp() || Boolean.TRUE.equals(this.bypassCache.get(player.getUniqueId()));
+        BypassEntry entry = this.bypassCache.get(player.getUniqueId());
+        return entry != null && entry.bypass() && System.currentTimeMillis() <= entry.expiresAtMs();
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -106,7 +112,7 @@ public final class SecurityListener implements Listener {
         if (this.hasCachedBypass(player)) return;
 
         String buffer = event.getBuffer();
-        if (!event.isCommand() && !buffer.startsWith("/")) return;
+        if (!event.isCommand() && !buffer.stripLeading().startsWith("/")) return;
 
         SecurityConfig cfg = this.module.securityConfig();
         if (cfg.shouldCancelTabComplete(buffer)) {
@@ -143,7 +149,7 @@ public final class SecurityListener implements Listener {
         if (this.computeAndCacheBypass(player, cfg)) return;
 
         String buffer = event.getBuffer();
-        if (!event.isCommand() && !buffer.startsWith("/")) return;
+        if (!event.isCommand() && !buffer.stripLeading().startsWith("/")) return;
 
         if (cfg.shouldCancelTabComplete(buffer)) {
             event.setCancelled(true);
@@ -223,8 +229,8 @@ public final class SecurityListener implements Listener {
             }
             Key key = Key.key(keyStr);
             player.playSound(Sound.sound(key, Sound.Source.MASTER, 0.8f, 1.0f));
-        } catch (RuntimeException ignored) {
-            // Ignore malformed sound keys from user config.
+        } catch (RuntimeException e) {
+            this.core.getLogger().warning("Invalid security denied-sound key '" + rawSound + "': " + e.getMessage());
         }
     }
 

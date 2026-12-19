@@ -1,8 +1,8 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Module: economy / GUI: sell-history                          │
+# │ SealCore - Giao diện lịch sử bán đồ                          │
 # ╰──────────────────────────────────────────────────────────────╯
-# All slots use 1-based numbering. MiniMessage and {PLACEHOLDER} syntax supported.
-# Placeholders: {SELL_DATE}, {AMOUNT}, {TOTAL_PRICE_FORMATTED}, {CURRENCY_PREFIX}, {CURRENCY_SUFFIX}.
+# Tất cả ô dùng chỉ số 1-based. Hỗ trợ MiniMessage và {PLACEHOLDER}.
+# Placeholder: {SELL_DATE}, {AMOUNT}, {TOTAL_PRICE_FORMATTED}, {CURRENCY_PREFIX}, {CURRENCY_SUFFIX}.
 
 config-version: 1
 

@@ -25,7 +25,7 @@ public record AuctionConfig(
 ) {
 
     public static final String LIMIT_PERMISSION_PREFIX = "sealcore.auction.limit.";
-    public static final int HARD_MAX_LIMIT = 17;
+    public static final int HARD_MAX_LIMIT = 26;
 
     public record InputConfig(
         boolean preferVirtualSign,
@@ -100,8 +100,10 @@ public record AuctionConfig(
         int maxLimit = Math.max(1, Math.min(HARD_MAX_LIMIT, root.getInt("max-limit", HARD_MAX_LIMIT)));
         int defaultLimit = Math.max(1, Math.min(maxLimit, root.getInt("default-limit", 5)));
 
-        double minPrice = Math.max(0.01D, root.getDouble("min-price", 1.0D));
-        double maxPrice = Math.max(minPrice, root.getDouble("max-price", 1_000_000_000.0D));
+        double minPrice = root.getDouble("min-price", 1.0D);
+        if (!Double.isFinite(minPrice) || minPrice < 0.01D) minPrice = 1.0D;
+        double maxPrice = root.getDouble("max-price", 1_000_000_000.0D);
+        if (!Double.isFinite(maxPrice) || maxPrice < minPrice) maxPrice = Math.max(minPrice, 1_000_000_000.0D);
 
         long timeoutSeconds = Math.max(5L, root.getLong("input-timeout-seconds", 30L));
         String cancelKeyword = root.getString("chat-cancel-keyword", "cancel");

@@ -1,7 +1,9 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ SealCore - order GUI configuration                           │
+# │ SealCore - Cấu hình giao diện module order                   │
 # ╰──────────────────────────────────────────────────────────────╯
-# Slots use 1-based numbering (1..54 for 6-row GUI, 1..36 for 4-row GUI, 1..27 for 3-row GUI).
+# Số thứ tự ô dùng hệ 1-based (1..54 cho GUI 6 hàng, 1..36 cho 4 hàng, 1..27 cho 3 hàng).
+
+config-version: 1
 
 main:
   rows: 6
@@ -84,15 +86,15 @@ deliver:
 
 your-orders:
   rows: 3
-  title: '<dark_gray>ᴋʜᴏ đồ'
-  order-slots: 26
+  title: '<dark_gray>đơɴ ʜàɴɢ ᴄủᴀ ʙạɴ'
+  order-slots: 27
   item-name: '<white>Đơn hàng của <#9CC0D9>{PLAYER}'
   item-lore:
     - '<white>Số lượng: <#9CC0D9>{AMOUNT} <white>{ITEM}'
     - '<white>Giá mỗi item: <green>${MONEY_FORMATTED}'
-    - '<#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT} <#bfbfbf>Đã giao'
-    - '<#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY} <#bfbfbf>Đã trả'
-    - '<gray>Hết hạn vào: {TIME_LEFT}'
+    - '<#bfbfbf>Đã giao: <#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT}'
+    - '<#bfbfbf>Đã trả: <#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY}'
+    - '<gray>Hết hạn trong: {TIME_LEFT}'
   time-left-active: '<#9CC0D9>{TIME}'
   time-left-expired: '<red>Đã hết hạn'
   new-order:
@@ -143,7 +145,7 @@ new-order:
 
 pick-item:
   rows: 6
-  title: '<dark_gray>ᴄʜọɴ ᴠậᴛ ᴘʜẩᴍ'
+  title: '<dark_gray>ᴄʜọɴ ᴠậᴛ ᴘʜẩᴍ — {PAGE}/{MAX_PAGE}'
   item-slots: 45
   item-lore:
     - '<white>Nhấp để chọn vật phẩm này'
@@ -201,7 +203,7 @@ pick-item:
 
 pick-enchant:
   rows: 6
-  title: '<dark_gray>ᴄʜọɴ ᴘʜù ᴘʜéᴘ'
+  title: '<dark_gray>ᴄʜọɴ ᴘʜù ᴘʜéᴘ — {PAGE}/{MAX_PAGE}'
   preview-slot: 1
   border-material: GRAY_STAINED_GLASS_PANE
   border-slots: [2, 10, 11]
@@ -214,6 +216,12 @@ pick-enchant:
   lore-increase: '<gray>Nhấp để tăng cấp độ'
   lore-unselect: '<gray>Nhấp để bỏ chọn'
   lore-incompatible: '<red>Không thể ghép với <#9CC0D9>{INCOMPATIBLE_ENCHANTMENT}'
+  previous-page:
+    slot: 46
+    material: ARROW
+    name: '<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ'
+    lore:
+      - '<white>Nhấp để quay về trang trước'
   cancel:
     slot: 47
     material: RED_STAINED_GLASS_PANE
@@ -227,10 +235,16 @@ pick-enchant:
     lore-header: '<white>Nhấp để chọn các enchant này:'
     lore-entry: '  <gray>{ENCHANT}'
     lore-empty: '  <gray>Không có'
+  next-page:
+    slot: 54
+    material: ARROW
+    name: '<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ'
+    lore:
+      - '<white>Nhấp để sang trang sau'
 
 edit-order:
   rows: 3
-  title: '<dark_gray>ᴄʜỉɴʜ ѕửᴀ ᴏʀᴅᴇʀ'
+  title: '<dark_gray>ᴄʜỉɴʜ ѕửᴀ đơɴ ʜàɴɢ'
   border-material: GRAY_STAINED_GLASS_PANE
   border-slots: [1, 2, 3, 10, 12, 19, 20, 21]
   preview-slot: 11
@@ -238,9 +252,9 @@ edit-order:
   item-lore:
     - '<white>Số lượng: <#9CC0D9>{AMOUNT} <white>{ITEM}'
     - '<white>Giá mỗi item: <green>${MONEY_FORMATTED}'
-    - '<#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT} <#bfbfbf>Đã giao'
-    - '<#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY} <#bfbfbf>Đã trả'
-    - '<gray>Hết hạn vào: {TIME_LEFT}'
+    - '<#bfbfbf>Đã giao: <#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT}'
+    - '<#bfbfbf>Đã trả: <#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY}'
+    - '<gray>Hết hạn trong: {TIME_LEFT}'
     - '<gray>Chưa nhận: <#9CC0D9>{UNCLAIMED}'
   cancel-order:
     slot: 15
@@ -269,9 +283,9 @@ cancel-confirm:
   item-lore:
     - '<white>Số lượng: <#9CC0D9>{AMOUNT} <white>{ITEM}'
     - '<white>Giá mỗi item: <green>${MONEY_FORMATTED}'
-    - '<#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT} <#bfbfbf>Đã giao'
-    - '<#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY} <#bfbfbf>Đã trả'
-    - '<gray>Hết hạn vào: {TIME_LEFT}'
+    - '<#bfbfbf>Đã giao: <#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT}'
+    - '<#bfbfbf>Đã trả: <#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY}'
+    - '<gray>Hết hạn trong: {TIME_LEFT}'
     - '<white>Bạn đang huỷ đơn hàng này'
   confirm:
     slot: 16
@@ -290,9 +304,9 @@ claim-order:
   order-item-lore:
     - '<white>Số lượng: <#9CC0D9>{AMOUNT} <white>{ITEM}'
     - '<white>Giá mỗi item: <green>${MONEY_FORMATTED}'
-    - '<#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT} <#bfbfbf>Đã giao'
-    - '<#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY} <#bfbfbf>Đã trả'
-    - '<gray>Hết hạn vào: {TIME_LEFT}'
+    - '<#bfbfbf>Đã giao: <#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT}'
+    - '<#bfbfbf>Đã trả: <#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY}'
+    - '<gray>Hết hạn trong: {TIME_LEFT}'
   previous-page:
     slot: 46
     material: ARROW

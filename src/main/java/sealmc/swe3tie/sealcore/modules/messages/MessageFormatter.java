@@ -3,6 +3,8 @@ package sealmc.swe3tie.sealcore.modules.messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -15,6 +17,16 @@ import java.util.Locale;
 public final class MessageFormatter {
 
     private static final MiniMessage MINI = MiniMessage.miniMessage();
+    private static final MiniMessage SAFE_PREFIX_MINI = MiniMessage.builder()
+        .tags(TagResolver.resolver(
+            StandardTags.color(),
+            StandardTags.decorations(),
+            StandardTags.gradient(),
+            StandardTags.rainbow(),
+            StandardTags.reset(),
+            StandardTags.transition()
+        ))
+        .build();
     private static final LegacyComponentSerializer LEGACY_SECTION = LegacyComponentSerializer.builder()
         .character('§')
         .hexColors()
@@ -46,13 +58,18 @@ public final class MessageFormatter {
         if (rawPrefix == null || rawPrefix.isEmpty()) {
             return Component.empty();
         }
-        if (rawPrefix.indexOf('§') >= 0) {
+        boolean hasSection = rawPrefix.indexOf('§') >= 0;
+        boolean hasAmp = rawPrefix.indexOf('&') >= 0;
+        if (hasSection && hasAmp) {
+            return LEGACY_AMPERSAND.deserialize(LEGACY_AMPERSAND.serialize(LEGACY_SECTION.deserialize(rawPrefix)));
+        }
+        if (hasSection) {
             return LEGACY_SECTION.deserialize(rawPrefix);
         }
-        if (rawPrefix.indexOf('&') >= 0) {
+        if (hasAmp) {
             return LEGACY_AMPERSAND.deserialize(rawPrefix);
         }
-        return MINI.deserialize(rawPrefix);
+        return SAFE_PREFIX_MINI.deserialize(rawPrefix);
     }
 
     @NotNull

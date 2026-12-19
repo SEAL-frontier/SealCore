@@ -36,8 +36,8 @@ For deeper reference on design patterns and roadmap context, see [CLAUDE.md](CLA
 
 - **Module configs (`ConfigService`)**: Prefer `src/main/resources/modules/<id>/config.yml` (legacy `modules/<id>.yml` is only a fallback). Module-specific files (e.g. `prices.yml`, `gui/*.yml`, `shop/*.yml`) resolve via `resolveFile(relativePath)` under `modules/<id>/`.
 - **YAML merging (`YamlFile`)**: Missing keys and comments are merged from bundled defaults on every load without overwriting user values. Declare user-editable maps in `freeSections` (e.g. `hooks.excellent-economy.currencies`, or `SealModule.freeSections()`) so deleted entries are not re-seeded.
-- **Languages (`LangService`)**: All player-facing strings belong in `src/main/resources/languages/vi.yml` and `en.yml` (MiniMessage). `config.yml` defaults to `vi.yml`; `en.yml` is the fallback. Add new keys to both files (and register any new bundled language filename in `LangService.BUNDLED`). `{PLACEHOLDER}` tokens auto-convert to MiniMessage tags; pass `Placeholder.unparsed(...)` for user-supplied text.
-- **Economy patterns**: Parse shorthand command amounts (`10k`, `1.5m`, `2b`, `5t`) via `MoneyFormat.parsePositiveAmount`, and send command syntax errors with `CommandUsage.send`.
+- **Languages (`LangService`)**: All player-facing strings belong in `src/main/resources/languages/vi.yml` and `en.yml` (MiniMessage). `config.yml` defaults to `vi.yml`; `en.yml` is the fallback. Add new keys to both files (and register any new bundled language filename in `LangService.BUNDLED`). Keep all bundled YAML comments in Vietnamese only. `{PLACEHOLDER}` tokens auto-convert to MiniMessage tags; pass `Placeholder.unparsed(...)` for user-supplied text.
+- **Economy patterns**: Parse shorthand command amounts (`10k`, `1.5m`, `2b`, `5t`, `1q`) via `MoneyFormat.parsePositiveAmount`, and send command syntax errors with `CommandUsage.send`.
 
 ## Git & PR Conventions
 

@@ -89,6 +89,14 @@ public final class OrderData {
         int amount,
         long deliveredAt
     ) {
+        public DeliveredStack {
+            itemBytes = itemBytes.clone();
+        }
+
+        @Override
+        public byte @NotNull [] itemBytes() {
+            return this.itemBytes.clone();
+        }
     }
 
     public record OfflineDeliveryNotification(

@@ -64,6 +64,7 @@ public final class MessagesService {
 
     public void handleQuit(@NotNull UUID playerId) {
         this.lastReplyTarget.remove(playerId);
+        this.lastReplyTarget.values().removeIf(targetId -> targetId.equals(playerId));
     }
 
     public void clearAll() {

@@ -22,19 +22,21 @@ public final class PapiHook extends PlaceholderExpansion {
     }
 
     /** Registers the {@code sealcore} expansion and wires message parsing into the registry. */
-    @NotNull
+    @Nullable
     public static PapiHook install(@NotNull JavaPlugin plugin, @NotNull PlaceholderRegistry registry) {
         PapiHook hook = new PapiHook(plugin, registry);
-        hook.register();
+        if (!hook.register()) {
+            return null;
+        }
         registry.setParser(PlaceholderAPI::setPlaceholders);
         registry.setHooked(true);
         return hook;
     }
 
     public void uninstall() {
+        this.unregister();
         this.registry.setParser((player, text) -> text);
         this.registry.setHooked(false);
-        this.unregister();
     }
 
     @Override

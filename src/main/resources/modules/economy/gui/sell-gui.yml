@@ -1,11 +1,11 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Module: economy / GUI: sell-gui                              │
+# │ SealCore - Giao diện bán đồ (/sell)                          │
 # ╰──────────────────────────────────────────────────────────────╯
-# All slots use 1-based numbering. MiniMessage and {PLACEHOLDER} syntax supported.
+# Tất cả ô dùng chỉ số 1-based. Hỗ trợ MiniMessage và {PLACEHOLDER}.
 # Những slot nào không phải nút danh mục sẽ tự động dùng làm slot đặt vật phẩm để bán.
-# Category button placeholders: {MULTIPLIER}, {NEXT_MULTIPLIER}, {CURRENT}, {CURRENT_FORMATTED},
+# Placeholder nút danh mục: {MULTIPLIER}, {NEXT_MULTIPLIER}, {CURRENT}, {CURRENT_FORMATTED},
 # {NEXT_TARGET}, {NEXT_TARGET_FORMATTED}, {REMAINING}, {REMAINING_FORMATTED}, {PERCENTAGE}, {PROGRESS_BAR}, {SECTION}.
-# Title placeholders: {TOTAL}, {TOTAL_FORMATTED}, {CURRENCY_PREFIX}, {PRICE_FORMATTED}, {CURRENCY_SUFFIX}.
+# Placeholder tiêu đề: {TOTAL}, {TOTAL_FORMATTED}, {CURRENCY_PREFIX}, {PRICE_FORMATTED}, {CURRENCY_SUFFIX}.
 
 config-version: 2
 

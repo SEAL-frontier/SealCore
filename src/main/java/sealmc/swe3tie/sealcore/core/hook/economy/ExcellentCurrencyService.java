@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -23,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.function.Supplier;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * {@link CurrencyService} backed by ExcellentEconomy. This is the only class that touches
@@ -33,26 +35,44 @@ public final class ExcellentCurrencyService implements CurrencyService {
     private final ExcellentEconomyAPI api;
     private final Map<String, String> currencyIds;
     private final String defaultKey;
-    private final ConcurrentMap<UUID, CompletableFuture<Void>> playerLocks = new ConcurrentHashMap<>();
+    private final ConcurrentMap<UUID, CompletableFuture<Void>> playerLocks;
+    private final Logger logger;
 
-    private ExcellentCurrencyService(@NotNull ExcellentEconomyAPI api, @NotNull EconomySettings settings) {
+    private ExcellentCurrencyService(
+        @NotNull ExcellentEconomyAPI api,
+        @NotNull EconomySettings settings,
+        @NotNull ConcurrentMap<UUID, CompletableFuture<Void>> playerLocks,
+        @NotNull Logger logger
+    ) {
         this.api = api;
         this.currencyIds = new LinkedHashMap<>(settings.currencies());
         this.defaultKey = this.currencyIds.containsKey(settings.defaultCurrency())
             ? settings.defaultCurrency()
             : this.currencyIds.keySet().stream().findFirst().orElse(settings.defaultCurrency());
+        this.playerLocks = playerLocks;
+        this.logger = logger;
     }
 
     /** @return the service, or {@code null} if ExcellentEconomy has not registered its API. */
     @Nullable
     public static ExcellentCurrencyService create(@NotNull EconomySettings settings) {
+        return create(settings, new ConcurrentHashMap<>(), Bukkit.getLogger());
+    }
+
+    /** @return the service sharing {@code playerLocks} across reloads so in-flight ops stay serialized. */
+    @Nullable
+    public static ExcellentCurrencyService create(
+        @NotNull EconomySettings settings,
+        @NotNull ConcurrentMap<UUID, CompletableFuture<Void>> playerLocks,
+        @NotNull Logger logger
+    ) {
         ExcellentEconomyAPI api = Bukkit.getServicesManager().load(ExcellentEconomyAPI.class);
-        return api == null ? null : new ExcellentCurrencyService(api, settings);
+        return api == null ? null : new ExcellentCurrencyService(api, settings, playerLocks, logger);
     }
 
     @Nullable
     private ExcellentCurrency currency(@NotNull String key) {
-        String id = this.currencyIds.get(key.toLowerCase(java.util.Locale.ROOT));
+        String id = this.currencyIds.get(key.toLowerCase(Locale.ROOT));
         return id == null ? null : this.api.getCurrency(id);
     }
 
@@ -108,24 +128,32 @@ public final class ExcellentCurrencyService implements CurrencyService {
 
     @Override
     public @NotNull CompletableFuture<Boolean> deposit(@NotNull UUID playerId, @NotNull String key, double amount, @NotNull String reason) {
+        if (!isValidPositiveFinite(amount)) return CompletableFuture.completedFuture(false);
         ExcellentCurrency currency = this.currency(key);
         if (currency == null) return CompletableFuture.completedFuture(false);
         double value = currency.floorIfNeeded(amount);
-        if (!(value > 0D)) return CompletableFuture.completedFuture(false);
-        return this.api.depositAsync(playerId, currency, value, context(reason)).thenApply(OperationResult::success);
+        if (!isValidPositiveFinite(value)) return CompletableFuture.completedFuture(false);
+        return this.serialized(playerId, () ->
+            this.api.depositAsync(playerId, currency, value, context(reason))
+                .thenApply(res -> res != null && res.success())
+        );
     }
 
     @Override
     public @NotNull CompletableFuture<Boolean> withdraw(@NotNull UUID playerId, @NotNull String key, double amount, @NotNull String reason) {
+        if (!isValidPositiveFinite(amount)) return CompletableFuture.completedFuture(false);
         ExcellentCurrency currency = this.currency(key);
         if (currency == null) return CompletableFuture.completedFuture(false);
         double value = currency.floorIfNeeded(amount);
-        if (!(value > 0D)) return CompletableFuture.completedFuture(false);
+        if (!isValidPositiveFinite(value)) return CompletableFuture.completedFuture(false);
 
         return this.serialized(playerId, () ->
             this.api.getBalanceAsync(playerId, currency).thenCompose(balance -> {
-                if (balance < value) return CompletableFuture.completedFuture(false);
-                return this.api.withdrawAsync(playerId, currency, value, context(reason)).thenApply(OperationResult::success);
+                if (balance == null || !Double.isFinite(balance) || balance < value) {
+                    return CompletableFuture.completedFuture(false);
+                }
+                return this.api.withdrawAsync(playerId, currency, value, context(reason))
+                    .thenApply(res -> res != null && res.success());
             })
         );
     }
@@ -133,32 +161,54 @@ public final class ExcellentCurrencyService implements CurrencyService {
     @Override
     public @NotNull CompletableFuture<TransferResult> transfer(@NotNull UUID from, @NotNull UUID to, @NotNull String key,
                                                                double amount, @NotNull String reason) {
+        if (!isValidPositiveFinite(amount)) return CompletableFuture.completedFuture(TransferResult.FAILED);
         ExcellentCurrency currency = this.currency(key);
         if (currency == null) return CompletableFuture.completedFuture(TransferResult.FAILED);
         double value = currency.floorIfNeeded(amount);
-        if (!(value > 0D)) return CompletableFuture.completedFuture(TransferResult.FAILED);
+        if (!isValidPositiveFinite(value)) return CompletableFuture.completedFuture(TransferResult.FAILED);
 
-        return this.serialized(from, () ->
+        Supplier<CompletableFuture<TransferResult>> op = () ->
             this.api.getBalanceAsync(from, currency).thenCompose(balance -> {
-                if (balance < value) return CompletableFuture.completedFuture(TransferResult.NOT_ENOUGH);
+                if (balance == null || !Double.isFinite(balance) || balance < value) {
+                    return CompletableFuture.completedFuture(TransferResult.NOT_ENOUGH);
+                }
                 return this.api.withdrawAsync(from, currency, value, context(reason)).thenCompose(taken -> {
-                    if (taken.failure()) return CompletableFuture.completedFuture(TransferResult.FAILED);
-                    return this.api.depositAsync(to, currency, value, context(reason)).thenCompose(given -> {
-                        if (given.success()) return CompletableFuture.completedFuture(TransferResult.SUCCESS);
-                        // Deposit failed: give the sender their money back.
+                    if (taken == null || !taken.success()) {
+                        return CompletableFuture.completedFuture(TransferResult.FAILED);
+                    }
+                    return this.api.depositAsync(to, currency, value, context(reason)).handle((given, depositErr) -> {
+                        if (depositErr == null && given != null && given.success()) {
+                            return CompletableFuture.completedFuture(TransferResult.SUCCESS);
+                        }
+                        if (depositErr != null) {
+                            this.logger.log(Level.WARNING,
+                                "Deposit failed during transfer of " + value + " (" + key + ") from " + from + " to " + to + "; refunding sender",
+                                depositErr);
+                        }
+                        // Deposit failed or threw: refund the sender and always resolve to FAILED.
                         return this.api.depositAsync(from, currency, value, context(reason + ":refund"))
-                            .whenComplete((refund, err) -> {
-                                if (err != null || refund == null || refund.failure()) {
-                                    Bukkit.getLogger().log(Level.SEVERE,
-                                        "SealCore CRITICAL: Failed to refund " + value + " (" + key + ") to " + from
-                                            + " after failed transfer to " + to, err);
+                            .handle((refund, refundErr) -> {
+                                if (refundErr != null || refund == null || !refund.success()) {
+                                    this.logger.log(Level.SEVERE,
+                                        "CRITICAL: Failed to refund " + value + " (" + key + ") to " + from
+                                            + " after failed transfer to " + to, refundErr != null ? refundErr : depositErr);
                                 }
-                            })
-                            .thenApply(refund -> TransferResult.FAILED);
-                    });
+                                return TransferResult.FAILED;
+                            });
+                    }).thenCompose(f -> f);
                 });
-            })
-        );
+            });
+
+        if (from.equals(to)) {
+            return this.serialized(from, op);
+        }
+        UUID first = from.compareTo(to) < 0 ? from : to;
+        UUID second = first.equals(from) ? to : from;
+        return this.serialized(first, () -> this.serialized(second, op));
+    }
+
+    public static boolean isValidPositiveFinite(double value) {
+        return Double.isFinite(value) && value > 0D;
     }
 
     private <T> CompletableFuture<T> serialized(@NotNull UUID playerId, @NotNull Supplier<CompletableFuture<T>> action) {
@@ -169,6 +219,9 @@ public final class ExcellentCurrencyService implements CurrencyService {
                 CompletableFuture<T> op;
                 try {
                     op = action.get();
+                    if (op == null) {
+                        throw new NullPointerException("Serialized currency operation returned null future");
+                    }
                 } catch (Throwable t) {
                     result.completeExceptionally(t);
                     return CompletableFuture.completedFuture(null);

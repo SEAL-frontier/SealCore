@@ -51,7 +51,7 @@ class OrderGuiConfigTest {
 
         // Your Orders 3-row GUI
         assertEquals(3, gui.yourOrders().rows());
-        assertEquals(26, gui.yourOrders().orderSlots());
+        assertEquals(27, gui.yourOrders().orderSlots());
         assertEquals(27, gui.yourOrders().newOrder().slot());
         assertEquals(Material.MAP, gui.yourOrders().newOrder().material());
 
@@ -81,8 +81,11 @@ class OrderGuiConfigTest {
         assertEquals(41, gui.pickEnchant().enchantSlots().size());
         assertTrue(gui.pickEnchant().enchantSlots().contains(3));
         assertTrue(gui.pickEnchant().enchantSlots().contains(45));
+        assertTrue(gui.pickEnchant().title().contains("{PAGE}/{MAX_PAGE}"));
+        assertEquals(46, gui.pickEnchant().previousPage().slot());
         assertEquals(47, gui.pickEnchant().cancel().slot());
         assertEquals(53, gui.pickEnchant().confirmSlot());
+        assertEquals(54, gui.pickEnchant().nextPage().slot());
 
         // Edit Order 3-row GUI
         assertEquals(3, gui.editOrder().rows());

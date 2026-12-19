@@ -117,7 +117,12 @@ public record WorthLoreConfig(
         String plain = PlainTextComponentSerializer.plainText().serialize(component);
         for (String prefix : this.prefixes) {
             if (plain.startsWith(prefix)) {
-                return true;
+                String tail = plain.substring(prefix.length());
+                for (int i = 0; i < tail.length(); i++) {
+                    if (Character.isDigit(tail.charAt(i))) {
+                        return true;
+                    }
+                }
             }
         }
         return false;

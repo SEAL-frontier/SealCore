@@ -6,7 +6,11 @@ import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.protocol.component.ComponentTypes;
+import com.github.retrooper.packetevents.protocol.component.builtin.item.BundleContents;
+import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemContainerContents;
+import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemEnchantments;
 import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemLore;
+import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemPotionContents;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientClickWindow;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCreativeInventoryAction;
@@ -14,7 +18,6 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSe
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPlayerInventory;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetSlot;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowItems;
-import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -80,6 +83,7 @@ public final class WorthPacketListener extends PacketListenerAbstract {
 
     @Override
     public void onPacketSend(PacketSendEvent event) {
+        if (!this.loreConfig.enabled()) return;
         UUID playerId = event.getUser() != null ? event.getUser().getUUID() : null;
         if (playerId == null && event.getPlayer() instanceof Player p) {
             playerId = p.getUniqueId();
@@ -205,44 +209,88 @@ public final class WorthPacketListener extends PacketListenerAbstract {
         return player != null && this.isGuiSlot(player.getUniqueId(), windowId, slot);
     }
 
+    private static final int MAX_PACKET_CONTAINER_NODES = 256;
+
     public double calculateWorth(@NotNull com.github.retrooper.packetevents.protocol.item.ItemStack peItem) {
+        return this.calculateWorth(peItem, 0, new int[]{0});
+    }
+
+    /**
+     * Computes item worth strictly from PacketEvents data components on Netty threads
+     * (never calling CraftBukkit/NMS conversion off-thread).
+     */
+    private double calculateWorth(
+        @NotNull com.github.retrooper.packetevents.protocol.item.ItemStack peItem,
+        int depth,
+        int[] visited
+    ) {
+        if (peItem.isEmpty()) return 0D;
         var type = peItem.getType();
-        if (type == null) return 0D;
-        Object rawName = type.getName();
-        if (rawName == null) return 0D;
-        String clean = rawName.toString();
-        int colon = clean.indexOf(':');
-        if (colon >= 0) {
-            clean = clean.substring(colon + 1);
-        }
-        Material material;
-        try {
-            material = Material.valueOf(clean.toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            material = Material.matchMaterial(clean);
-        }
+        if (type == null || type.getName() == null) return 0D;
+        String clean = stripNamespace(type.getName().toString());
+        Material material = Material.getMaterial(clean.toUpperCase(Locale.ROOT));
         if (material == null || material.isAir()) return 0D;
 
-        boolean isSpecial = material == Material.ENCHANTED_BOOK
-            || material == Material.POTION
-            || material == Material.SPLASH_POTION
-            || material == Material.LINGERING_POTION
-            || ContainerHelper.isContainer(material);
-
-        if (!isSpecial) {
-            double unit = this.priceService.getUnitPrice(material);
-            return unit > 0D ? unit * peItem.getAmount() : 0D;
-        }
-
-        try {
-            org.bukkit.inventory.ItemStack bukkitItem = SpigotConversionUtil.toBukkitItemStack(peItem);
-            if (bukkitItem != null && !bukkitItem.isEmpty()) {
-                return this.priceService.getItemWorth(bukkitItem);
+        int amount = Math.max(1, peItem.getAmount());
+        if (++visited[0] <= MAX_PACKET_CONTAINER_NODES && depth < ContainerHelper.MAX_CONTAINER_DEPTH) {
+            if (ContainerHelper.isShulkerBox(material)) {
+                ItemContainerContents container = peItem.getComponentOr(ComponentTypes.CONTAINER, null);
+                if (container != null && !container.getItems().isEmpty()) {
+                    double innerTotal = 0D;
+                    boolean hasNonEmpty = false;
+                    for (var inner : container.getItems()) {
+                        if (inner != null && !inner.isEmpty()) {
+                            hasNonEmpty = true;
+                            innerTotal += this.calculateWorth(inner, depth + 1, visited);
+                        }
+                    }
+                    if (hasNonEmpty) return innerTotal * amount;
+                }
+            } else if (ContainerHelper.isBundle(material)) {
+                BundleContents bundle = peItem.getComponentOr(ComponentTypes.BUNDLE_CONTENTS, null);
+                if (bundle != null && !bundle.getItems().isEmpty()) {
+                    double innerTotal = 0D;
+                    boolean hasNonEmpty = false;
+                    for (var inner : bundle.getItems()) {
+                        if (inner != null && !inner.isEmpty()) {
+                            hasNonEmpty = true;
+                            innerTotal += this.calculateWorth(inner, depth + 1, visited);
+                        }
+                    }
+                    if (hasNonEmpty) return innerTotal * amount;
+                }
             }
-        } catch (Throwable ignored) {
         }
-        double unit = this.priceService.getUnitPrice(material);
-        return unit > 0D ? unit * peItem.getAmount() : 0D;
+
+        String potionType = null;
+        if (material == Material.POTION || material == Material.SPLASH_POTION || material == Material.LINGERING_POTION) {
+            ItemPotionContents potion = peItem.getComponentOr(ComponentTypes.POTION_CONTENTS, null);
+            if (potion != null && potion.getPotion() != null && potion.getPotion().getName() != null) {
+                potionType = stripNamespace(potion.getPotion().getName().toString());
+            }
+        }
+
+        Map<String, Integer> enchants = Map.of();
+        if (material == Material.ENCHANTED_BOOK) {
+            ItemEnchantments stored = peItem.getComponentOr(ComponentTypes.STORED_ENCHANTMENTS, null);
+            if (stored != null && !stored.isEmpty()) {
+                Map<String, Integer> map = new HashMap<>(stored.getEnchantmentCount());
+                stored.getEnchantments().forEach((enchType, level) -> {
+                    if (enchType != null && enchType.getName() != null && level != null && level > 0) {
+                        map.put(stripNamespace(enchType.getName().toString()), level);
+                    }
+                });
+                enchants = map;
+            }
+        }
+
+        double unit = this.priceService.getUnitPrice(material, potionType, enchants);
+        return unit > 0D ? unit * amount : 0D;
+    }
+
+    private static String stripNamespace(@NotNull String raw) {
+        int colon = raw.indexOf(':');
+        return colon >= 0 && colon + 1 < raw.length() ? raw.substring(colon + 1) : raw;
     }
 
     @NotNull

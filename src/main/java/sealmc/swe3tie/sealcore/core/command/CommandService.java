@@ -18,9 +18,11 @@ import sealmc.swe3tie.sealcore.SealCore;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import java.util.logging.Level;
 
 /**
  * Registers Brigadier commands for all modules.
@@ -39,22 +41,33 @@ public final class CommandService {
     private final SealCore core;
     private final List<Entry> pending = new ArrayList<>();
     private final Set<String> registered = new HashSet<>();
-    private boolean flushed;
+    private volatile boolean installed;
+    private volatile boolean flushed;
 
     public CommandService(@NotNull SealCore core) {
         this.core = core;
     }
 
     /** Hooks the lifecycle event. Call once from onEnable, before modules are enabled. */
-    public void install() {
+    public synchronized void install() {
+        if (this.installed) return;
+        this.installed = true;
         this.core.getServer().getPluginManager().registerEvents(new CommandHideListener(), this.core);
         this.core.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             Commands registrar = event.registrar();
-            for (Entry entry : this.pending) {
-                registrar.register(entry.node.build(), entry.description, entry.aliases);
+            List<Entry> snapshot;
+            synchronized (CommandService.this) {
+                snapshot = new ArrayList<>(this.pending);
+                this.pending.clear();
+                this.flushed = true;
             }
-            this.pending.clear();
-            this.flushed = true;
+            for (Entry entry : snapshot) {
+                try {
+                    registrar.register(entry.node.build(), entry.description, entry.aliases);
+                } catch (RuntimeException e) {
+                    this.core.getLogger().log(Level.WARNING, "Failed to register command /" + entry.node.getLiteral(), e);
+                }
+            }
         });
     }
 
@@ -66,25 +79,37 @@ public final class CommandService {
      */
     public synchronized void register(@NotNull BooleanSupplier active, @NotNull LiteralArgumentBuilder<CommandSourceStack> node,
                                       @NotNull String description, @NotNull List<String> aliases, @Nullable String permission) {
-        String name = node.getLiteral();
-        if (this.registered.contains(name)) return; // already registered
+        String name = node.getLiteral().toLowerCase(Locale.ROOT);
+        if (!this.registered.add(name)) return; // already registered
 
         if (this.flushed) {
+            this.registered.remove(name);
             this.core.getLogger().warning("Command /" + name + " was added after startup and needs a server restart to appear.");
             return;
         }
-        this.registered.add(name);
+
+        List<String> cleanAliases = new ArrayList<>(aliases.size());
+        for (String alias : aliases) {
+            if (alias == null || alias.isBlank()) continue;
+            String normalized = alias.trim().toLowerCase(Locale.ROOT);
+            if (this.registered.add(normalized)) {
+                cleanAliases.add(normalized);
+            } else {
+                this.core.getLogger().warning("Skipping colliding command alias '/" + alias + "' for /" + name);
+            }
+        }
 
         Predicate<CommandSourceStack> existing = node.getRequirement();
         node.requires(source -> active.getAsBoolean()
             && (permission == null || permission.isEmpty() || source.getSender().hasPermission(permission))
             && (existing == null || existing.test(source)));
 
-        this.pending.add(new Entry(node, description, List.copyOf(aliases)));
+        this.pending.add(new Entry(node, description, List.copyOf(cleanAliases)));
     }
 
     /** Refreshes client command trees on each online player's region thread. */
     public void refreshOnlinePlayers() {
+        if (!this.core.isEnabled()) return;
         for (Player player : Bukkit.getOnlinePlayers()) {
             this.core.scheduler().entity(player, () -> {
                 if (player.isOnline()) {
@@ -106,8 +131,8 @@ public final class CommandService {
         public void onPlayerCommandPreprocess(PlayerCommandPreprocessEvent event) {
             Player player = event.getPlayer();
             if (player.isOp() || player.hasPermission("sealcore.admin")) return;
-            String msg = event.getMessage();
-            if (msg.length() > 9 && msg.regionMatches(true, 1, "sealcore:", 0, 9)) {
+            String msg = event.getMessage().stripLeading();
+            if (msg.length() > 9 && msg.charAt(0) == '/' && msg.regionMatches(true, 1, "sealcore:", 0, 9)) {
                 event.setCancelled(true);
                 core.lang().send(player, "core.no-permission");
             }

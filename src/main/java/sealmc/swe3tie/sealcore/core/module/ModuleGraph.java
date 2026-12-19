@@ -49,12 +49,17 @@ public final class ModuleGraph {
                               Set<String> visiting, List<String> out) {
         if (done.contains(id)) return;
         if (!visiting.add(id)) {
-            List<String> path = new ArrayList<>(visiting);
+            List<String> stack = new ArrayList<>(visiting);
+            int start = stack.indexOf(id);
+            List<String> path = new ArrayList<>(start >= 0 ? stack.subList(start, stack.size()) : stack);
             path.add(id);
             throw new CycleException("Module dependency cycle: " + String.join(" -> ", path));
         }
-        for (String dep : graph.get(id)) {
-            if (graph.containsKey(dep)) visit(dep, graph, done, visiting, out);
+        Collection<String> deps = graph.get(id);
+        if (deps != null) {
+            for (String dep : deps) {
+                if (graph.containsKey(dep)) visit(dep, graph, done, visiting, out);
+            }
         }
         visiting.remove(id);
         done.add(id);

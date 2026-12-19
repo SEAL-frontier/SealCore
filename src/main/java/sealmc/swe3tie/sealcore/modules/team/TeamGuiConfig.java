@@ -5,7 +5,6 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -328,8 +327,8 @@ public record TeamGuiConfig(
             slotFromSec(pvpSec, 53, size),
             matFromSec(pvpSec, Material.IRON_SWORD),
             nonNullOr(pvpSec == null ? null : pvpSec.getString("name"), "<#9CC0D9>ᴘᴠᴘ"),
-            nonNullOr(pvpSec == null ? null : pvpSec.getString("status-on"), "<b><green>ʙẬᴛ</b>"),
-            nonNullOr(pvpSec == null ? null : pvpSec.getString("status-off"), "<b><red>ᴛắᴛ</b>"),
+            nonNullOr(pvpSec == null ? null : pvpSec.getString("status-on"), "<green><b>ʙậᴛ</b></green>"),
+            nonNullOr(pvpSec == null ? null : pvpSec.getString("status-off"), "<red><b>ᴛắᴛ</b></red>"),
             listOr(pvpSec, "lore", List.of("<white>Trạng thái: {STATUS}"))
         );
 
@@ -343,7 +342,7 @@ public record TeamGuiConfig(
         String title = nonNullOr(sec == null ? null : sec.getString("title"), "<dark_gray>ᴄʜỉɴʜ ѕửᴀ {PLAYER_SMALL_CAPS}");
         Material enabledMat = parseNonAirMaterial(sec == null ? null : sec.getString("enabled-material"), Material.LIME_DYE);
         Material disabledMat = parseNonAirMaterial(sec == null ? null : sec.getString("disabled-material"), Material.GRAY_DYE);
-        String statusEnabled = nonNullOr(sec == null ? null : sec.getString("status-enabled"), "<green>ʙẬᴛ");
+        String statusEnabled = nonNullOr(sec == null ? null : sec.getString("status-enabled"), "<green>ʙậᴛ");
         String statusDisabled = nonNullOr(sec == null ? null : sec.getString("status-disabled"), "<red>ᴛắᴛ");
 
         Map<TeamPermission, PermissionButtonConfig> perms = new EnumMap<>(TeamPermission.class);
@@ -424,7 +423,8 @@ public record TeamGuiConfig(
         @NotNull List<String> lore,
         @NotNull TagResolver... resolvers
     ) {
-        ItemStack item = new ItemStack(material);
+        Material safeMat = material.isAir() || !material.isItem() ? Material.STONE : material;
+        ItemStack item = new ItemStack(safeMat);
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return item;
 
@@ -455,8 +455,7 @@ public record TeamGuiConfig(
     ) {
         ItemStack item = createItemWithLore(viewer, lang, Material.PLAYER_HEAD, name, lore, resolvers);
         if (item.getItemMeta() instanceof SkullMeta skull) {
-            OfflinePlayer offline = Bukkit.getOfflinePlayer(targetId);
-            skull.setOwningPlayer(offline);
+            skull.setPlayerProfile(Bukkit.createProfile(targetId, targetName.isBlank() ? null : targetName));
             item.setItemMeta(skull);
         }
         return item;

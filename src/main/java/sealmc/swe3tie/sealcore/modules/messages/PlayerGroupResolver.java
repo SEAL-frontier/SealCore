@@ -10,21 +10,68 @@ import sealmc.swe3tie.sealcore.core.hook.Hook;
 
 import java.lang.reflect.Method;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 /**
- * Resolves a player's display prefix and primary group via PlaceholderAPI, with a reflection-based
- * LuckPerms fallback when PlaceholderAPI is absent or the LuckPerms expansion is not installed.
+ * Resolves and caches a player's display prefix and primary group on entity/join threads via
+ * PlaceholderAPI (with a cached LuckPerms reflection fallback), so {@code AsyncChatEvent} never
+ * invokes PlaceholderAPI or reflection lookup off the owning thread.
  */
 final class PlayerGroupResolver {
 
+    record MetaSnapshot(@NotNull String prefix, @NotNull String group) {
+    }
+
+    private static volatile boolean lpResolved;
+    private static volatile Class<?> lpClass;
+    private static volatile Method lpGetUserManager;
+    private static volatile Method umGetUser;
+    private static volatile Method userGetCachedData;
+    private static volatile Method userGetPrimaryGroup;
+    private static volatile Method cachedGetMetaData;
+    private static volatile Method metaGetPrefix;
+
     private final SealCore core;
+    private final ConcurrentMap<UUID, MetaSnapshot> cache = new ConcurrentHashMap<>();
 
     PlayerGroupResolver(@NotNull SealCore core) {
         this.core = core;
     }
 
     @NotNull
-    String resolvePrefix(@NotNull Player player, @NotNull MessagesConfig.ChatConfig chat) {
+    MetaSnapshot refresh(@NotNull Player player, @NotNull MessagesConfig.ChatConfig chat) {
+        String prefix = this.resolvePrefixLive(player, chat);
+        String group = this.resolveGroupLive(player, chat);
+        MetaSnapshot snap = new MetaSnapshot(prefix, group);
+        this.cache.put(player.getUniqueId(), snap);
+        return snap;
+    }
+
+    @NotNull
+    MetaSnapshot snapshot(@NotNull UUID playerId, @NotNull MessagesConfig.ChatConfig chat) {
+        MetaSnapshot cached = this.cache.get(playerId);
+        if (cached != null) {
+            return cached;
+        }
+        String lpPrefix = this.resolveLuckPermsPrefix(playerId);
+        String lpGroup = this.resolveLuckPermsGroup(playerId);
+        return new MetaSnapshot(
+            lpPrefix != null ? lpPrefix : "",
+            lpGroup != null && !lpGroup.isBlank() ? lpGroup.trim() : chat.defaultGroup()
+        );
+    }
+
+    void evict(@NotNull UUID playerId) {
+        this.cache.remove(playerId);
+    }
+
+    void clear() {
+        this.cache.clear();
+    }
+
+    @NotNull
+    private String resolvePrefixLive(@NotNull Player player, @NotNull MessagesConfig.ChatConfig chat) {
         String fromPapi = this.resolveViaPlaceholderApi(player, chat.prefixPlaceholder());
         if (fromPapi != null) {
             return fromPapi;
@@ -34,7 +81,7 @@ final class PlayerGroupResolver {
     }
 
     @NotNull
-    String resolveGroup(@NotNull Player player, @NotNull MessagesConfig.ChatConfig chat) {
+    private String resolveGroupLive(@NotNull Player player, @NotNull MessagesConfig.ChatConfig chat) {
         String fromPapi = this.resolveViaPlaceholderApi(player, chat.groupPlaceholder());
         if (fromPapi != null && !fromPapi.isBlank()) {
             return fromPapi.trim();
@@ -60,9 +107,26 @@ final class PlayerGroupResolver {
         try {
             Object user = this.loadLuckPermsUser(playerId);
             if (user == null) return null;
-            Object cachedData = user.getClass().getMethod("getCachedData").invoke(user);
-            Object metaData = cachedData.getClass().getMethod("getMetaData").invoke(cachedData);
-            Object prefix = metaData.getClass().getMethod("getPrefix").invoke(metaData);
+            Method getCached = userGetCachedData;
+            if (getCached == null) {
+                getCached = user.getClass().getMethod("getCachedData");
+                userGetCachedData = getCached;
+            }
+            Object cachedData = getCached.invoke(user);
+            if (cachedData == null) return null;
+            Method getMeta = cachedGetMetaData;
+            if (getMeta == null) {
+                getMeta = cachedData.getClass().getMethod("getMetaData");
+                cachedGetMetaData = getMeta;
+            }
+            Object metaData = getMeta.invoke(cachedData);
+            if (metaData == null) return null;
+            Method getPrefix = metaGetPrefix;
+            if (getPrefix == null) {
+                getPrefix = metaData.getClass().getMethod("getPrefix");
+                metaGetPrefix = getPrefix;
+            }
+            Object prefix = getPrefix.invoke(metaData);
             return prefix instanceof String s ? s : null;
         } catch (ReflectiveOperationException | LinkageError ignored) {
             return null;
@@ -74,7 +138,12 @@ final class PlayerGroupResolver {
         try {
             Object user = this.loadLuckPermsUser(playerId);
             if (user == null) return null;
-            Object group = user.getClass().getMethod("getPrimaryGroup").invoke(user);
+            Method getGroup = userGetPrimaryGroup;
+            if (getGroup == null) {
+                getGroup = user.getClass().getMethod("getPrimaryGroup");
+                userGetPrimaryGroup = getGroup;
+            }
+            Object group = getGroup.invoke(user);
             return group instanceof String s ? s : null;
         } catch (ReflectiveOperationException | LinkageError ignored) {
             return null;
@@ -83,12 +152,31 @@ final class PlayerGroupResolver {
 
     @Nullable
     private Object loadLuckPermsUser(@NotNull UUID playerId) throws ReflectiveOperationException {
-        Class<?> lpClass = Class.forName("net.luckperms.api.LuckPerms");
-        RegisteredServiceProvider<?> registration = Bukkit.getServicesManager().getRegistration(lpClass);
+        if (!lpResolved) {
+            try {
+                Class<?> cls = Class.forName("net.luckperms.api.LuckPerms");
+                lpGetUserManager = cls.getMethod("getUserManager");
+                lpClass = cls;
+            } catch (ClassNotFoundException | NoSuchMethodException | LinkageError ignored) {
+                lpClass = null;
+                lpGetUserManager = null;
+            } finally {
+                lpResolved = true;
+            }
+        }
+        Class<?> cls = lpClass;
+        Method getUm = lpGetUserManager;
+        if (cls == null || getUm == null) return null;
+        RegisteredServiceProvider<?> registration = Bukkit.getServicesManager().getRegistration(cls);
         if (registration == null) return null;
         Object luckPerms = registration.getProvider();
-        Object userManager = lpClass.getMethod("getUserManager").invoke(luckPerms);
-        Method getUser = userManager.getClass().getMethod("getUser", UUID.class);
+        Object userManager = getUm.invoke(luckPerms);
+        if (userManager == null) return null;
+        Method getUser = umGetUser;
+        if (getUser == null) {
+            getUser = userManager.getClass().getMethod("getUser", UUID.class);
+            umGetUser = getUser;
+        }
         return getUser.invoke(userManager, playerId);
     }
 }

@@ -63,8 +63,8 @@ public final class OrderStore {
                         + "owner_name VARCHAR(32) NOT NULL, "
                         + "material VARCHAR(64) NOT NULL, "
                         + "enchantments TEXT NOT NULL, "
-                        + "item_name VARCHAR(255) NOT NULL, "
-                        + "search_text VARCHAR(512) NOT NULL, "
+                        + "item_name TEXT NOT NULL, "
+                        + "search_text TEXT NOT NULL, "
                         + "category VARCHAR(32) NOT NULL, "
                         + "amount INT NOT NULL, "
                         + "delivered_amount INT NOT NULL, "
@@ -92,7 +92,7 @@ public final class OrderStore {
                         + autoIdCol + ", "
                         + "owner_uuid VARCHAR(36) NOT NULL, "
                         + "deliverer_name VARCHAR(32) NOT NULL, "
-                        + "item_label VARCHAR(255) NOT NULL, "
+                        + "item_label TEXT NOT NULL, "
                         + "amount INT NOT NULL, "
                         + "paid DOUBLE NOT NULL, "
                         + "delivered_at BIGINT NOT NULL"
@@ -108,6 +108,17 @@ public final class OrderStore {
                         st.executeUpdate("CREATE INDEX IF NOT EXISTS " + stSvc.table("idx_order_notify_owner")
                             + " ON " + notificationsTable + " (owner_uuid, id)");
                     }
+                }
+            }),
+            new StorageService.Migration(2, (connection, stSvc) -> {
+                if (stSvc.dialect() != StorageService.Dialect.MYSQL) {
+                    return;
+                }
+                try (Statement st = connection.createStatement()) {
+                    st.executeUpdate("ALTER TABLE " + stSvc.table("orders")
+                        + " MODIFY item_name TEXT NOT NULL, MODIFY search_text TEXT NOT NULL");
+                    st.executeUpdate("ALTER TABLE " + stSvc.table("order_notifications")
+                        + " MODIFY item_label TEXT NOT NULL");
                 }
             })
         ));
@@ -132,6 +143,18 @@ public final class OrderStore {
             }
         } catch (Exception e) {
             throw new IllegalStateException("Failed to load orders from storage", e);
+        }
+    }
+
+    public void flushSync(long timeoutSeconds) {
+        CompletableFuture<Void> pending;
+        synchronized (this.writeLock) {
+            pending = this.writeChain;
+        }
+        try {
+            pending.get(Math.max(1L, timeoutSeconds), java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception e) {
+            this.logger.log(Level.WARNING, "Timed out or failed flushing order storage writes", e);
         }
     }
 
@@ -210,7 +233,9 @@ public final class OrderStore {
         this.enqueueWrite(conn -> this.insertOrderSql(conn, order));
     }
 
-    public void recordDelivery(
+    @NotNull
+    public CompletableFuture<Void> recordDelivery(
+        @NotNull BuyOrder previousOrder,
         @NotNull BuyOrder updatedOrder,
         @NotNull List<DeliveredStack> newStacks,
         @Nullable OfflineDeliveryNotification offlineNotification
@@ -222,7 +247,7 @@ public final class OrderStore {
                 .addAll(newStacks);
         }
 
-        this.enqueueWrite(conn -> {
+        CompletableFuture<Void> future = this.enqueueWrite(conn -> {
             boolean previousAutoCommit = conn.getAutoCommit();
             conn.setAutoCommit(false);
             try {
@@ -232,7 +257,10 @@ public final class OrderStore {
                     ps.setInt(1, updatedOrder.deliveredAmount());
                     ps.setDouble(2, updatedOrder.paidAmount());
                     ps.setString(3, updatedOrder.id());
-                    ps.executeUpdate();
+                    int affected = ps.executeUpdate();
+                    if (affected != 1) {
+                        throw new SQLException("Expected 1 order row updated for delivery " + updatedOrder.id() + ", got " + affected);
+                    }
                 }
 
                 if (!newStacks.isEmpty()) {
@@ -274,9 +302,28 @@ public final class OrderStore {
                 }
                 throw e;
             } finally {
-                conn.setAutoCommit(previousAutoCommit);
+                try {
+                    conn.setAutoCommit(previousAutoCommit);
+                } catch (SQLException ignored) {
+                    // Do not mask primary exception
+                }
             }
         });
+
+        future.exceptionally(err -> {
+            this.ordersById.replace(updatedOrder.id(), updatedOrder, previousOrder);
+            if (!newStacks.isEmpty()) {
+                CopyOnWriteArrayList<DeliveredStack> list = this.deliveriesByOrderId.get(updatedOrder.id());
+                if (list != null) {
+                    list.removeAll(newStacks);
+                    if (list.isEmpty()) {
+                        this.deliveriesByOrderId.remove(updatedOrder.id(), list);
+                    }
+                }
+            }
+            return null;
+        });
+        return future;
     }
 
     @Nullable
@@ -307,7 +354,13 @@ public final class OrderStore {
     public boolean replaceDelivery(@NotNull String orderId, @NotNull DeliveredStack oldStack, @NotNull DeliveredStack updated) {
         CopyOnWriteArrayList<DeliveredStack> list = this.deliveriesByOrderId.get(orderId);
         if (list == null) return false;
-        int idx = list.indexOf(oldStack);
+        int idx = -1;
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).id().equals(oldStack.id())) {
+                idx = i;
+                break;
+            }
+        }
         if (idx < 0) return false;
         list.set(idx, updated);
         this.enqueueWrite(conn -> {
@@ -326,10 +379,31 @@ public final class OrderStore {
     @Nullable
     public BuyOrder deleteOrder(@NotNull String orderId) {
         BuyOrder removed = this.ordersById.remove(orderId);
-        this.deliveriesByOrderId.remove(orderId);
+        CopyOnWriteArrayList<DeliveredStack> removedDeliveries = this.deliveriesByOrderId.remove(orderId);
         if (removed == null) return null;
 
-        this.enqueueWrite(conn -> {
+        this.enqueueDeleteOrder(orderId, removed, removedDeliveries);
+        return removed;
+    }
+
+    @NotNull
+    public CompletableFuture<BuyOrder> deleteOrderAsync(@NotNull String orderId) {
+        BuyOrder removed = this.ordersById.remove(orderId);
+        CopyOnWriteArrayList<DeliveredStack> removedDeliveries = this.deliveriesByOrderId.remove(orderId);
+        if (removed == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+        return this.enqueueDeleteOrder(orderId, removed, removedDeliveries)
+            .thenApply(ignored -> removed);
+    }
+
+    @NotNull
+    private CompletableFuture<Void> enqueueDeleteOrder(
+        @NotNull String orderId,
+        @NotNull BuyOrder removed,
+        @Nullable CopyOnWriteArrayList<DeliveredStack> removedDeliveries
+    ) {
+        CompletableFuture<Void> future = this.enqueueWrite(conn -> {
             boolean previousAutoCommit = conn.getAutoCommit();
             conn.setAutoCommit(false);
             try {
@@ -352,10 +426,21 @@ public final class OrderStore {
                 }
                 throw e;
             } finally {
-                conn.setAutoCommit(previousAutoCommit);
+                try {
+                    conn.setAutoCommit(previousAutoCommit);
+                } catch (SQLException ignored) {
+                    // Do not mask primary exception
+                }
             }
         });
-        return removed;
+        future.exceptionally(err -> {
+            this.ordersById.putIfAbsent(orderId, removed);
+            if (removedDeliveries != null && !removedDeliveries.isEmpty()) {
+                this.deliveriesByOrderId.putIfAbsent(orderId, removedDeliveries);
+            }
+            return null;
+        });
+        return future;
     }
 
     @NotNull

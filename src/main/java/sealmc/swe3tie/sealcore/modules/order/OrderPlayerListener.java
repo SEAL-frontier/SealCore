@@ -35,10 +35,19 @@ public final class OrderPlayerListener implements Listener {
         this.module.service().evictPlayerState(player.getUniqueId());
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlayerDeath(@NotNull PlayerDeathEvent event) {
         Player player = event.getPlayer();
-        this.flushDeliverIfOpen(player);
+        Inventory top = player.getOpenInventory().getTopInventory();
+        if (top.getHolder() instanceof OrderDeliverGui.Holder holder && holder.markProcessed()) {
+            this.module.service().processDelivery(player, holder.orderId(), top, returned -> {
+                if (event.getKeepInventory()) {
+                    event.getItemsToKeep().addAll(returned);
+                } else {
+                    event.getDrops().addAll(returned);
+                }
+            });
+        }
         this.module.inputs().clearPlayer(player.getUniqueId());
     }
 

@@ -75,6 +75,7 @@ public final class TeamModule extends SealModule {
         TeamGui.clearAllViewStates();
         this.searchService.clearAll();
         this.service.clearAllRuntimeState();
+        this.store.flushSync(5L);
         this.store.clearCache();
     }
 

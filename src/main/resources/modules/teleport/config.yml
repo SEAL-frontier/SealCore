@@ -1,12 +1,12 @@
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Module: teleport                                             │
+# │ SealCore - Cấu hình module teleport                          │
 # ╰──────────────────────────────────────────────────────────────╯
 config-version: 1
 
 submodules:
   tpa:
     enabled: true
-    # [restart] Command configuration / Cấu hình lệnh TPA
+    # [restart] Cấu hình lệnh TPA
     commands:
       tpa:
         name: tpa
@@ -24,20 +24,20 @@ submodules:
         name: tpcancel
         aliases: []
         permission: sealcore.teleport.tpcancel
-    # Request expiration time in seconds / Thời gian hết hạn yêu cầu (giây)
+    # Thời gian hết hạn yêu cầu (giây)
     request-timeout-seconds: 60
-    # Cooldown between sending requests in seconds (0 = disabled)
+    # Thời gian chờ giữa các lần gửi yêu cầu (giây, 0 = tắt)
     cooldown-seconds: 5
     bypass-permission: sealcore.teleport.tpa.bypass
   warp:
     enabled: true
-    # [restart] Command configuration / Cấu hình lệnh /warp
+    # [restart] Cấu hình lệnh /warp
     command:
       name: warp
       aliases:
         - warps
       permission: sealcore.teleport.warp
-    # Worlds where /warp skips the 5s warmup / Thế giới bỏ qua đếm ngược 5s khi dùng /warp
+    # Thế giới bỏ qua đếm ngược 5s khi dùng /warp
     warmup-bypass-worlds:
       - spawn
       - afk
