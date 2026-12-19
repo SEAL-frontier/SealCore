@@ -16,10 +16,14 @@ import sealmc.swe3tie.sealcore.core.storage.StorageService;
 import sealmc.swe3tie.sealcore.core.teleport.WarmupService;
 import sealmc.swe3tie.sealcore.core.ui.VirtualSignService;
 import sealmc.swe3tie.sealcore.modules.auction.AuctionModule;
+import sealmc.swe3tie.sealcore.modules.order.OrderModule;
 import sealmc.swe3tie.sealcore.modules.combat.CombatModule;
 import sealmc.swe3tie.sealcore.modules.economy.EconomyModule;
 import sealmc.swe3tie.sealcore.modules.home.HomeModule;
+import sealmc.swe3tie.sealcore.modules.messages.MessagesModule;
+import sealmc.swe3tie.sealcore.modules.misc.MiscModule;
 import sealmc.swe3tie.sealcore.modules.rtp.RtpModule;
+import sealmc.swe3tie.sealcore.modules.security.SecurityModule;
 import sealmc.swe3tie.sealcore.modules.team.TeamModule;
 import sealmc.swe3tie.sealcore.modules.teleport.TeleportModule;
 import java.util.logging.Level;
@@ -81,6 +85,10 @@ public final class SealCore extends JavaPlugin {
         this.modules.register(new HomeModule(this));
         this.modules.register(new TeamModule(this));
         this.modules.register(new AuctionModule(this));
+        this.modules.register(new OrderModule(this));
+        this.modules.register(new MessagesModule(this));
+        this.modules.register(new MiscModule(this));
+        this.modules.register(new SecurityModule(this));
         this.modules.freeze();
         this.modules.sync();
 

@@ -347,5 +347,88 @@ auction:
   price-timeout: '<red>Price input timed out.'
   transaction-failed: '<red>Transaction failed while withdrawing currency. Please try again.'
 
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: order                                                │
+# ╰──────────────────────────────────────────────────────────────╯
+order:
+  created: '<white>Created buy order for <#9CC0D9>{AMOUNT} {ITEM}</#9CC0D9> at <green>${PRICE_FORMATTED}</green>/item (total <green>${TOTAL_FORMATTED}</green>).'
+  delivered: '<white>Delivered <#9CC0D9>{AMOUNT} {ITEM}</#9CC0D9> to <#9CC0D9>{OWNER}</#9CC0D9> and received <green>${PAID_FORMATTED}</green>!'
+  received-delivery: '<#9CC0D9>{DELIVERER}</#9CC0D9> <white>delivered <#9CC0D9>{AMOUNT} {ITEM}</#9CC0D9> to your order (<green>${PAID_FORMATTED}</green>). Open <white>/order</white> to claim!'
+  offline-delivery: '<white>While you were away, <#9CC0D9>{DELIVERER}</#9CC0D9> delivered <#9CC0D9>{AMOUNT} {ITEM}</#9CC0D9> to your order (<green>${PAID_FORMATTED}</green>).'
+  cancelled-refunded: '<white>Cancelled order for <#9CC0D9>{ITEM}</#9CC0D9> and refunded <green>${REFUND_FORMATTED}</green>.'
+  cancelled: '<white>Cancelled order for <#9CC0D9>{ITEM}</#9CC0D9>.'
+  cancel-claim-first: '<red>You still have <#9CC0D9>{COUNT}</#9CC0D9> unclaimed item stacks! Claim them all before cancelling.'
+  limit-reached: '<red>You have reached your order limit of <#9CC0D9>{LIMIT}</#9CC0D9> orders (including expired or unclaimed orders).'
+  insufficient-funds: '<red>Insufficient funds! You need <green>${TOTAL_FORMATTED}</green> to create this order.'
+  amount-invalid: '<red>Invalid quantity! Enter a positive integer (supports k, m suffixes).'
+  amount-out-of-range: '<red>Quantity must be between <#9CC0D9>{MIN}</#9CC0D9> and <#9CC0D9>{MAX}</#9CC0D9>.'
+  price-invalid: '<red>Invalid price per item! Enter a positive amount (supports k, m, b, t suffixes).'
+  price-out-of-range: '<red>Price per item must be between <green>${MIN}</green> and <green>${MAX}</green>.'
+  total-overflow: '<red>The total order value exceeds the allowed limit.'
+  no-valid-items: '<yellow>No valid items found to deliver! Invalid items have been returned.'
+  excess-returned: '<gray>Some invalid or excess items were returned to your inventory.'
+  inventory-full: '<red>Your inventory is full! Free up some space first.'
+  inventory-full-dropped: '<yellow>Your inventory was full, so some items were dropped at your feet.'
+  order-not-found: '<red>This order no longer exists.'
+  order-fulfilled: '<red>This order has already been completely fulfilled.'
+  order-expired: '<red>This order has expired.'
+  deliver-self: '<red>You cannot deliver items to your own order!'
+  enchant-incompatible: '<red>This enchantment conflicts with <#9CC0D9>{ENCHANT}</#9CC0D9>.'
+  search-prompt: '<white>Type a search keyword in chat <gray>(type <white>cancel</white> to abort, <white>clear</white> to reset)</gray>.'
+  search-cancelled: '<yellow>Search cancelled.'
+  search-timeout: '<red>Search input timed out.'
+  search-cleared: '<gray>Cleared search filter.'
+  pick-search-prompt: '<white>Type an item name to search in chat <gray>(type <white>cancel</white> to abort, <white>clear</white> to reset)</gray>.'
+  pick-search-cancelled: '<yellow>Item search cancelled.'
+  pick-search-timeout: '<red>Item search timed out.'
+  pick-search-cleared: '<gray>Cleared item search filter.'
+  amount-prompt: '<white>Type the order quantity in chat <gray>(supports <white>1k, 2.5k...</white>, type <white>cancel</white> to abort)</gray>.'
+  amount-cancelled: '<yellow>Quantity input cancelled.'
+  amount-timeout: '<red>Quantity input timed out.'
+  price-prompt: '<white>Type the price per item in chat <gray>(supports <white>10k, 1.5m...</white>, type <white>cancel</white> to abort)</gray>.'
+  price-cancelled: '<yellow>Price input cancelled.'
+  price-timeout: '<red>Price input timed out.'
+  transaction-failed: '<red>Transaction failed while processing currency. Please try again.'
+  order-completed-deleted: '<green>Order was fulfilled and fully claimed, so it has been closed.'
+
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: messages                                             │
+# ╰──────────────────────────────────────────────────────────────╯
+messages:
+  cannot-self: '{PREFIX}<red>You cannot send a private message to yourself.'
+  no-reply-target: '{PREFIX}<red>You have nobody to reply to.'
+  reply-offline: '{PREFIX}<red>That player is no longer online.'
+
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: misc                                                 │
+# ╰──────────────────────────────────────────────────────────────╯
+misc:
+  discord:
+    # Placeholders: {URL}, <discord_link>
+    invite:
+      - '<!italic><#9cc0d9>ᴊᴏɪɴ ᴛʜᴇ ѕɢᴄɪᴛʏ ᴅɪѕᴄᴏʀᴅ ᴄᴏᴍᴍᴜɴɪᴛʏ:'
+      - '<!italic><#9cc0d9>▪ <discord_link><u><#FFFFFF>{URL}</u></discord_link>'
+  rank:
+    already-owned: '<#fc5454>You already own this rank!'
+    already-owned-or-higher: '<#fc5454>You already own this rank or a higher rank!'
+    # Placeholders: {PLAYER}, {RANK}
+    buy-broadcast: '<#FFFFFF>Congratulations to <#9cc0d9>{PLAYER} <#FFFFFF>on purchasing rank {RANK}<#FFFFFF>!'
+    # Placeholder: {RANK}
+    buy-success: '<#FFFFFF>You have successfully purchased rank {RANK}'
+    insufficient-coins: '<#fc5454>You do not have enough Coins to purchase'
+    insufficient-coins-actionbar: '<#fc5454>Not enough Coins'
+    system-disabled: '<#fc5454>The Coins system is currently unavailable. Please contact an admin.'
+    transaction-failed: '<#fc5454>Transaction failed, please try again later.'
+
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: security                                             │
+# ╰──────────────────────────────────────────────────────────────╯
+security:
+  # Placeholders: {COMMAND} - Blocked command; {PLAYER} - Player name
+  command-denied: '<red>You do not have permission to use <white>/{COMMAND}</white>.'
+  # Placeholders: {COMMAND} - Blocked namespaced command; {PLAYER} - Player name
+  namespace-denied: '<red>Command namespace syntax (<white>/{COMMAND}</white>) is not allowed.'
+
+
 
 

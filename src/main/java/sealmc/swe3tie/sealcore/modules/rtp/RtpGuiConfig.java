@@ -110,21 +110,21 @@ public record RtpGuiConfig(
     private static GuiItem defaultItem(@NotNull RtpDimension dimension) {
         return switch (dimension) {
             case OVERWORLD -> new GuiItem(
-                10,
+                11,
                 Material.GRASS_BLOCK,
                 "<#9CC0D9>ᴏᴠᴇʀᴡᴏʀʟᴅ",
                 List.of("<white>Nhấp để dịch chuyển ngẫu nhiên"),
                 List.of("<red>Thế giới này hiện đang bị khóa")
             );
             case NETHER -> new GuiItem(
-                11,
+                13,
                 Material.NETHERRACK,
                 "<#9CC0D9>ɴᴇᴛʜᴇʀ",
                 List.of("<white>Nhấp để dịch chuyển ngẫu nhiên"),
                 List.of("<red>Thế giới này hiện đang bị khóa")
             );
             case THE_END -> new GuiItem(
-                12,
+                15,
                 Material.END_STONE,
                 "<#9CC0D9>ᴛʜᴇ ᴇɴᴅ",
                 List.of("<white>Nhấp để dịch chuyển ngẫu nhiên"),

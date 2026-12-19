@@ -152,7 +152,6 @@ public final class AuctionHistoryGui {
             AuctionHistoryEntry entry = slice.get(i);
             boolean bought = entry.wasBoughtBy(viewer.getUniqueId());
             List<String> lore = bought ? cfg.boughtLore() : cfg.soldLore();
-            String itemLabel = AuctionItemHelper.formatLabel(entry.itemDisplayName(), entry.amount());
 
             inv.setItem(i, AuctionItemHelper.buildHistoryItem(
                 entry.itemBytes(),
@@ -160,7 +159,8 @@ public final class AuctionHistoryGui {
                 viewer,
                 lang,
                 lore,
-                Placeholder.unparsed("item_name", itemLabel),
+                Placeholder.unparsed("amount", Integer.toString(entry.amount())),
+                Placeholder.unparsed("item_name", entry.itemDisplayName()),
                 Placeholder.unparsed("seller", entry.sellerName()),
                 Placeholder.unparsed("buyer", entry.buyerName()),
                 Placeholder.unparsed("price_formatted", MoneyFormat.formatCompact(entry.price())),

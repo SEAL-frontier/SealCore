@@ -1,0 +1,52 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - messages module                                   │
+# ╰──────────────────────────────────────────────────────────────╯
+# Public chat formatting (group-based chat color & prefix) and private
+# messaging (/msg, /w, /r).
+# Định dạng chat công khai (màu chữ theo nhóm & tiền tố) và nhắn tin
+# riêng (/msg, /w, /r).
+
+config-version: 1
+
+# Accent color used in {ACCENT_COLOR} / <ACCENT_COLOR> tokens.
+# Màu nhấn dùng cho token {ACCENT_COLOR} / <ACCENT_COLOR>.
+accent-color: '<#9CC0D9>'
+
+# Public chat formatting / Định dạng chat công khai.
+chat:
+  enabled: true
+  # Available tokens: {PREFIX}, {NAME}, {CHAT_COLOR}, {ACCENT_COLOR}, {MESSAGE}
+  format: '{PREFIX}{NAME}: {CHAT_COLOR}{MESSAGE}'
+  # Primary group name treated as the default group (case-insensitive).
+  # Tên nhóm mặc định (không phân biệt hoa thường).
+  default-group: 'default'
+  # Chat color when the player's group matches default-group.
+  # Màu chữ chat khi người chơi thuộc nhóm mặc định.
+  default-chat-color: '<#b9c4d2>'
+  # Chat color when the player is in any other group.
+  # Màu chữ chat khi người chơi thuộc nhóm khác.
+  other-chat-color: '<white>'
+  # PlaceholderAPI placeholders (falls back to LuckPerms API if available).
+  # Placeholder của PlaceholderAPI (tự động dùng LuckPerms API nếu có).
+  prefix-placeholder: '%luckperms_prefix%'
+  group-placeholder: '%luckperms_primary_group_name%'
+
+# Private messaging format (/msg, /w, /r) / Định dạng tin nhắn riêng (/msg, /w, /r).
+private-message:
+  # Available tokens: {ACCENT_COLOR}, {SENDER}, {PLAYER}, {MESSAGE}
+  format: '<ACCENT_COLOR>{SENDER} <#b9c4d2>-> <ACCENT_COLOR>{PLAYER}: <white>{MESSAGE}'
+
+# Command names and aliases [restart] / Tên lệnh và alias [khởi động lại].
+commands:
+  msg:
+    name: msg
+    aliases:
+      - w
+      - whisper
+      - tell
+    permission: sealcore.messages.msg
+  reply:
+    name: r
+    aliases:
+      - reply
+    permission: sealcore.messages.reply

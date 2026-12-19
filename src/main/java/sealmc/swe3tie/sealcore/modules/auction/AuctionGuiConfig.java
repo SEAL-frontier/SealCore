@@ -353,10 +353,10 @@ public record AuctionGuiConfig(
         String title = str(sec, "title", "<dark_gray>ʟịᴄʜ ѕử ɢɪᴀᴏ ᴅịᴄʜ — {PAGE}/{MAX_PAGE}");
         int itemSlots = Math.max(1, Math.min(45, sec != null ? sec.getInt("item-slots", 45) : 45));
         List<String> boughtLore = strList(sec, "bought-lore", List.of(
-            "<white>Bạn đã mua <#9CC0D9>{ITEM_NAME} <white>của <#9CC0D9>{SELLER} <white>với giá <green>${PRICE_FORMATTED}"
+            "<white>Bạn đã mua <#9CC0D9>{AMOUNT} {ITEM_NAME} <white>của <#9CC0D9>{SELLER} <white>với giá <green>${PRICE_FORMATTED}"
         ));
         List<String> soldLore = strList(sec, "sold-lore", List.of(
-            "<#9CC0D9>{BUYER} <white>đã mua <#9CC0D9>{ITEM_NAME} <white>của bạn với giá <green>${PRICE_FORMATTED}"
+            "<#9CC0D9>{BUYER} <white>đã mua <#9CC0D9>{AMOUNT} {ITEM_NAME} <white>của bạn với giá <green>${PRICE_FORMATTED}"
         ));
         ConfigurationSection items = sec != null ? sec.getConfigurationSection("items") : null;
         ButtonTemplate prev = loadButton(items != null ? items.getConfigurationSection("previous-page") : null,

@@ -347,5 +347,88 @@ auction:
   price-timeout: '<red>Hết thời gian nhập giá bán.'
   transaction-failed: '<red>Giao dịch thất bại, không thể trừ tiền. Vui lòng thử lại.'
 
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: order                                                │
+# ╰──────────────────────────────────────────────────────────────╯
+order:
+  created: '<white>Đã tạo đơn hàng <#9CC0D9>{AMOUNT} {ITEM}</#9CC0D9> với giá <green>${PRICE_FORMATTED}</green>/item (tổng <green>${TOTAL_FORMATTED}</green>).'
+  delivered: '<white>Đã giao <#9CC0D9>{AMOUNT} {ITEM}</#9CC0D9> cho <#9CC0D9>{OWNER}</#9CC0D9> và nhận <green>${PAID_FORMATTED}</green>!'
+  received-delivery: '<#9CC0D9>{DELIVERER}</#9CC0D9> <white>đã giao <#9CC0D9>{AMOUNT} {ITEM}</#9CC0D9> cho đơn hàng của bạn (<green>${PAID_FORMATTED}</green>). Hãy mở <white>/order</white> để nhận!'
+  offline-delivery: '<white>Khi bạn vắng mặt, <#9CC0D9>{DELIVERER}</#9CC0D9> đã giao <#9CC0D9>{AMOUNT} {ITEM}</#9CC0D9> cho đơn hàng của bạn (<green>${PAID_FORMATTED}</green>).'
+  cancelled-refunded: '<white>Đã huỷ đơn hàng <#9CC0D9>{ITEM}</#9CC0D9> và hoàn lại <green>${REFUND_FORMATTED}</green>.'
+  cancelled: '<white>Đã huỷ đơn hàng <#9CC0D9>{ITEM}</#9CC0D9>.'
+  cancel-claim-first: '<red>Bạn vẫn còn <#9CC0D9>{COUNT}</#9CC0D9> ô vật phẩm chưa nhận! Hãy lấy hết vật phẩm trước khi huỷ đơn.'
+  limit-reached: '<red>Bạn đã đạt giới hạn <#9CC0D9>{LIMIT}</#9CC0D9> đơn hàng (tính cả đơn đã hết hạn hoặc chưa nhận hết đồ).'
+  insufficient-funds: '<red>Bạn không đủ tiền! Cần <green>${TOTAL_FORMATTED}</green> để tạo đơn hàng này.'
+  amount-invalid: '<red>Số lượng không hợp lệ! Hãy nhập số nguyên dương (hỗ trợ hậu tố k, m).'
+  amount-out-of-range: '<red>Số lượng phải nằm trong khoảng <#9CC0D9>{MIN}</#9CC0D9> đến <#9CC0D9>{MAX}</#9CC0D9>.'
+  price-invalid: '<red>Giá mỗi item không hợp lệ! Hãy nhập số dương (hỗ trợ hậu tố k, m, b, t).'
+  price-out-of-range: '<red>Giá mỗi item phải nằm trong khoảng <green>${MIN}</green> đến <green>${MAX}</green>.'
+  total-overflow: '<red>Tổng giá trị đơn hàng vượt quá giới hạn cho phép.'
+  no-valid-items: '<yellow>Không tìm thấy vật phẩm hợp lệ nào để giao! Vật phẩm không hợp lệ đã được trả lại.'
+  excess-returned: '<gray>Một số vật phẩm không hợp lệ hoặc dư thừa đã được trả lại túi đồ của bạn.'
+  inventory-full: '<red>Túi đồ của bạn đang đầy! Hãy chừa chỗ trống trước.'
+  inventory-full-dropped: '<yellow>Túi đồ đầy, một số vật phẩm đã được thả xuống chân bạn.'
+  order-not-found: '<red>Đơn hàng này không còn tồn tại.'
+  order-fulfilled: '<red>Đơn hàng này đã được giao đủ số lượng.'
+  order-expired: '<red>Đơn hàng này đã hết hạn.'
+  deliver-self: '<red>Bạn không thể tự giao hàng cho đơn hàng của chính mình!'
+  enchant-incompatible: '<red>Phù phép này không thể ghép với <#9CC0D9>{ENCHANT}</#9CC0D9>.'
+  search-prompt: '<white>Nhập từ khoá tìm kiếm vào khung chat <gray>(gõ <white>cancel</white> để huỷ, <white>clear</white> để xoá lọc)</gray>.'
+  search-cancelled: '<yellow>Đã huỷ tìm kiếm.'
+  search-timeout: '<red>Hết thời gian nhập từ khoá tìm kiếm.'
+  search-cleared: '<gray>Đã xoá bộ lọc tìm kiếm.'
+  pick-search-prompt: '<white>Nhập tên vật phẩm cần tìm vào khung chat <gray>(gõ <white>cancel</white> để huỷ, <white>clear</white> để xoá lọc)</gray>.'
+  pick-search-cancelled: '<yellow>Đã huỷ tìm vật phẩm.'
+  pick-search-timeout: '<red>Hết thời gian tìm vật phẩm.'
+  pick-search-cleared: '<gray>Đã xoá bộ lọc tìm vật phẩm.'
+  amount-prompt: '<white>Nhập số lượng vật phẩm vào khung chat <gray>(hỗ trợ <white>1k, 2.5k...</white>, gõ <white>cancel</white> để huỷ)</gray>.'
+  amount-cancelled: '<yellow>Đã huỷ nhập số lượng.'
+  amount-timeout: '<red>Hết thời gian nhập số lượng.'
+  price-prompt: '<white>Nhập giá mỗi item vào khung chat <gray>(hỗ trợ <white>10k, 1.5m...</white>, gõ <white>cancel</white> để huỷ)</gray>.'
+  price-cancelled: '<yellow>Đã huỷ nhập giá.'
+  price-timeout: '<red>Hết thời gian nhập giá.'
+  transaction-failed: '<red>Giao dịch thất bại, không thể xử lý tiền tệ. Vui lòng thử lại.'
+  order-completed-deleted: '<green>Đơn hàng đã giao đủ và nhận hết vật phẩm nên đã được tự động đóng.'
+
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: messages                                             │
+# ╰──────────────────────────────────────────────────────────────╯
+messages:
+  cannot-self: '{PREFIX}<red>Bạn không thể tự nhắn tin cho chính mình.'
+  no-reply-target: '{PREFIX}<red>Bạn chưa có ai để trả lời.'
+  reply-offline: '{PREFIX}<red>Người chơi đó đã ngoại tuyến.'
+
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: misc                                                 │
+# ╰──────────────────────────────────────────────────────────────╯
+misc:
+  discord:
+    # Placeholder: {URL}, <discord_link>
+    invite:
+      - '<!italic><#9cc0d9>ᴛʜᴀᴍ ɢɪᴀ ᴄộɴɢ đồɴɢ ᴅɪѕᴄᴏʀᴅ ѕɢᴄɪᴛʏ:'
+      - '<!italic><#9cc0d9>▪ <discord_link><u><#FFFFFF>{URL}</u></discord_link>'
+  rank:
+    already-owned: '<#fc5454>Bạn đã sở hữu rank này rồi!'
+    already-owned-or-higher: '<#fc5454>Bạn đã sở hữu rank này hoặc rank cao hơn!'
+    # Placeholders: {PLAYER}, {RANK}
+    buy-broadcast: '<#FFFFFF>Chúc mừng <#9cc0d9>{PLAYER} <#FFFFFF>đã mua thành công rank {RANK}<#FFFFFF>!'
+    # Placeholder: {RANK}
+    buy-success: '<#FFFFFF>Bạn đã mua thành công rank {RANK}'
+    insufficient-coins: '<#fc5454>Bạn không đủ Coins để mua'
+    insufficient-coins-actionbar: '<#fc5454>Không đủ Coins'
+    system-disabled: '<#fc5454>Hệ thống Coins hiện tại không hoạt động. Vui lòng báo lỗi cho admin.'
+    transaction-failed: '<#fc5454>Giao dịch thất bại, vui lòng thử lại sau.'
+
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: security                                             │
+# ╰──────────────────────────────────────────────────────────────╯
+security:
+  # Placeholder: {COMMAND} - Lệnh bị chặn; {PLAYER} - Tên người chơi
+  command-denied: '<red>Bạn không có quyền sử dụng lệnh <white>/{COMMAND}</white>.'
+  # Placeholder: {COMMAND} - Lệnh chứa namespace bị chặn; {PLAYER} - Tên người chơi
+  namespace-denied: '<red>Không được phép sử dụng cú pháp lệnh chứa dấu <white>:</white> (<white>/{COMMAND}</white>).'
+
+
 
 

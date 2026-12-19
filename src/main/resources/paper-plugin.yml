@@ -58,6 +58,12 @@ permissions:
       sealcore.auction: true
       sealcore.auction.sell: true
       sealcore.auction.limit.*: true
+      sealcore.messages.msg: true
+      sealcore.messages.reply: true
+      sealcore.discord.use: true
+      sealcore.guide.use: true
+      sealcore.rank.use: true
+      sealcore.security.bypass: true
   sealcore.combat.bypass:
     description: Bypass combat teleport block.
     default: op
@@ -247,3 +253,33 @@ permissions:
   sealcore.auction.limit.17:
     description: Allow up to 17 auction listings.
     default: false
+  sealcore.messages.msg:
+    description: Allow sending private messages via /msg or /w.
+    default: true
+  sealcore.messages.reply:
+    description: Allow replying to the last private message via /r.
+    default: true
+  sealcore.discord.use:
+    description: Allow viewing the Discord invite via /discord.
+    default: true
+  sealcore.guide.use:
+    description: Allow opening the server guide GUI via /huongdan or /guide.
+    default: true
+  sealcore.rank.use:
+    description: Allow opening the rank shop GUI via /rank.
+    default: true
+  sealcore.plus:
+    description: Plus rank ownership marker.
+    default: false
+  sealcore.spark:
+    description: Spark rank ownership marker.
+    default: false
+  sealcore.prime:
+    description: Prime rank ownership marker.
+    default: false
+  sealcore.media:
+    description: Media rank ownership marker.
+    default: false
+  sealcore.security.bypass:
+    description: Bypass command, namespace, and tab-completion blocks from the security module.
+    default: op

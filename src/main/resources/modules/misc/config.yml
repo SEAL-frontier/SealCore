@@ -1,0 +1,66 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - misc module                                       │
+# ╰──────────────────────────────────────────────────────────────╯
+# Miscellaneous commands & GUIs: /discord, /huongdan (/guide), and /rank.
+# Các lệnh & GUI tiện ích: /discord, /huongdan (/guide) và /rank.
+
+config-version: 1
+
+# Command names and aliases [restart] / Tên lệnh và alias [khởi động lại].
+commands:
+  discord:
+    name: discord
+    aliases: []
+    permission: sealcore.discord.use
+  guide:
+    name: huongdan
+    aliases:
+      - guide
+    permission: sealcore.guide.use
+  rank:
+    name: rank
+    aliases:
+      - ranks
+    permission: sealcore.rank.use
+
+# Discord invite link shown by /discord / Link mời Discord hiển thị bởi /discord.
+discord:
+  url: 'https://dsc.gg/sgcityvn'
+
+# Rank shop settings (/rank) / Cài đặt cửa hàng Rank (/rank).
+rank:
+  # Currency key mapped in hooks.excellent-economy.currencies (e.g. coins, shards, money).
+  # Mã tiền tệ ánh xạ trong hooks.excellent-economy.currencies (ví dụ: coins, shards, money).
+  currency: coins
+  packages:
+    plus:
+      display-name: '<#9cc0d9>ᴘʟᴜѕ'
+      permission: sealcore.plus
+      higher-permissions:
+        - sealcore.spark
+        - sealcore.prime
+      purchasable: true
+      price: 30.0
+      console-command: 'lp user %player% parent set plus'
+    spark:
+      display-name: '<#fcaed6>ѕᴘᴀʀᴋ'
+      permission: sealcore.spark
+      higher-permissions:
+        - sealcore.prime
+      purchasable: true
+      price: 80.0
+      console-command: 'lp user %player% parent set spark'
+    prime:
+      display-name: '<#b491ff>ᴘʀɪᴍᴇ'
+      permission: sealcore.prime
+      higher-permissions: []
+      purchasable: true
+      price: 150.0
+      console-command: 'lp user %player% parent set prime'
+    media:
+      display-name: '<#f91954>ᴍᴇᴅɪᴀ'
+      permission: sealcore.media
+      higher-permissions: []
+      purchasable: false
+      price: 0.0
+      click-command: 'discord'

@@ -94,3 +94,7 @@ modules:
   home: true
   team: true
   auction: true
+  order: true
+  messages: true
+  misc: true
+  security: true

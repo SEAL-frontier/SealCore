@@ -63,6 +63,14 @@ class AuctionGuiConfigTest {
         // History 6-row GUI
         assertEquals(6, gui.history().rows());
         assertEquals(45, gui.history().itemSlots());
+        assertEquals(
+            "<white>Bạn đã mua <#9CC0D9>{AMOUNT} {ITEM_NAME} <white>của <#9CC0D9>{SELLER} <white>với giá <green>${PRICE_FORMATTED}",
+            gui.history().boughtLore().getFirst()
+        );
+        assertEquals(
+            "<#9CC0D9>{BUYER} <white>đã mua <#9CC0D9>{AMOUNT} {ITEM_NAME} <white>của bạn với giá <green>${PRICE_FORMATTED}",
+            gui.history().soldLore().getFirst()
+        );
         assertEquals(46, gui.history().previousPage().slot());
         assertEquals(50, gui.history().refresh().slot());
         assertEquals(Material.WRITTEN_BOOK, gui.history().refresh().material());

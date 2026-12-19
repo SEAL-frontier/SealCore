@@ -154,9 +154,9 @@ history:
   title: '<dark_gray>ʟịᴄʜ ѕử ɢɪᴀᴏ ᴅịᴄʜ — {PAGE}/{MAX_PAGE}'
   item-slots: 45
   bought-lore:
-    - '<white>Bạn đã mua <#9CC0D9>{ITEM_NAME} <white>của <#9CC0D9>{SELLER} <white>với giá <green>${PRICE_FORMATTED}'
+    - '<white>Bạn đã mua <#9CC0D9>{AMOUNT} {ITEM_NAME} <white>của <#9CC0D9>{SELLER} <white>với giá <green>${PRICE_FORMATTED}'
   sold-lore:
-    - '<#9CC0D9>{BUYER} <white>đã mua <#9CC0D9>{ITEM_NAME} <white>của bạn với giá <green>${PRICE_FORMATTED}'
+    - '<#9CC0D9>{BUYER} <white>đã mua <#9CC0D9>{AMOUNT} {ITEM_NAME} <white>của bạn với giá <green>${PRICE_FORMATTED}'
   items:
     previous-page:
       slot: 46

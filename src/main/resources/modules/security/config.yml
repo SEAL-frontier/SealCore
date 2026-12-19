@@ -1,0 +1,529 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - security module                                   │
+# ╰──────────────────────────────────────────────────────────────╯
+# Blocks unnecessary commands, plugin command namespaces (plugin:cmd),
+# and command tab-completion for regular players.
+# Chặn các lệnh không cần thiết, command namespace (plugin:cmd) và
+# tab-completion đối với người chơi thông thường.
+
+config-version: 1
+
+# Filtering mode / Chế độ lọc lệnh:
+# - blacklist: Block commands in blocked-commands (allow everything else)
+# - whitelist: Only allow commands in allowed-commands (block everything else)
+mode: blacklist
+
+# Players with OP, sealcore.admin, or this permission bypass all restrictions.
+# Người chơi có OP, sealcore.admin hoặc quyền này sẽ bỏ qua toàn bộ giới hạn.
+bypass-permission: sealcore.security.bypass
+
+# Block commands containing ':' (e.g. /bukkit:plugins, /minecraft:me, /sealcore:home).
+# Chặn lệnh chứa dấu ':' (ví dụ /bukkit:plugins, /minecraft:me, /sealcore:home).
+block-namespaces:
+  enabled: true
+  # Optional list of plugin namespaces to allow (without ':') / Danh sách namespace được phép (không cần ':').
+  allowed-namespaces: []
+
+# Tab completion & command tree hiding / Ẩn lệnh và chặn tab-completion.
+tab-complete:
+  # Hide blocked & namespaced commands from client /command suggestions (PlayerCommandSendEvent).
+  # Ẩn các lệnh bị chặn & lệnh namespace khỏi gợi ý gõ lệnh của client.
+  hide-blocked-commands: true
+  # Hide ALL commands from non-bypass players' command tree / Ẩn toàn bộ lệnh khỏi gợi ý.
+  hide-all-commands: false
+  # Cancel ALL server-side tab completion for non-bypass players / Chặn toàn bộ tab-complete phía server.
+  block-all-tab-complete: false
+  # Extra allowed commands whose argument tab-completion should still be blocked (e.g. help).
+  # Các lệnh vẫn cho phép dùng nhưng chặn gợi ý tham số khi bấm Tab.
+  blocked-tab-commands: []
+
+# Custom denied feedback / Thông báo tùy chỉnh khi lệnh bị chặn.
+# Leave empty ('') to use languages/<lang>.yml (security.command-denied / security.namespace-denied).
+# Set a MiniMessage string here to override directly (placeholders: {PREFIX}, {COMMAND}, {PLAYER}).
+# Set to 'none' to suppress the message completely.
+# Để trống ('') để dùng trong languages/<lang>.yml, nhập MiniMessage để ghi đè trực tiếp, hoặc 'none' để tắt.
+messages:
+  command-denied: ''
+  namespace-denied: ''
+  # Sound played when a command is blocked (set '' or 'none' to disable).
+  # Âm thanh phát khi bị chặn lệnh (đặt '' hoặc 'none' để tắt).
+  denied-sound: 'minecraft:entity.villager.no'
+  # Per-command custom denied messages (user-editable; key without leading /).
+  # Thông báo từ chối riêng cho từng lệnh (tự do thêm/xóa; không cần dấu / ở đầu).
+  per-command: {}
+  # Example / Ví dụ:
+  # per-command:
+  #   plugins: '<red>Bạn không được phép xem danh sách plugin!'
+  #   pl: '<red>Bạn không được phép xem danh sách plugin!'
+
+# Blocked commands (used in blacklist mode, and as explicit subcommand overrides in whitelist mode).
+# Supports exact names (pl), double-slash commands (//calc), trailing wildcards (//*, ia*),
+# and subcommand prefixes (k admin).
+# Danh sách lệnh bị chặn (hỗ trợ tên chính xác, //*, ia* hoặc lệnh con như 'k admin').
+blocked-commands:
+  # Server / plugin recon & help leaks
+  - pl
+  - plugins
+  - ver
+  - version
+  - about
+  - icanhasbukkit
+  - '?'
+  - help
+  - ehelp
+  - tps
+  - mspt
+  - timings
+  - spark
+  - paper
+  - spigot
+  - bukkit
+  - leaf
+  - purpur
+  - info
+  - einfo
+  - seed
+  # SealCore & permission / server administration
+  - sealcore
+  - sc
+  - lp
+  - luckperms
+  - luckpermsbukkit
+  - perm
+  - perms
+  - permissions
+  - plugman
+  - plm
+  - plugmanx
+  - papi
+  - placeholderapi
+  - plan
+  - sonar
+  - grim
+  - grimac
+  - lagfixer
+  - lf
+  - uar
+  - ultimateautorestart
+  - autorestart
+  - chunky
+  - worlds
+  - world
+  - maintenance
+  - sealagent
+  - sa
+  - sealauth
+  - sealmoji
+  - keyskeysbridge
+  - kkb
+  - op
+  - deop
+  - stop
+  - restart
+  - reload
+  - rl
+  # Protocol / visual / admin plugin commands
+  - protocol
+  - protocollib
+  - packetevents
+  - pe
+  - viaversion
+  - viaver
+  - vv
+  - viabackwards
+  - vb
+  - tab
+  - bossbar
+  - fancynpcs
+  - npc
+  - npcs
+  - fancyholograms
+  - holo
+  - hologram
+  - holograms
+  - advancedserverlist
+  - asl
+  - floodgate
+  - fwhitelist
+  - geyser
+  - interactivechat
+  - gravesmodule
+  - sr
+  - skinsrestorer
+  - nlogin
+  - nloginc
+  - unregister
+  - stellarity
+  - incendium
+  - nightcore
+  - vault
+  - vaultunlocked
+  - execo
+  - excellenteconomy
+  - ecoset
+  - ecotake
+  - eco
+  - eenchants
+  - excellentenchants
+  # WorldEdit / WorldGuard / ItemsAdder / LibsDisguises
+  - '//*'
+  - '/.s'
+  - we
+  - worldedit
+  - wg
+  - worldguard
+  - region
+  - rg
+  - allowfire
+  - halt-activity
+  - slay
+  - stack
+  - ia
+  - 'ia*'
+  - crops
+  - libsdisguises
+  - disguise
+  - 'disguise*'
+  - copydisguise
+  - undisguise
+  - d
+  - dis
+  # Vanilla admin / unused commands
+  - me
+  - say
+  - tellraw
+  - teammsg
+  - tm
+  - trigger
+  - advancement
+  - attribute
+  - clone
+  - credits
+  - damage
+  - data
+  - datapack
+  - debug
+  - defaultgamemode
+  - difficulty
+  - effect
+  - enchant
+  - execute
+  - experience
+  - xp
+  - fill
+  - forceload
+  - function
+  - gamemode
+  - gm
+  - gamerule
+  - give
+  - i
+  - item
+  - jfr
+  - kick
+  - kill
+  - locate
+  - loot
+  - pardon
+  - pardon-ip
+  - particle
+  - perf
+  - place
+  - playsound
+  - random
+  - recipe
+  - return
+  - ride
+  - rotate
+  - save-all
+  - save-off
+  - save-on
+  - schedule
+  - scoreboard
+  - setblock
+  - setidletimeout
+  - setworldspawn
+  - spawnpoint
+  - spectate
+  - spreadplayers
+  - stopsound
+  - summon
+  - tag
+  - teleport
+  - tp
+  - tphere
+  - tpall
+  - tpo
+  - tpohere
+  - time
+  - day
+  - night
+  - title
+  - transfer
+  - waypoint
+  - weather
+  - sun
+  - rain
+  - storm
+  - whitelist
+  - worldborder
+  # Essentials admin / unused commands & e-prefixed aliases
+  - essentials
+  - ess
+  - antioch
+  - beezooka
+  - kittycannon
+  - nuke
+  - burn
+  - fireball
+  - lightning
+  - smite
+  - thor
+  - thunder
+  - sudo
+  - backup
+  - ban
+  - ban-ip
+  - banip
+  - ipban
+  - ipkick
+  - tempban
+  - tempmute
+  - mute
+  - unban
+  - banlist
+  - jail
+  - accounthistory
+  - alts
+  - blame
+  - history
+  - god
+  - heal
+  - feed
+  - vanish
+  - v
+  - speed
+  - clear
+  - ci
+  - clearinventory
+  - spawner
+  - more
+  - jump
+  - top
+  - thru
+  - descend
+  - ascend
+  - tree
+  - bigtree
+  - ice
+  - ext
+  - dispose
+  - condense
+  - anvil
+  - depth
+  - getpos
+  - compass
+  - itemdb
+  - whois
+  - seen
+  - realname
+  - near
+  - xmpp
+  - setxmpp
+  - broadcast
+  - bc
+  - broadcastworld
+  - bcast
+  - createkit
+  - delkit
+  - setwarp
+  - delwarp
+  - setspawn
+  - settpr
+  - tpr
+  - socialspy
+  - invsee
+  - endersee
+  - editsign
+  - itemlore
+  - itemname
+  - powertool
+  - pt
+  - rest
+  - skull
+  - unlimited
+  - break
+  - gc
+  - mem
+  - memory
+  - lag
+  - eafk
+  - eback
+  - ebal
+  - ebalance
+  - ebalancetop
+  - ebaltop
+  - eclearinventory
+  - edelhome
+  - eenderchest
+  - efix
+  - efly
+  - egm
+  - egamemode
+  - egive
+  - ehelpop
+  - ehome
+  - eignore
+  - eitemdb
+  - ekit
+  - ekits
+  - elist
+  - eme
+  - emotd
+  - emsg
+  - enick
+  - epay
+  - epaytoggle
+  - eping
+  - epm
+  - er
+  - erepair
+  - ereply
+  - erules
+  - esay
+  - esell
+  - esethome
+  - espawn
+  - esuicide
+  - et
+  - etell
+  - etpa
+  - etpaccept
+  - etpahere
+  - etpdeny
+  - ew
+  - ewarp
+  - ewarps
+  - ewhisper
+  - eworkbench
+  - eworth
+
+# Allowed commands (exceptions in blacklist mode, or sole allowlist when mode: whitelist).
+# Danh sách lệnh được phép (ngoại lệ khi mode: blacklist, hoặc toàn bộ lệnh hợp lệ khi mode: whitelist).
+allowed-commands:
+  # SealCore
+  - balance
+  - bal
+  - pay
+  - sell
+  - sel
+  - worth
+  - shop
+  - tpa
+  - tpahere
+  - tpaccept
+  - tpcancel
+  - warp
+  - warps
+  - rtp
+  - wild
+  - home
+  - homes
+  - sethome
+  - delhome
+  - deletehome
+  - rmhome
+  - team
+  - teams
+  - t
+  - ah
+  - auction
+  - msg
+  - w
+  - whisper
+  - tell
+  - r
+  - reply
+  - discord
+  - huongdan
+  - guide
+  - rank
+  - ranks
+  # nLogin
+  - login
+  - l
+  - log
+  - register
+  - reg
+  - changepass
+  - changepassword
+  - recover
+  - premium
+  - offline
+  - cracked
+  - email
+  # Gameplay & Essentials player commands
+  - spawn
+  - back
+  - tpdeny
+  - afk
+  - rules
+  - luatle
+  - lenh
+  - commands
+  - caidat
+  - settings
+  - ignore
+  - helpop
+  - suicide
+  - list
+  - ping
+  - motd
+  - kit
+  - kits
+  - mail
+  - nick
+  - hat
+  - workbench
+  - wb
+  - craft
+  - enderchest
+  - ec
+  - repair
+  - fix
+  - balancetop
+  - baltop
+  - paytoggle
+  - wallet
+  - fly
+  - hide
+  # Kingdoms / AuraSkills / SkinsRestorer / GravesX / TAB / InteractiveChat
+  - k
+  - kingdom
+  - kingdoms
+  - cancel
+  - skill
+  - skills
+  - sk
+  - skillrank
+  - skilltop
+  - stats
+  - mana
+  - abtoggle
+  - agility
+  - alchemy
+  - archery
+  - defense
+  - enchanting
+  - excavation
+  - farming
+  - fighting
+  - fishing
+  - foraging
+  - mining
+  - skin
+  - skins
+  - graves
+  - grave
+  - sb
+  - ic
