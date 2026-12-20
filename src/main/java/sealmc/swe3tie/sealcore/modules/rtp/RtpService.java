@@ -231,6 +231,7 @@ public final class RtpService {
             );
 
             if (spot != null) {
+                this.triggerSingleRefill(dim, world);
                 this.verifyCachedSpotAsync(dim, world, spot, target, cancelled, spotReclaimed, remainingCacheBudget - 1);
                 return;
             }
@@ -277,8 +278,11 @@ public final class RtpService {
                         }
                         if (this.isInsideLiveBorder(world, spot.x(), spot.z())
                             && RtpCoordinates.isSafeSpot(dim, worldColumn(world), spot.x(), spot.y(), spot.z())) {
-                            this.completeOrReclaim(dim, spot, target, cancelled, spotReclaimed);
-                            this.triggerSingleRefill(dim, world);
+                            // Refresh cached timestamp so if warmup is cancelled, the just-verified spot stays fresh.
+                            RtpSpotCache.CachedSpot verified = new RtpSpotCache.CachedSpot(
+                                spot.worldName(), spot.x(), spot.y(), spot.z(), System.currentTimeMillis()
+                            );
+                            this.completeOrReclaim(dim, verified, target, cancelled, spotReclaimed);
                         } else {
                             this.resolveSpotForTeleport(dim, world, target, cancelled, spotReclaimed, remainingCacheBudget);
                         }
@@ -396,67 +400,40 @@ public final class RtpService {
                 return;
             }
 
-            RtpConfig cfg = this.module.rtpConfig();
-            int cx = spot.x() >> 4;
-            int cz = spot.z() >> 4;
-            world.getChunkAtAsync(cx, cz, cfg.generateChunks()).whenComplete((chunk, chunkErr) -> {
-                if (cancelled.get() || !this.module.isActive() || !player.isOnline()) {
-                    this.pendingTeleports.remove(uuid);
-                    return;
-                }
-                if (chunkErr != null || chunk == null) {
+            // Spot and its chunk were already loaded and verified in parallel with the 5s warmup:
+            // avoid a redundant second getChunkAtAsync + region safety scan and teleport immediately.
+            WarmupService warmup = this.core.warmup();
+            if (warmup.isInCombatBlocked(player)) {
+                this.pendingTeleports.remove(uuid);
+                warmup.sendCombatBlocked(player);
+                return;
+            }
+            if (!this.isAccessible(dim)) {
+                this.pendingTeleports.remove(uuid);
+                this.sendErrorWithSound(player, "rtp.world-locked", Placeholder.unparsed("world", dim.displayName()));
+                return;
+            }
+            if (!this.isInsideLiveBorder(world, spot.x(), spot.z())) {
+                if (!allowRelocateRetry) {
                     this.pendingTeleports.remove(uuid);
                     this.sendErrorWithSound(player, "rtp.failed");
                     return;
                 }
+                CompletableFuture<RtpSpotCache.CachedSpot> retrySpot = new CompletableFuture<>();
+                AtomicBoolean retryReclaimed = new AtomicBoolean(false);
+                this.resolveSpotForTeleport(
+                    dim,
+                    world,
+                    retrySpot,
+                    cancelled,
+                    retryReclaimed,
+                    Math.max(0, this.module.rtpConfig().cache().sizePerDimension())
+                );
+                this.completeAfterWarmup(player, dim, world, retrySpot, cancelled, bypassCooldown, false);
+                return;
+            }
 
-                Location verifyLoc = new Location(world, spot.x() + 0.5, spot.y(), spot.z() + 0.5);
-                try {
-                    this.core.scheduler().at(verifyLoc, () -> {
-                        if (cancelled.get() || !this.module.isActive() || !player.isOnline()) {
-                            this.pendingTeleports.remove(uuid);
-                            return;
-                        }
-                        WarmupService warmup = this.core.warmup();
-                        if (warmup.isInCombatBlocked(player)) {
-                            this.pendingTeleports.remove(uuid);
-                            warmup.sendCombatBlocked(player);
-                            return;
-                        }
-                        if (!this.isAccessible(dim)) {
-                            this.pendingTeleports.remove(uuid);
-                            this.sendErrorWithSound(player, "rtp.world-locked", Placeholder.unparsed("world", dim.displayName()));
-                            return;
-                        }
-                        if (!this.isInsideLiveBorder(world, spot.x(), spot.z())
-                            || !RtpCoordinates.isSafeSpot(dim, worldColumn(world), spot.x(), spot.y(), spot.z())) {
-                            if (!allowRelocateRetry) {
-                                this.pendingTeleports.remove(uuid);
-                                this.sendErrorWithSound(player, "rtp.failed");
-                                return;
-                            }
-                            CompletableFuture<RtpSpotCache.CachedSpot> retrySpot = new CompletableFuture<>();
-                            AtomicBoolean retryReclaimed = new AtomicBoolean(false);
-                            this.resolveSpotForTeleport(
-                                dim,
-                                world,
-                                retrySpot,
-                                cancelled,
-                                retryReclaimed,
-                                Math.max(0, this.module.rtpConfig().cache().sizePerDimension())
-                            );
-                            this.completeAfterWarmup(player, dim, world, retrySpot, cancelled, bypassCooldown, false);
-                            return;
-                        }
-
-                        this.performTeleport(player, dim, world, spot, bypassCooldown);
-                    });
-                } catch (Throwable t) {
-                    this.pendingTeleports.remove(uuid);
-                    this.core.getLogger().log(Level.WARNING, "Failed to verify RTP spot on destination region", t);
-                    this.sendErrorWithSound(player, "rtp.failed");
-                }
-            });
+            this.performTeleport(player, dim, world, spot, bypassCooldown);
         });
     }
 

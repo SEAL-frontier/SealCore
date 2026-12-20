@@ -69,10 +69,10 @@ public record RtpConfig(
         boolean generateChunks = section == null || section.getBoolean("generate-chunks", true);
 
         ConfigurationSection cacheSec = section == null ? null : section.getConfigurationSection("cache");
-        int cacheSize = cacheSec == null ? 10 : Math.max(0, cacheSec.getInt("size-per-dimension", 10));
+        int cacheSize = cacheSec == null ? 20 : Math.max(0, cacheSec.getInt("size-per-dimension", 20));
         long refillTicks = cacheSec == null ? 20L : Math.max(5L, cacheSec.getLong("refill-interval-ticks", 20L));
-        int maxInFlight = cacheSec == null ? 3 : Math.max(1, cacheSec.getInt("max-in-flight-per-dimension", 3));
-        long ttlSeconds = cacheSec == null ? 600L : Math.max(0L, cacheSec.getLong("ttl-seconds", 600L));
+        int maxInFlight = cacheSec == null ? 4 : Math.max(1, cacheSec.getInt("max-in-flight-per-dimension", 4));
+        long ttlSeconds = cacheSec == null ? 1800L : Math.max(0L, cacheSec.getLong("ttl-seconds", 1800L));
         CacheConfig cache = new CacheConfig(cacheSize, refillTicks, maxInFlight, ttlSeconds);
 
         Map<RtpDimension, DimensionConfig> dims = new EnumMap<>(RtpDimension.class);

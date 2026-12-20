@@ -23,18 +23,18 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 
 ## ✨ Modules
 
-- **💰 Economy (`economy`)** — Drag-and-drop `/sell` GUI (Shulker/Bundle support & multipliers), SQL `/sell history`, categorized `/shop`, `/worth` + PacketEvents lore, and `/balance` / `/pay`.
+- **💰 Economy (`economy`)** — Drag-and-drop `/sell` GUI (Shulker/Bundle support & multipliers), SQL `/sell history`, categorized `/shop`, `/worth` + PacketEvents lore, durability-scaled damaged-tool pricing, anti-arbitrage `prices.yml`, and `/balance` / `/pay`.
 - **⚔️ Combat (`combat`)** — PvP combat tagging with actionbar countdown, escape-command blocking, anti-combat-log drops + client-side lightning, and SQL-cooldown kill rewards.
 - **🧭 Teleport (`teleport`)** — `/tpa` / `/tpahere` / `/tpaccept` / `/tpcancel` confirmation GUIs and `/warp` (`/sealcore warp`, custom aliases, bypass worlds) on the core 5s warmup.
 - **🎲 Random Teleport (`rtp`)** — 3-row `/rtp` dimension selector (Overworld / Nether / The End) with live world-border checks, safe Nether/End placement, background spot caching, and core warmup.
 - **🏠 Home (`home`)** — SQL-backed `/home` 6-row GUI (10 rank-limited slots, click-to-set/teleport/delete confirm), virtual sign/chat rename, `/sethome`, `/delhome`, and Team Home hook.
-- **👥 Team (`team`)** — SQL-backed player teams with 6-row `/team` GUI (search, sort, pagination, Team Home, PvP toggle), Edit Player permissions, confirm GUIs, and `/home` integration.
+- **👥 Team (`team`)** — SQL-backed player teams with 6-row `/team` GUI (search, sort, pagination, Team Home, PvP toggle blocking melee/projectiles/fire/harmful potions), private `/team chat` routing, Edit Player permissions, confirm GUIs, and `/home` integration.
 - **🏷️ Auction (`auction`)** — SQL-backed `/ah` 6-row marketplace (sort, category filter, virtual-sign/chat search, Buy Confirm GUI), `/ah sell`, Hopper staging GUI, `"ᴋʜᴏ đồ"` manager (up to 26 slots), and transaction history.
-- **📦 Order (`order`)** — SQL-backed `/order` (`/donhang`) 6-row buy-order board (sort, category filter, virtual-sign/chat search, item & enchantment pickers, delivery staging GUI, claim GUI, up to 27 own orders).
+- **📦 Order (`order`)** — SQL-backed `/order` (`/donhang`) 6-row buy-order board (sort, category filter, virtual-sign/chat search, item & paginated enchantment pickers, delivery staging GUI, claim GUI, up to 27 own orders).
 - **💬 Messages (`messages`)** — Private messaging (`/msg`, `/r`) with cached LuckPerms/PlaceholderAPI formatting safe for Folia & async chat.
-- **🧰 Misc (`misc`)** — `/discord` invite link, `/guide` (`/huongdan`) 1-based GUI, and `/rank` store GUI purchasing ranks with Coins.
+- **🧰 Misc (`misc`)** — `/discord` invite link, `/guide` (`/huongdan`) 1-based GUI, and `/rank` store GUI purchasing ranks with Coins (`parent add`).
 - **🛡️ Security (`security`)** — Configurable blacklist/whitelist command blocker, namespace (`plugin:cmd`) filtering, tab-completion hiding, and denied feedback.
-- **⚙️ Core Engine** — Paper & Folia native scheduling, shared teleport warmup & virtual sign service, runtime module/submodule toggles (`/sealcore reload`), auto-merging YAML configs, `vi.yml`/`en.yml` MiniMessage localization, and `PluginLoader` library resolution.
+- **⚙️ Core Engine** — Paper & Folia native scheduling, shared teleport warmup & virtual sign service, runtime module/submodule toggles (`/sealcore reload`), auto-merging versioned YAML configs (`config-version: 1`), `vi.yml` (default) / `en.yml` (fallback) MiniMessage localization, and `PluginLoader` library resolution.
 
 ---
 
@@ -64,7 +64,7 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 | Command | Description | Default Permission |
 | --- | --- | --- |
 | `/balance [player]` (`/bal`) | Check your or another player's balance | `sealcore.economy.balance`, `sealcore.economy.balance.others` |
-| `/pay <player> <amount>` | Send money (supports `10k`, `1.5m`, etc.) | `sealcore.economy.pay` (`sealcore.economy.pay.bypass`) |
+| `/pay <player> <amount>` | Send money (supports `10k`, `1.5m`, `2b`, `5t`, `1q`) | `sealcore.economy.pay` (`sealcore.economy.pay.bypass`) |
 | `/sell [multiplier \| history]` (`/sel`) | Open the sell GUI, multiplier progression, or history | `sealcore.economy.sell` |
 | `/worth` | Open the item worth browser GUI | `sealcore.economy.worth` |
 | `/shop` | Open the server shop GUI | `sealcore.economy.shop` |
@@ -112,7 +112,7 @@ When **PlaceholderAPI** is installed, SealCore registers the `%sealcore_<module>
 - **Java**: Java `21+`
 - **Optional Integrations** *(recommended)*:
   - **ExcellentEconomy** — Currency provider required for the `economy` module and combat kill rewards.
-  - **PacketEvents** — Enables client-side worth lore and combat-log lightning effects.
+  - **PacketEvents** — Enables client-side worth lore, combat-log lightning effects, and virtual sign inputs (falls back to chat when absent).
   - **PlaceholderAPI** — Enables SealCore placeholders and placeholder parsing in messages/GUIs.
 
 ### Setup
@@ -157,7 +157,7 @@ When **PlaceholderAPI** is installed, SealCore registers the `%sealcore_<module>
            ├── warps.yml
            └── gui/
    ```
-3. Configure your language (`en.yml` or `vi.yml`), database (`sqlite` or `mysql`), and module settings, then run `/sealcore reload` (storage backend and command name/alias edits require a restart).
+3. Configure your language (`vi.yml` default, `en.yml` fallback), database (`sqlite` or `mysql`), and module settings (all bundled YAML comments are in Vietnamese, and server-specific defaults such as branding, Discord URL, region label, and blocked commands are editable in config), then run `/sealcore reload` (storage backend and command name/alias edits require a restart).
 
 ---
 
@@ -169,12 +169,15 @@ SealCore compiles with **JDK 25** targeting **Java 21** bytecode (`--release 21`
 # Compile, run JUnit 5 unit tests, and build build/libs/SealCore-*.jar
 ./gradlew build
 
-# Run unit tests only
+# Run unit tests only (190 pure JUnit 5 tests, no MockBukkit)
 ./gradlew test
 
 # Launch local smoke-test servers (optionally pass -PtestPlugins=/path/to/plugins)
 ./gradlew runServer
 ./gradlew runFolia
+
+# Optional Mineflayer bot smoke test against localhost:25565 (MC 26.2)
+node test-bot/reload-test.js
 ```
 
 ---

@@ -21,9 +21,10 @@ class RtpConfigTest {
         assertEquals(30L, cfg.cooldownSeconds());
         assertEquals(16.0, cfg.borderMargin());
         assertEquals(32, cfg.maxAttempts());
-        assertEquals(10, cfg.cache().sizePerDimension());
+        assertEquals(20, cfg.cache().sizePerDimension());
         assertEquals(20L, cfg.cache().refillIntervalTicks());
-        assertEquals(3, cfg.cache().maxInFlightPerDimension());
+        assertEquals(4, cfg.cache().maxInFlightPerDimension());
+        assertEquals(1800L, cfg.cache().ttlSeconds());
         assertEquals("world", cfg.dimension(RtpDimension.OVERWORLD).worldName());
         assertEquals("world_nether", cfg.dimension(RtpDimension.NETHER).worldName());
         assertEquals("world_the_end", cfg.dimension(RtpDimension.THE_END).worldName());

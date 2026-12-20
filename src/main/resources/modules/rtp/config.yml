@@ -25,12 +25,13 @@ max-attempts: 32
 # Cho phép tạo mới chunk nếu chunk được chọn chưa được tạo sẵn
 generate-chunks: true
 
-# Bộ nhớ đệm điểm an toàn chạy nền theo từng chiều không gian giúp RTP tức thì
+# Bộ nhớ đệm điểm an toàn tìm sẵn chạy nền theo từng chiều không gian.
+# Khi người chơi bấm /rtp, hệ thống lấy ngay điểm đã tìm sẵn, làm ấm chunk song song với đếm ngược 5s rồi dịch chuyển tức thì.
 cache:
-  size-per-dimension: 10
+  size-per-dimension: 20
   refill-interval-ticks: 20
-  max-in-flight-per-dimension: 3
-  ttl-seconds: 600
+  max-in-flight-per-dimension: 4
+  ttl-seconds: 1800
 
 dimensions:
   overworld:
