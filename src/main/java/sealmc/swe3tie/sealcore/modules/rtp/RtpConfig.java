@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import sealmc.swe3tie.sealcore.core.text.Strings;
 
 /**
  * Immutable configuration snapshot for {@code modules/rtp/config.yml}.
@@ -50,7 +51,7 @@ public record RtpConfig(
     @NotNull
     public static RtpConfig load(@Nullable ConfigurationSection section) {
         ConfigurationSection cmdSec = section == null ? null : section.getConfigurationSection("command");
-        String cmdName = cmdSec == null ? "rtp" : nonBlankOr(cmdSec.getString("name"), "rtp");
+        String cmdName = cmdSec == null ? "rtp" : Strings.nonBlankOr(cmdSec.getString("name"), "rtp");
         List<String> aliases = cmdSec == null || !cmdSec.contains("aliases")
             ? List.of("wild")
             : cmdSec.getStringList("aliases");
@@ -60,7 +61,7 @@ public record RtpConfig(
         long cooldownSeconds = section == null ? 30L : Math.max(0L, section.getLong("cooldown-seconds", 30L));
         String bypassPerm = section == null
             ? "sealcore.rtp.bypass"
-            : nonBlankOr(section.getString("bypass-permission"), "sealcore.rtp.bypass");
+            : Strings.nonBlankOr(section.getString("bypass-permission"), "sealcore.rtp.bypass");
 
         double borderMargin = section == null ? 16.0 : Math.max(0.0, section.getDouble("border-margin", 16.0));
         double maxRadius = section == null ? 0.0 : Math.max(0.0, section.getDouble("max-radius", 0.0));
@@ -116,8 +117,4 @@ public record RtpConfig(
         };
     }
 
-    @NotNull
-    private static String nonBlankOr(@Nullable String value, @NotNull String fallback) {
-        return value == null || value.isBlank() ? fallback : value.trim();
     }
-}

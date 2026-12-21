@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import sealmc.swe3tie.sealcore.core.text.Strings;
 
 /**
  * Immutable GUI configuration for {@code modules/team/gui/team-gui.yml}.
@@ -213,16 +214,16 @@ public record TeamGuiConfig(
     private static MainConfig loadMain(@Nullable ConfigurationSection sec) {
         int rows = sec == null ? 6 : Math.clamp(sec.getInt("rows", 6), 2, 6);
         int size = rows * 9;
-        String title = nonNullOr(sec == null ? null : sec.getString("title"), "<dark_gray>ᴛᴇᴀᴍ — {PAGE}/{MAX_PAGE}");
+        String title = Strings.nonNullOr(sec == null ? null : sec.getString("title"), "<dark_gray>ᴛᴇᴀᴍ — {PAGE}/{MAX_PAGE}");
         int memberSlots = sec == null ? 45 : Math.clamp(sec.getInt("member-slots", 45), 9, Math.max(9, size - 9));
 
         ConfigurationSection items = sec == null ? null : sec.getConfigurationSection("items");
 
         ConfigurationSection memSec = items == null ? null : items.getConfigurationSection("member");
         MemberItemConfig memberItem = new MemberItemConfig(
-            nonNullOr(memSec == null ? null : memSec.getString("online-indicator"), "<green>⏺"),
-            nonNullOr(memSec == null ? null : memSec.getString("offline-indicator"), "<red>⏺"),
-            nonNullOr(memSec == null ? null : memSec.getString("name"), "{ONLINE_INDICATOR} {PLAYER}"),
+            Strings.nonNullOr(memSec == null ? null : memSec.getString("online-indicator"), "<green>⏺"),
+            Strings.nonNullOr(memSec == null ? null : memSec.getString("offline-indicator"), "<red>⏺"),
+            Strings.nonNullOr(memSec == null ? null : memSec.getString("name"), "{ONLINE_INDICATOR} {PLAYER}"),
             listOr(memSec, "lore-editable", List.of("<white>Nhấp để chỉnh sửa")),
             listOr(memSec, "lore-owner", List.of("<#9CC0D9>ᴄʜủ ᴛᴇᴀᴍ")),
             listOr(memSec, "lore-readonly", List.of("<gray>ᴛʜàɴʜ ᴠɪêɴ"))
@@ -232,7 +233,7 @@ public record TeamGuiConfig(
         SearchButtonConfig search = new SearchButtonConfig(
             slotFromSec(searchSec, 45, size),
             matFromSec(searchSec, Material.OAK_SIGN),
-            nonNullOr(searchSec == null ? null : searchSec.getString("name"), "<#9CC0D9>ᴛìᴍ ᴋɪếᴍ"),
+            Strings.nonNullOr(searchSec == null ? null : searchSec.getString("name"), "<#9CC0D9>ᴛìᴍ ᴋɪếᴍ"),
             listOr(searchSec, "lore", List.of("<white>Nhấp để tìm kiếm")),
             listOr(searchSec, "lore-active", List.of("<white>Đang lọc: <#9CC0D9>{QUERY}", "<white>Chuột trái để tìm mới", "<gray>Chuột phải để xoá lọc"))
         );
@@ -242,14 +243,14 @@ public record TeamGuiConfig(
         ConfigurationSection sortLabelsSec = sortSec == null ? null : sortSec.getConfigurationSection("labels");
         for (SortMode mode : SortMode.values()) {
             String lbl = sortLabelsSec == null ? null : sortLabelsSec.getString(mode.key());
-            sortLabels.put(mode, nonNullOr(lbl, mode.defaultLabel()));
+            sortLabels.put(mode, Strings.nonNullOr(lbl, mode.defaultLabel()));
         }
         SortButtonConfig sort = new SortButtonConfig(
             slotFromSec(sortSec, 46, size),
             matFromSec(sortSec, Material.CAULDRON),
-            nonNullOr(sortSec == null ? null : sortSec.getString("name"), "<#9CC0D9>ѕắᴘ хếᴘ"),
-            nonNullOr(sortSec == null ? null : sortSec.getString("active-prefix"), "<#9CC0D9>▪ "),
-            nonNullOr(sortSec == null ? null : sortSec.getString("inactive-prefix"), "<white>▪ "),
+            Strings.nonNullOr(sortSec == null ? null : sortSec.getString("name"), "<#9CC0D9>ѕắᴘ хếᴘ"),
+            Strings.nonNullOr(sortSec == null ? null : sortSec.getString("active-prefix"), "<#9CC0D9>▪ "),
+            Strings.nonNullOr(sortSec == null ? null : sortSec.getString("inactive-prefix"), "<white>▪ "),
             sortLabels
         );
 
@@ -278,9 +279,9 @@ public record TeamGuiConfig(
         PvpButtonConfig pvp = new PvpButtonConfig(
             slotFromSec(pvpSec, 53, size),
             matFromSec(pvpSec, Material.IRON_SWORD),
-            nonNullOr(pvpSec == null ? null : pvpSec.getString("name"), "<#9CC0D9>ᴘᴠᴘ"),
-            nonNullOr(pvpSec == null ? null : pvpSec.getString("status-on"), "<green><b>ʙậᴛ</b></green>"),
-            nonNullOr(pvpSec == null ? null : pvpSec.getString("status-off"), "<red><b>ᴛắᴛ</b></red>"),
+            Strings.nonNullOr(pvpSec == null ? null : pvpSec.getString("name"), "<#9CC0D9>ᴘᴠᴘ"),
+            Strings.nonNullOr(pvpSec == null ? null : pvpSec.getString("status-on"), "<green><b>ʙậᴛ</b></green>"),
+            Strings.nonNullOr(pvpSec == null ? null : pvpSec.getString("status-off"), "<red><b>ᴛắᴛ</b></red>"),
             listOr(pvpSec, "lore", List.of("<white>Trạng thái: {STATUS}"))
         );
 
@@ -291,18 +292,18 @@ public record TeamGuiConfig(
     private static EditMemberConfig loadEditMember(@Nullable ConfigurationSection sec) {
         int rows = sec == null ? 3 : Math.clamp(sec.getInt("rows", 3), 2, 6);
         int size = rows * 9;
-        String title = nonNullOr(sec == null ? null : sec.getString("title"), "<dark_gray>ᴄʜỉɴʜ ѕửᴀ {PLAYER_SMALL_CAPS}");
+        String title = Strings.nonNullOr(sec == null ? null : sec.getString("title"), "<dark_gray>ᴄʜỉɴʜ ѕửᴀ {PLAYER_SMALL_CAPS}");
         Material enabledMat = parseNonAirMaterial(sec == null ? null : sec.getString("enabled-material"), Material.LIME_DYE);
         Material disabledMat = parseNonAirMaterial(sec == null ? null : sec.getString("disabled-material"), Material.GRAY_DYE);
-        String statusEnabled = nonNullOr(sec == null ? null : sec.getString("status-enabled"), "<green>ʙậᴛ");
-        String statusDisabled = nonNullOr(sec == null ? null : sec.getString("status-disabled"), "<red>ᴛắᴛ");
+        String statusEnabled = Strings.nonNullOr(sec == null ? null : sec.getString("status-enabled"), "<green>ʙậᴛ");
+        String statusDisabled = Strings.nonNullOr(sec == null ? null : sec.getString("status-disabled"), "<red>ᴛắᴛ");
 
         Map<TeamPermission, PermissionButtonConfig> perms = new EnumMap<>(TeamPermission.class);
         ConfigurationSection permsSec = sec == null ? null : sec.getConfigurationSection("permissions");
         for (TeamPermission perm : TeamPermission.values()) {
             ConfigurationSection pSec = permsSec == null ? null : permsSec.getConfigurationSection(perm.configKey());
             int slot = slotFromSec(pSec, perm.defaultSlot(), size);
-            String name = nonNullOr(pSec == null ? null : pSec.getString("name"), defaultPermName(perm));
+            String name = Strings.nonNullOr(pSec == null ? null : pSec.getString("name"), defaultPermName(perm));
             List<String> lore = listOr(pSec, "lore", defaultPermLore(perm));
             perms.put(perm, new PermissionButtonConfig(perm, slot, name, lore));
         }
@@ -323,10 +324,10 @@ public record TeamGuiConfig(
     private static ConfirmConfig loadConfirm(@Nullable ConfigurationSection sec) {
         int rows = sec == null ? 3 : Math.clamp(sec.getInt("rows", 3), 2, 6);
         int size = rows * 9;
-        String leaveTitle = nonNullOr(sec == null ? null : sec.getString("leave-title"), "<dark_gray>хáᴄ ɴʜậɴ ʀờɪ ᴛᴇᴀᴍ");
-        String disbandTitle = nonNullOr(sec == null ? null : sec.getString("disband-title"), "<dark_gray>хáᴄ ɴʜậɴ ɢɪảɪ ᴛáɴ");
-        String kickTitle = nonNullOr(sec == null ? null : sec.getString("kick-title"), "<dark_gray>хáᴄ ɴʜậɴ đᴜổɪ ᴛʜàɴʜ ᴠɪêɴ");
-        String deleteHomeTitle = nonNullOr(sec == null ? null : sec.getString("delete-home-title"), "<dark_gray>хáᴄ ɴʜậɴ хᴏá ᴛᴇᴀᴍ ʜᴏᴍᴇ");
+        String leaveTitle = Strings.nonNullOr(sec == null ? null : sec.getString("leave-title"), "<dark_gray>хáᴄ ɴʜậɴ ʀờɪ ᴛᴇᴀᴍ");
+        String disbandTitle = Strings.nonNullOr(sec == null ? null : sec.getString("disband-title"), "<dark_gray>хáᴄ ɴʜậɴ ɢɪảɪ ᴛáɴ");
+        String kickTitle = Strings.nonNullOr(sec == null ? null : sec.getString("kick-title"), "<dark_gray>хáᴄ ɴʜậɴ đᴜổɪ ᴛʜàɴʜ ᴠɪêɴ");
+        String deleteHomeTitle = Strings.nonNullOr(sec == null ? null : sec.getString("delete-home-title"), "<dark_gray>хáᴄ ɴʜậɴ хᴏá ᴛᴇᴀᴍ ʜᴏᴍᴇ");
 
         ConfigurationSection items = sec == null ? null : sec.getConfigurationSection("items");
         ButtonTemplate cancel = loadButton(items == null ? null : items.getConfigurationSection("cancel"), 11, size,
@@ -344,7 +345,7 @@ public record TeamGuiConfig(
         ConfirmItemConfig confirm = new ConfirmItemConfig(
             slotFromSec(confSec, 15, size),
             matFromSec(confSec, Material.LIME_STAINED_GLASS_PANE),
-            nonNullOr(confSec == null ? null : confSec.getString("name"), "<green>хáᴄ ɴʜậɴ"),
+            Strings.nonNullOr(confSec == null ? null : confSec.getString("name"), "<green>хáᴄ ɴʜậɴ"),
             listOr(confSec, "leave-lore", List.of("<white>Nhấp để rời team <#9CC0D9>{TEAM}")),
             listOr(confSec, "disband-lore", List.of("<white>Nhấp để giải tán team <#9CC0D9>{TEAM}")),
             listOr(confSec, "kick-lore", List.of("<white>Nhấp để đuổi <#9CC0D9>{PLAYER}")),
@@ -423,7 +424,7 @@ public record TeamGuiConfig(
         if (sec == null) return new ItemTemplate(defMat, defName, defLore);
         return new ItemTemplate(
             matFromSec(sec, defMat),
-            nonNullOr(sec.getString("name"), defName),
+            Strings.nonNullOr(sec.getString("name"), defName),
             listOr(sec, "lore", defLore)
         );
     }
@@ -441,7 +442,7 @@ public record TeamGuiConfig(
         return new ButtonTemplate(
             slotFromSec(sec, defSlot, size),
             matFromSec(sec, defMat),
-            nonNullOr(sec.getString("name"), defName),
+            Strings.nonNullOr(sec.getString("name"), defName),
             listOr(sec, "lore", defLore)
         );
     }
@@ -449,11 +450,6 @@ public record TeamGuiConfig(
     @NotNull
     private static List<String> listOr(@Nullable ConfigurationSection sec, @NotNull String key, @NotNull List<String> fallback) {
         return sec != null && sec.contains(key) ? sec.getStringList(key) : fallback;
-    }
-
-    @NotNull
-    private static String nonNullOr(@Nullable String val, @NotNull String fallback) {
-        return val != null ? val : fallback;
     }
 
     @NotNull

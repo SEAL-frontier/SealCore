@@ -17,6 +17,7 @@ import sealmc.swe3tie.sealcore.core.ui.GuiTemplates.ItemTemplate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import sealmc.swe3tie.sealcore.core.text.Strings;
 
 /**
  * Immutable GUI configuration for {@code modules/home/gui/home-gui.yml}.
@@ -91,7 +92,7 @@ public record HomeGuiConfig(
     private static MainConfig loadMain(@Nullable ConfigurationSection sec) {
         int rows = sec == null ? DEFAULT_MAIN_ROWS : Math.clamp(sec.getInt("rows", DEFAULT_MAIN_ROWS), 1, 6);
         int size = rows * 9;
-        String title = sec == null ? DEFAULT_MAIN_TITLE : nonNullOr(sec.getString("title"), DEFAULT_MAIN_TITLE);
+        String title = sec == null ? DEFAULT_MAIN_TITLE : Strings.nonNullOr(sec.getString("title"), DEFAULT_MAIN_TITLE);
 
         List<Integer> homeSlots = loadSlots(sec, "home-slots", DEFAULT_HOME_SLOTS, size);
         List<Integer> deleteSlots = loadSlots(sec, "delete-slots", DEFAULT_DELETE_SLOTS, size);
@@ -205,7 +206,7 @@ public record HomeGuiConfig(
     private static DeleteConfirmConfig loadDeleteConfirm(@Nullable ConfigurationSection sec) {
         int rows = sec == null ? DEFAULT_DELETE_ROWS : Math.clamp(sec.getInt("rows", DEFAULT_DELETE_ROWS), 1, 6);
         int size = rows * 9;
-        String title = sec == null ? DEFAULT_DELETE_TITLE : nonNullOr(sec.getString("title"), DEFAULT_DELETE_TITLE);
+        String title = sec == null ? DEFAULT_DELETE_TITLE : Strings.nonNullOr(sec.getString("title"), DEFAULT_DELETE_TITLE);
 
         ConfigurationSection itemsSec = sec == null ? null : sec.getConfigurationSection("items");
         ButtonTemplate cancel = loadButton(
@@ -270,7 +271,7 @@ public record HomeGuiConfig(
         }
         Material mat = parseMaterial(sec.getString("material"));
         if (mat == null || isAirMaterial(mat)) mat = defaultMat;
-        String name = nonNullOr(sec.getString("name"), defaultName);
+        String name = Strings.nonNullOr(sec.getString("name"), defaultName);
         List<String> lore = sec.contains("lore") ? sec.getStringList("lore") : defaultLore;
         return new ItemTemplate(mat, name, lore);
     }
@@ -292,7 +293,7 @@ public record HomeGuiConfig(
             : defaultSlotZeroBased;
         Material mat = parseMaterial(sec.getString("material"));
         if (mat == null || isAirMaterial(mat)) mat = defaultMat;
-        String name = nonNullOr(sec.getString("name"), defaultName);
+        String name = Strings.nonNullOr(sec.getString("name"), defaultName);
         List<String> lore = sec.contains("lore") ? sec.getStringList("lore") : defaultLore;
         return new ButtonTemplate(slot, mat, name, lore);
     }
@@ -319,11 +320,6 @@ public record HomeGuiConfig(
     @NotNull
     public static String replaceAccent(@NotNull String text) {
         return GuiStyle.replaceAccent(text);
-    }
-
-    @NotNull
-    private static String nonNullOr(@Nullable String value, @NotNull String fallback) {
-        return value != null ? value : fallback;
     }
 
     @NotNull

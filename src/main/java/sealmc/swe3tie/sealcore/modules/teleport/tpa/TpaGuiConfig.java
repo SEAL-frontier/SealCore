@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Locale;
+import sealmc.swe3tie.sealcore.core.text.Strings;
 
 /**
  * Immutable GUI configuration for {@code modules/teleport/gui/tpa-gui.yml}.
@@ -148,7 +149,7 @@ public record TpaGuiConfig(
         String sendTitle = readStr(titles, "send", DEFAULT_SEND_TITLE);
         String acceptTitle = readStr(titles, "accept", DEFAULT_ACCEPT_TITLE);
 
-        String regionName = config == null ? "Hanoi" : nonBlankOr(config.getString("region-name"), "Hanoi");
+        String regionName = config == null ? "Hanoi" : Strings.nonBlankOr(config.getString("region-name"), "Hanoi");
         ConfigurationSection worldNames = config == null ? null : config.getConfigurationSection("world-names");
         String overworldName = readStr(worldNames, "overworld", "Overworld");
         String netherName = readStr(worldNames, "nether", "Địa ngục");
@@ -244,8 +245,4 @@ public record TpaGuiConfig(
         return sec.getStringList(key);
     }
 
-    @NotNull
-    private static String nonBlankOr(@Nullable String value, @NotNull String fallback) {
-        return value == null || value.isBlank() ? fallback : value.trim();
     }
-}

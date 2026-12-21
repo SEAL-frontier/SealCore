@@ -6,6 +6,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Locale;
+import sealmc.swe3tie.sealcore.core.text.Strings;
 
 /**
  * Immutable configuration snapshot for {@code modules/messages/config.yml}.
@@ -57,8 +58,8 @@ public record MessagesConfig(
 
         ConfigurationSection chatSec = section == null ? null : section.getConfigurationSection("chat");
         boolean chatEnabled = chatSec == null || chatSec.getBoolean("enabled", true);
-        String chatFormat = nonBlankOr(chatSec == null ? null : chatSec.getString("format"), DEFAULT_CHAT_FORMAT);
-        String defaultGroup = nonBlankOr(chatSec == null ? null : chatSec.getString("default-group"), DEFAULT_GROUP);
+        String chatFormat = Strings.nonBlankOr(chatSec == null ? null : chatSec.getString("format"), DEFAULT_CHAT_FORMAT);
+        String defaultGroup = Strings.nonBlankOr(chatSec == null ? null : chatSec.getString("default-group"), DEFAULT_GROUP);
         String defaultChatColor = normalizeColorTag(
             chatSec == null ? null : chatSec.getString("default-chat-color"),
             DEFAULT_GROUP_CHAT_COLOR
@@ -67,17 +68,17 @@ public record MessagesConfig(
             chatSec == null ? null : chatSec.getString("other-chat-color"),
             OTHER_GROUP_CHAT_COLOR
         );
-        String prefixPlaceholder = nonBlankOr(
+        String prefixPlaceholder = Strings.nonBlankOr(
             chatSec == null ? null : chatSec.getString("prefix-placeholder"),
             DEFAULT_PREFIX_PLACEHOLDER
         );
-        String groupPlaceholder = nonBlankOr(
+        String groupPlaceholder = Strings.nonBlankOr(
             chatSec == null ? null : chatSec.getString("group-placeholder"),
             DEFAULT_GROUP_PLACEHOLDER
         );
 
         ConfigurationSection pmSec = section == null ? null : section.getConfigurationSection("private-message");
-        String pmFormat = nonBlankOr(pmSec == null ? null : pmSec.getString("format"), DEFAULT_PM_FORMAT);
+        String pmFormat = Strings.nonBlankOr(pmSec == null ? null : pmSec.getString("format"), DEFAULT_PM_FORMAT);
 
         ConfigurationSection cmdsSec = section == null ? null : section.getConfigurationSection("commands");
         CommandSpec msgCmd = loadCommand(
@@ -131,17 +132,11 @@ public record MessagesConfig(
         if (sec == null) {
             return new CommandSpec(defaultName, defaultAliases, defaultPermission);
         }
-        String name = nonBlankOr(sec.getString("name"), defaultName).toLowerCase(Locale.ROOT);
+        String name = Strings.nonBlankOr(sec.getString("name"), defaultName).toLowerCase(Locale.ROOT);
         List<String> aliases = sec.contains("aliases") ? sec.getStringList("aliases") : defaultAliases;
         String perm = sec.getString("permission", defaultPermission);
         if (perm == null) perm = defaultPermission;
         return new CommandSpec(name, aliases, perm.trim());
     }
 
-    @NotNull
-    private static String nonBlankOr(@Nullable String value, @NotNull String fallback) {
-        if (value == null) return fallback;
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? fallback : trimmed;
     }
-}

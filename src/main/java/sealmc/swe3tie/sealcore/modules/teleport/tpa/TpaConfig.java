@@ -5,6 +5,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import sealmc.swe3tie.sealcore.core.text.Strings;
 
 /**
  * Immutable configuration snapshot for the {@code teleport} module's {@code tpa} submodule.
@@ -37,7 +38,7 @@ public record TpaConfig(
         long cooldown = section == null ? 5L : Math.max(0L, section.getLong("cooldown-seconds", 5L));
         String bypass = section == null
             ? "sealcore.teleport.tpa.bypass"
-            : nonBlankOr(section.getString("bypass-permission"), "sealcore.teleport.tpa.bypass");
+            : Strings.nonBlankOr(section.getString("bypass-permission"), "sealcore.teleport.tpa.bypass");
 
         return new TpaConfig(tpa, tpahere, tpaccept, tpcancel, timeout, cooldown, bypass);
     }
@@ -50,15 +51,11 @@ public record TpaConfig(
         if (sec == null) {
             return new CommandConfig(defaultName, List.of(), defaultPermission);
         }
-        String name = nonBlankOr(sec.getString("name"), defaultName);
+        String name = Strings.nonBlankOr(sec.getString("name"), defaultName);
         List<String> aliases = sec.contains("aliases") ? sec.getStringList("aliases") : List.of();
         String perm = sec.getString("permission", defaultPermission);
         if (perm == null) perm = defaultPermission;
         return new CommandConfig(name, aliases, perm.trim());
     }
 
-    @NotNull
-    private static String nonBlankOr(@Nullable String value, @NotNull String fallback) {
-        return value == null || value.isBlank() ? fallback : value.trim();
     }
-}

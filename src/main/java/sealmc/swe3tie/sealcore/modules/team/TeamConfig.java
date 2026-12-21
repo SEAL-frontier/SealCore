@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import sealmc.swe3tie.sealcore.core.text.Strings;
 
 /**
  * Immutable configuration snapshot for {@code modules/team/config.yml}.
@@ -63,7 +64,7 @@ public record TeamConfig(
         if (teamCmdSec == null) {
             teamCmd = new CommandSpec("team", List.of("teams", "t"), "sealcore.team");
         } else {
-            String name = nonBlankOr(teamCmdSec.getString("name"), "team").toLowerCase(Locale.ROOT);
+            String name = Strings.nonBlankOr(teamCmdSec.getString("name"), "team").toLowerCase(Locale.ROOT);
             List<String> aliases = teamCmdSec.contains("aliases") ? teamCmdSec.getStringList("aliases") : List.of("teams", "t");
             String perm = teamCmdSec.getString("permission", "sealcore.team");
             teamCmd = new CommandSpec(name, aliases, perm == null ? "sealcore.team" : perm.trim());
@@ -74,7 +75,7 @@ public record TeamConfig(
         int defMax = limitsSec == null ? 10 : Math.clamp(limitsSec.getInt("default-max-members", 10), 2, cap);
         String prefix = limitsSec == null
             ? "sealcore.team.size."
-            : nonBlankOr(limitsSec.getString("size-permission-prefix"), "sealcore.team.size.");
+            : Strings.nonBlankOr(limitsSec.getString("size-permission-prefix"), "sealcore.team.size.");
 
         long inviteExpire = section == null ? 60L : Math.clamp(section.getLong("invite-expire-seconds", 60L), 10L, 600L);
 
@@ -140,8 +141,4 @@ public record TeamConfig(
         return out;
     }
 
-    @NotNull
-    private static String nonBlankOr(@Nullable String value, @NotNull String fallback) {
-        return value == null || value.isBlank() ? fallback : value.trim();
     }
-}

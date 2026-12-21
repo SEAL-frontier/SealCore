@@ -7,6 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import sealmc.swe3tie.sealcore.core.text.Strings;
 
 /**
  * Immutable parsed configuration for {@code modules/auction/config.yml}.
@@ -130,18 +131,18 @@ public record AuctionConfig(
         TimeFormatConfig timeFormat = timeSec == null
             ? TimeFormatConfig.DEFAULT
             : new TimeFormatConfig(
-                nonNullOrDefault(timeSec.getString("days-hours"), TimeFormatConfig.DEFAULT.daysHours()),
-                nonNullOrDefault(timeSec.getString("hours-minutes"), TimeFormatConfig.DEFAULT.hoursMinutes()),
-                nonNullOrDefault(timeSec.getString("minutes-seconds"), TimeFormatConfig.DEFAULT.minutesSeconds())
+                Strings.nonBlankOrRaw(timeSec.getString("days-hours"), TimeFormatConfig.DEFAULT.daysHours()),
+                Strings.nonBlankOrRaw(timeSec.getString("hours-minutes"), TimeFormatConfig.DEFAULT.hoursMinutes()),
+                Strings.nonBlankOrRaw(timeSec.getString("minutes-seconds"), TimeFormatConfig.DEFAULT.minutesSeconds())
             );
 
         ConfigurationSection cmdSec = root.getConfigurationSection("commands.auction");
-        String cmdName = cmdSec != null ? nonNullOrDefault(cmdSec.getString("name"), "ah") : "ah";
+        String cmdName = cmdSec != null ? Strings.nonBlankOrRaw(cmdSec.getString("name"), "ah") : "ah";
         List<String> aliases = cmdSec != null && cmdSec.isList("aliases")
             ? cmdSec.getStringList("aliases")
             : List.of("auction");
-        String permission = cmdSec != null ? nonNullOrDefault(cmdSec.getString("permission"), "sealcore.auction") : "sealcore.auction";
-        String sellPerm = cmdSec != null ? nonNullOrDefault(cmdSec.getString("sell-permission"), "sealcore.auction.sell") : "sealcore.auction.sell";
+        String permission = cmdSec != null ? Strings.nonBlankOrRaw(cmdSec.getString("permission"), "sealcore.auction") : "sealcore.auction";
+        String sellPerm = cmdSec != null ? Strings.nonBlankOrRaw(cmdSec.getString("sell-permission"), "sealcore.auction.sell") : "sealcore.auction.sell";
 
         return new AuctionConfig(
             currency,
@@ -158,8 +159,4 @@ public record AuctionConfig(
         );
     }
 
-    @NotNull
-    private static String nonNullOrDefault(@Nullable String value, @NotNull String fallback) {
-        return value == null || value.isBlank() ? fallback : value;
     }
-}

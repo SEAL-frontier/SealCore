@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Predicate;
+import sealmc.swe3tie.sealcore.core.text.Strings;
 
 /**
  * Immutable configuration snapshot for {@code modules/misc/config.yml}.
@@ -118,10 +119,10 @@ public record MiscConfig(
         );
 
         ConfigurationSection discordSec = section == null ? null : section.getConfigurationSection("discord");
-        String discordUrl = nonBlankOr(discordSec == null ? null : discordSec.getString("url"), DEFAULT_DISCORD_URL);
+        String discordUrl = Strings.nonBlankOr(discordSec == null ? null : discordSec.getString("url"), DEFAULT_DISCORD_URL);
 
         ConfigurationSection rankSec = section == null ? null : section.getConfigurationSection("rank");
-        String currency = nonBlankOr(rankSec == null ? null : rankSec.getString("currency"), DEFAULT_CURRENCY)
+        String currency = Strings.nonBlankOr(rankSec == null ? null : rankSec.getString("currency"), DEFAULT_CURRENCY)
             .toLowerCase(Locale.ROOT);
 
         Map<String, RankPackage> packages = loadPackages(rankSec == null ? null : rankSec.getConfigurationSection("packages"));
@@ -146,9 +147,9 @@ public record MiscConfig(
             if (pkgSec == null) continue;
             String id = key.toLowerCase(Locale.ROOT);
             RankPackage def = defaults.get(id);
-            String displayName = notNullOr(pkgSec.getString("display-name"), def != null ? def.displayName() : "<#9cc0d9>" + id);
+            String displayName = Strings.nonNullOr(pkgSec.getString("display-name"), def != null ? def.displayName() : "<#9cc0d9>" + id);
             String permission = pkgSec.contains("permission")
-                ? notNullOr(pkgSec.getString("permission"), "").trim()
+                ? Strings.nonNullOr(pkgSec.getString("permission"), "").trim()
                 : (def != null ? def.permission() : "sealcore." + id);
             List<String> higherPermissions = pkgSec.contains("higher-permissions")
                 ? pkgSec.getStringList("higher-permissions")
@@ -156,11 +157,11 @@ public record MiscConfig(
             boolean purchasable = pkgSec.getBoolean("purchasable", def == null || def.purchasable());
             double rawPrice = pkgSec.getDouble("price", def != null ? def.price() : 0.0);
             double price = Double.isFinite(rawPrice) && rawPrice >= 0.0 ? rawPrice : (def != null ? def.price() : 0.0);
-            String consoleCommand = notNullOr(
+            String consoleCommand = Strings.nonNullOr(
                 pkgSec.getString("console-command"),
                 def != null ? def.consoleCommand() : "lp user %player% parent add " + id
             );
-            String clickCommand = notNullOr(
+            String clickCommand = Strings.nonNullOr(
                 pkgSec.getString("click-command"),
                 def != null ? def.clickCommand() : ""
             );
@@ -234,21 +235,10 @@ public record MiscConfig(
         if (sec == null) {
             return new CommandSpec(defaultName, defaultAliases, defaultPermission);
         }
-        String name = nonBlankOr(sec.getString("name"), defaultName).toLowerCase(Locale.ROOT);
+        String name = Strings.nonBlankOr(sec.getString("name"), defaultName).toLowerCase(Locale.ROOT);
         List<String> aliases = sec.contains("aliases") ? sec.getStringList("aliases") : defaultAliases;
-        String perm = notNullOr(sec.getString("permission"), defaultPermission).trim();
+        String perm = Strings.nonNullOr(sec.getString("permission"), defaultPermission).trim();
         return new CommandSpec(name, aliases, perm);
     }
 
-    @NotNull
-    private static String nonBlankOr(@Nullable String value, @NotNull String fallback) {
-        if (value == null) return fallback;
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? fallback : trimmed;
     }
-
-    @NotNull
-    private static String notNullOr(@Nullable String value, @NotNull String fallback) {
-        return value != null ? value : fallback;
-    }
-}

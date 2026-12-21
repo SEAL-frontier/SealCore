@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import sealmc.swe3tie.sealcore.core.text.Strings;
 
 /**
  * Immutable configuration snapshot for the {@code teleport} module's {@code warp} submodule.
@@ -36,7 +37,7 @@ public record WarpConfig(
     @NotNull
     public static WarpConfig load(@Nullable ConfigurationSection section) {
         ConfigurationSection cmdSec = section == null ? null : section.getConfigurationSection("command");
-        String cmdName = cmdSec == null ? "warp" : nonBlankOr(cmdSec.getString("name"), "warp");
+        String cmdName = cmdSec == null ? "warp" : Strings.nonBlankOr(cmdSec.getString("name"), "warp");
         List<String> aliases = cmdSec == null || !cmdSec.contains("aliases")
             ? List.of("warps")
             : cmdSec.getStringList("aliases");
@@ -58,8 +59,4 @@ public record WarpConfig(
         return new WarpConfig(new CommandConfig(cmdName, aliases, cmdPerm.trim()), bypassWorlds);
     }
 
-    @NotNull
-    private static String nonBlankOr(@Nullable String value, @NotNull String fallback) {
-        return value == null || value.isBlank() ? fallback : value.trim();
     }
-}

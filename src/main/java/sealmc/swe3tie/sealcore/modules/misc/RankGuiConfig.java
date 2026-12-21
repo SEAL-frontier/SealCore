@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Predicate;
+import sealmc.swe3tie.sealcore.core.text.Strings;
 
 /**
  * Immutable GUI configuration for {@code modules/misc/gui/rank-gui.yml}.
@@ -146,7 +147,7 @@ public record RankGuiConfig(
 
     @NotNull
     private static MainConfig loadMain(@Nullable ConfigurationSection sec) {
-        String title = nonBlankOr(sec == null ? null : sec.getString("title"), "<dark_gray>ʀᴀɴᴋ");
+        String title = Strings.nonBlankOr(sec == null ? null : sec.getString("title"), "<dark_gray>ʀᴀɴᴋ");
         int size = readSize(sec, 36);
 
         ConfigurationSection itemsSec = sec == null ? null : sec.getConfigurationSection("items");
@@ -155,11 +156,11 @@ public record RankGuiConfig(
 
         HeadItem head = new HeadItem(
             readSlot(headSec, 13, size),
-            notNullOr(headSec == null ? null : headSec.getString("name"), "<#9CC0D9>ʀᴀɴᴋ ʜɪệɴ ᴛạɪ: {RANK}"),
-            notNullOr(headRanksSec == null ? null : headRanksSec.getString("prime"), "<#b491ff>ᴘʀɪᴍᴇ"),
-            notNullOr(headRanksSec == null ? null : headRanksSec.getString("spark"), "<#fcaed6>ѕᴘᴀʀᴋ"),
-            notNullOr(headRanksSec == null ? null : headRanksSec.getString("plus"), "<#9CC0D9>ᴘʟᴜѕ"),
-            notNullOr(headRanksSec == null ? null : headRanksSec.getString("none"), "<#a7a7a7>ᴋʜôɴɢ"),
+            Strings.nonNullOr(headSec == null ? null : headSec.getString("name"), "<#9CC0D9>ʀᴀɴᴋ ʜɪệɴ ᴛạɪ: {RANK}"),
+            Strings.nonNullOr(headRanksSec == null ? null : headRanksSec.getString("prime"), "<#b491ff>ᴘʀɪᴍᴇ"),
+            Strings.nonNullOr(headRanksSec == null ? null : headRanksSec.getString("spark"), "<#fcaed6>ѕᴘᴀʀᴋ"),
+            Strings.nonNullOr(headRanksSec == null ? null : headRanksSec.getString("plus"), "<#9CC0D9>ᴘʟᴜѕ"),
+            Strings.nonNullOr(headRanksSec == null ? null : headRanksSec.getString("none"), "<#a7a7a7>ᴋʜôɴɢ"),
             headSec != null && headSec.contains("lore")
                 ? headSec.getStringList("lore")
                 : defaultHeadLore()
@@ -211,8 +212,8 @@ public record RankGuiConfig(
             rSec.getString("material"),
             def != null ? def.material() : Material.LEATHER_HELMET
         );
-        String colorHex = notNullOr(rSec.getString("color"), def != null ? def.colorHex() : "#9CC0D9");
-        String name = notNullOr(rSec.getString("name"), def != null ? def.name() : "<#9CC0D9>" + id);
+        String colorHex = Strings.nonNullOr(rSec.getString("color"), def != null ? def.colorHex() : "#9CC0D9");
+        String name = Strings.nonNullOr(rSec.getString("name"), def != null ? def.name() : "<#9CC0D9>" + id);
         List<String> lore = rSec.contains("lore")
             ? rSec.getStringList("lore")
             : (def != null ? def.lore() : List.of());
@@ -347,9 +348,9 @@ public record RankGuiConfig(
 
     @NotNull
     private static ConfirmConfig loadConfirm(@Nullable ConfigurationSection sec) {
-        String titlePlus = nonBlankOr(sec == null ? null : sec.getString("title-plus"), "<dark_gray>ᴍᴜᴀ ᴘʟᴜѕ");
-        String titleSpark = nonBlankOr(sec == null ? null : sec.getString("title-spark"), "<dark_gray>ᴍᴜᴀ ѕᴘᴀʀᴋ");
-        String titlePrime = nonBlankOr(sec == null ? null : sec.getString("title-prime"), "<dark_gray>ᴍᴜᴀ ᴘʀɪᴍᴇ");
+        String titlePlus = Strings.nonBlankOr(sec == null ? null : sec.getString("title-plus"), "<dark_gray>ᴍᴜᴀ ᴘʟᴜѕ");
+        String titleSpark = Strings.nonBlankOr(sec == null ? null : sec.getString("title-spark"), "<dark_gray>ᴍᴜᴀ ѕᴘᴀʀᴋ");
+        String titlePrime = Strings.nonBlankOr(sec == null ? null : sec.getString("title-prime"), "<dark_gray>ᴍᴜᴀ ᴘʀɪᴍᴇ");
         int size = readSize(sec, 27);
 
         ConfigurationSection itemsSec = sec == null ? null : sec.getConfigurationSection("items");
@@ -392,20 +393,9 @@ public record RankGuiConfig(
         }
         int slot = readSlot(sec, defaultSlot, size);
         Material mat = MiscGuiHelper.parseMaterial(sec.getString("material"), defaultMat);
-        String name = notNullOr(sec.getString("name"), defaultName);
+        String name = Strings.nonNullOr(sec.getString("name"), defaultName);
         List<String> lore = sec.contains("lore") ? sec.getStringList("lore") : defaultLore;
         return new ConfirmButton(slot, mat, name, lore);
     }
 
-    @NotNull
-    private static String nonBlankOr(@Nullable String value, @NotNull String fallback) {
-        if (value == null) return fallback;
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? fallback : trimmed;
     }
-
-    @NotNull
-    private static String notNullOr(@Nullable String value, @NotNull String fallback) {
-        return value != null ? value : fallback;
-    }
-}

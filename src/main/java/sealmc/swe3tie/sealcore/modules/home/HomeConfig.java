@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import sealmc.swe3tie.sealcore.core.text.Strings;
 
 /**
  * Immutable configuration snapshot for {@code modules/home/config.yml}.
@@ -82,7 +83,7 @@ public record HomeConfig(
         int defaultLimit = limitsSec == null ? 2 : Math.clamp(limitsSec.getInt("default-limit", 2), 1, maxSlots);
         String prefix = limitsSec == null
             ? "sealcore.home.limit."
-            : nonBlankOr(limitsSec.getString("permission-prefix"), "sealcore.home.limit.");
+            : Strings.nonBlankOr(limitsSec.getString("permission-prefix"), "sealcore.home.limit.");
 
         Set<String> blockedWorlds = loadWorldSet(section, "blocked-set-worlds", Set.of("spawn", "afk"));
         Set<String> bypassWorlds = loadWorldSet(section, "bypass-warmup-worlds", Set.of("spawn", "afk"));
@@ -113,7 +114,7 @@ public record HomeConfig(
         if (sec == null) {
             return new CommandSpec(defaultName, defaultAliases, defaultPermission);
         }
-        String name = nonBlankOr(sec.getString("name"), defaultName).toLowerCase(Locale.ROOT);
+        String name = Strings.nonBlankOr(sec.getString("name"), defaultName).toLowerCase(Locale.ROOT);
         List<String> aliases = sec.contains("aliases") ? sec.getStringList("aliases") : defaultAliases;
         String perm = sec.getString("permission", defaultPermission);
         if (perm == null) perm = defaultPermission;
@@ -153,9 +154,4 @@ public record HomeConfig(
         return out;
     }
 
-    @NotNull
-    private static String nonBlankOr(@Nullable String value, @NotNull String fallback) {
-        if (value == null || value.isBlank()) return fallback;
-        return value.trim();
     }
-}
