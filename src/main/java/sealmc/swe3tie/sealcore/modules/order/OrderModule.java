@@ -53,7 +53,7 @@ public final class OrderModule extends SealModule {
     @Override
     protected void onEnable() throws ConfigException {
         try {
-            OrderStore.migrate(this.core.storage());
+            OrderSchema.migrate(this.core.storage());
         } catch (SQLException e) {
             throw new IllegalStateException("Failed to migrate order SQL tables", e);
         }
