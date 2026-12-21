@@ -16,6 +16,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
+import sealmc.swe3tie.sealcore.core.ui.GuiTemplates.ItemTemplate;
 import sealmc.swe3tie.sealcore.modules.team.TeamModule;
 
 import java.util.List;
@@ -134,7 +135,7 @@ public final class HomeGui implements Listener {
                 cfg.teamHomeSlot(),
                 teamBanner != null ? teamBanner : cfg.teamNoTeam().createItem(player, lang)
             );
-            HomeGuiConfig.ItemTemplate deleteTemplate = switch (teamMod.teamHomeState(player)) {
+            ItemTemplate deleteTemplate = switch (teamMod.teamHomeState(player)) {
                 case NO_TEAM -> cfg.teamDeleteNoTeam();
                 case UNSET_OWNER -> cfg.teamDeleteUnsetOwner();
                 case UNSET_NO_PERMISSION -> cfg.teamDeleteUnsetNoPermission();

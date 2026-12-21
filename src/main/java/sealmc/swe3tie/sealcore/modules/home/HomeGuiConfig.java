@@ -1,7 +1,5 @@
 package sealmc.swe3tie.sealcore.modules.home;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Material;
@@ -9,10 +7,12 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
+import sealmc.swe3tie.sealcore.core.ui.GuiStyle;
+import sealmc.swe3tie.sealcore.core.ui.GuiTemplates.ButtonTemplate;
+import sealmc.swe3tie.sealcore.core.ui.GuiTemplates.ItemTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,54 +33,6 @@ public record HomeGuiConfig(
 
     public static final List<Integer> DEFAULT_HOME_SLOTS = List.of(12, 13, 14, 15, 16, 30, 31, 32, 33, 34);
     public static final List<Integer> DEFAULT_DELETE_SLOTS = List.of(21, 22, 23, 24, 25, 39, 40, 41, 42, 43);
-
-    public record ItemTemplate(
-        @NotNull Material material,
-        @NotNull String name,
-        @NotNull List<String> lore
-    ) {
-        public ItemTemplate {
-            lore = List.copyOf(lore);
-        }
-
-        @NotNull
-        public ItemStack createItem(@NotNull Player player, @NotNull LangService lang, @NotNull TagResolver... resolvers) {
-            Material safeMat = this.material.isAir() || !this.material.isItem() ? Material.STONE : this.material;
-            ItemStack item = new ItemStack(safeMat);
-            ItemMeta meta = item.getItemMeta();
-            if (meta == null) return item;
-
-            String renderedName = replaceAccent(this.name);
-            if (!renderedName.isEmpty()) {
-                meta.displayName(lang.parse(renderedName, player, resolvers).decoration(TextDecoration.ITALIC, false));
-            }
-            if (!this.lore.isEmpty()) {
-                List<Component> loreComponents = new ArrayList<>(this.lore.size());
-                for (String line : this.lore) {
-                    loreComponents.add(lang.parse(replaceAccent(line), player, resolvers).decoration(TextDecoration.ITALIC, false));
-                }
-                meta.lore(loreComponents);
-            }
-            item.setItemMeta(meta);
-            return item;
-        }
-    }
-
-    public record ButtonTemplate(
-        int slot,
-        @NotNull Material material,
-        @NotNull String name,
-        @NotNull List<String> lore
-    ) {
-        public ButtonTemplate {
-            lore = List.copyOf(lore);
-        }
-
-        @NotNull
-        public ItemStack createItem(@NotNull Player player, @NotNull LangService lang, @NotNull TagResolver... resolvers) {
-            return new ItemTemplate(this.material, this.name, this.lore).createItem(player, lang, resolvers);
-        }
-    }
 
     public record MainConfig(
         int rows,
@@ -363,15 +315,10 @@ public record HomeGuiConfig(
         }
     }
 
+    /** Kept as a thin alias so existing callers and tests keep working. */
     @NotNull
     public static String replaceAccent(@NotNull String text) {
-        return text
-            .replace("<accent>", "<#9CC0D9>")
-            .replace("</accent>", "</#9CC0D9>")
-            .replace("<accent_color>", "<#9CC0D9>")
-            .replace("</accent_color>", "</#9CC0D9>")
-            .replace("<ACCENT_COLOR>", "<#9CC0D9>")
-            .replace("</ACCENT_COLOR>", "</#9CC0D9>");
+        return GuiStyle.replaceAccent(text);
     }
 
     @NotNull

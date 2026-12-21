@@ -1,18 +1,19 @@
 package sealmc.swe3tie.sealcore.modules.auction;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
+import sealmc.swe3tie.sealcore.core.ui.GuiItems;
+import sealmc.swe3tie.sealcore.core.ui.GuiTemplates.ButtonTemplate;
+import sealmc.swe3tie.sealcore.core.ui.GuiTemplates.CycleButtonConfig;
+import sealmc.swe3tie.sealcore.core.ui.GuiTemplates.ItemTemplate;
+import sealmc.swe3tie.sealcore.core.ui.GuiTemplates.SearchButtonConfig;
 
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -28,83 +29,6 @@ public record AuctionGuiConfig(
     @NotNull SellHopperConfig sellHopper,
     @NotNull HistoryConfig history
 ) {
-
-    public record ItemTemplate(@NotNull Material material, @NotNull String name, @NotNull List<String> lore) {
-        public ItemTemplate {
-            lore = List.copyOf(lore);
-        }
-
-        @NotNull
-        public ItemStack createItem(@NotNull Player viewer, @NotNull LangService lang, @NotNull TagResolver... resolvers) {
-            return buildDisplayItem(viewer, lang, this.material, this.name, this.lore, resolvers);
-        }
-    }
-
-    public record ButtonTemplate(int slot, @NotNull Material material, @NotNull String name, @NotNull List<String> lore) {
-        public ButtonTemplate {
-            lore = List.copyOf(lore);
-        }
-
-        public int zeroBasedSlot() {
-            return Math.max(0, this.slot - 1);
-        }
-
-        @NotNull
-        public ItemStack createItem(@NotNull Player viewer, @NotNull LangService lang, @NotNull TagResolver... resolvers) {
-            return buildDisplayItem(viewer, lang, this.material, this.name, this.lore, resolvers);
-        }
-    }
-
-    public record CycleButtonConfig<E extends Enum<E>>(
-        int slot,
-        @NotNull Material material,
-        @NotNull String name,
-        @NotNull String activePrefix,
-        @NotNull String inactivePrefix,
-        @NotNull Map<E, String> labels
-    ) {
-        public CycleButtonConfig {
-            labels = Map.copyOf(labels);
-        }
-
-        public int zeroBasedSlot() {
-            return Math.max(0, this.slot - 1);
-        }
-
-        @NotNull
-        public ItemStack createItem(
-            @NotNull Player viewer,
-            @NotNull LangService lang,
-            @NotNull E[] order,
-            @NotNull E selected,
-            @NotNull java.util.function.Function<E, String> defaultLabel
-        ) {
-            List<String> lines = new ArrayList<>(order.length);
-            for (E option : order) {
-                String label = this.labels.getOrDefault(option, defaultLabel.apply(option));
-                String prefix = option == selected ? this.activePrefix : this.inactivePrefix;
-                lines.add(prefix + label);
-            }
-            return buildDisplayItem(viewer, lang, this.material, this.name, lines);
-        }
-    }
-
-    public record SearchButtonConfig(
-        int slot,
-        @NotNull Material material,
-        @NotNull String name,
-        @NotNull List<String> lore,
-        @NotNull List<String> loreActive
-    ) {
-        public SearchButtonConfig {
-            lore = List.copyOf(lore);
-            loreActive = List.copyOf(loreActive);
-        }
-
-        public int zeroBasedSlot() {
-            return Math.max(0, this.slot - 1);
-        }
-    }
 
     public record MainConfig(
         int rows,
@@ -369,6 +293,7 @@ public record AuctionGuiConfig(
         return new HistoryConfig(rows, title, itemSlots, boughtLore, soldLore, prev, refresh, next);
     }
 
+    /** Delegates to the shared builder so every module renders GUI items identically. */
     @NotNull
     public static ItemStack buildDisplayItem(
         @NotNull Player viewer,
@@ -378,19 +303,7 @@ public record AuctionGuiConfig(
         @NotNull List<String> loreLines,
         @NotNull TagResolver... resolvers
     ) {
-        Material safeMat = material.isAir() || !material.isItem() ? Material.STONE : material;
-        ItemStack stack = new ItemStack(safeMat);
-        ItemMeta meta = stack.getItemMeta();
-        if (meta != null) {
-            meta.displayName(lang.parse(name, viewer, resolvers).decoration(TextDecoration.ITALIC, false));
-            List<Component> lore = new ArrayList<>(loreLines.size());
-            for (String line : loreLines) {
-                lore.add(lang.parse(line, viewer, resolvers).decoration(TextDecoration.ITALIC, false));
-            }
-            meta.lore(lore);
-            stack.setItemMeta(meta);
-        }
-        return stack;
+        return GuiItems.build(viewer, lang, material, name, loreLines, resolvers);
     }
 
     private static ButtonTemplate loadButton(

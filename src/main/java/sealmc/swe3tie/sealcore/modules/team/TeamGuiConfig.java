@@ -1,7 +1,5 @@
 package sealmc.swe3tie.sealcore.modules.team;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -9,13 +7,16 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
+import sealmc.swe3tie.sealcore.core.ui.GuiItems;
+import sealmc.swe3tie.sealcore.core.ui.GuiStyle;
+import sealmc.swe3tie.sealcore.core.ui.GuiTemplates.ButtonTemplate;
+import sealmc.swe3tie.sealcore.core.ui.GuiTemplates.ItemTemplate;
+import sealmc.swe3tie.sealcore.core.ui.GuiTemplates.SearchButtonConfig;
 
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -62,42 +63,6 @@ public record TeamGuiConfig(
         }
     }
 
-    public record ItemTemplate(@NotNull Material material, @NotNull String name, @NotNull List<String> lore) {
-        public ItemTemplate {
-            lore = List.copyOf(lore);
-        }
-
-        @NotNull
-        public ItemStack createItem(@NotNull Player viewer, @NotNull LangService lang, @NotNull TagResolver... resolvers) {
-            return createItemWithLore(viewer, lang, this.material, this.name, this.lore, resolvers);
-        }
-
-        @NotNull
-        public ItemStack createItemWithExtraLore(
-            @NotNull Player viewer,
-            @NotNull LangService lang,
-            @NotNull List<String> extraLore,
-            @NotNull TagResolver... resolvers
-        ) {
-            if (extraLore.isEmpty()) return this.createItem(viewer, lang, resolvers);
-            List<String> merged = new ArrayList<>(this.lore.size() + extraLore.size());
-            merged.addAll(this.lore);
-            merged.addAll(extraLore);
-            return createItemWithLore(viewer, lang, this.material, this.name, merged, resolvers);
-        }
-    }
-
-    public record ButtonTemplate(int slot, @NotNull Material material, @NotNull String name, @NotNull List<String> lore) {
-        public ButtonTemplate {
-            lore = List.copyOf(lore);
-        }
-
-        @NotNull
-        public ItemStack createItem(@NotNull Player viewer, @NotNull LangService lang, @NotNull TagResolver... resolvers) {
-            return createItemWithLore(viewer, lang, this.material, this.name, this.lore, resolvers);
-        }
-    }
-
     public record MemberItemConfig(
         @NotNull String onlineIndicator,
         @NotNull String offlineIndicator,
@@ -110,19 +75,6 @@ public record TeamGuiConfig(
             loreEditable = List.copyOf(loreEditable);
             loreOwner = List.copyOf(loreOwner);
             loreReadonly = List.copyOf(loreReadonly);
-        }
-    }
-
-    public record SearchButtonConfig(
-        int slot,
-        @NotNull Material material,
-        @NotNull String name,
-        @NotNull List<String> lore,
-        @NotNull List<String> loreActive
-    ) {
-        public SearchButtonConfig {
-            lore = List.copyOf(lore);
-            loreActive = List.copyOf(loreActive);
         }
     }
 
@@ -414,6 +366,7 @@ public record TeamGuiConfig(
         );
     }
 
+    /** Delegates to the shared builder so every module renders GUI items identically. */
     @NotNull
     public static ItemStack createItemWithLore(
         @NotNull Player viewer,
@@ -423,24 +376,7 @@ public record TeamGuiConfig(
         @NotNull List<String> lore,
         @NotNull TagResolver... resolvers
     ) {
-        Material safeMat = material.isAir() || !material.isItem() ? Material.STONE : material;
-        ItemStack item = new ItemStack(safeMat);
-        ItemMeta meta = item.getItemMeta();
-        if (meta == null) return item;
-
-        String cleanName = replaceAccent(name);
-        if (!cleanName.isEmpty()) {
-            meta.displayName(lang.parse(cleanName, viewer, resolvers).decoration(TextDecoration.ITALIC, false));
-        }
-        if (!lore.isEmpty()) {
-            List<Component> loreList = new ArrayList<>(lore.size());
-            for (String line : lore) {
-                loreList.add(lang.parse(replaceAccent(line), viewer, resolvers).decoration(TextDecoration.ITALIC, false));
-            }
-            meta.lore(loreList);
-        }
-        item.setItemMeta(meta);
-        return item;
+        return GuiItems.build(viewer, lang, material, name, lore, resolvers);
     }
 
     @NotNull
@@ -461,15 +397,10 @@ public record TeamGuiConfig(
         return item;
     }
 
+    /** Kept as a thin alias so existing callers and tests keep working. */
     @NotNull
     public static String replaceAccent(@NotNull String text) {
-        return text
-            .replace("<accent>", "<#9CC0D9>")
-            .replace("</accent>", "</#9CC0D9>")
-            .replace("<accent_color>", "<#9CC0D9>")
-            .replace("</accent_color>", "</#9CC0D9>")
-            .replace("<ACCENT_COLOR>", "<#9CC0D9>")
-            .replace("</ACCENT_COLOR>", "</#9CC0D9>");
+        return GuiStyle.replaceAccent(text);
     }
 
     private static int slotFromSec(@Nullable ConfigurationSection sec, int defaultZeroBased, int size) {
