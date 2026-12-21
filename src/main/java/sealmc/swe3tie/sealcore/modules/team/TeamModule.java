@@ -26,7 +26,8 @@ public final class TeamModule extends SealModule {
     private final YamlFile guiFile = this.resolveFile("gui/team-gui.yml");
     private final TeamStore store = new TeamStore(this.core.storage(), this.core.getLogger());
     private final TeamSearchService searchService = new TeamSearchService(this);
-    private final TeamService service = new TeamService(this);
+    private final TeamChatService chatService = new TeamChatService(this);
+    private final TeamService service = new TeamService(this, this.chatService);
     private final TeamCommand command = new TeamCommand(this);
     private volatile TeamConfig teamConfig = TeamConfig.load(null);
     private volatile TeamGuiConfig guiConfig = TeamGuiConfig.load(null);
@@ -52,6 +53,7 @@ public final class TeamModule extends SealModule {
         this.loadConfigs();
 
         this.listen(this.service);
+        this.listen(this.chatService);
         this.listen(this.searchService);
         this.listen(new TeamPvpListener(this));
         this.listen(new TeamGui(this));

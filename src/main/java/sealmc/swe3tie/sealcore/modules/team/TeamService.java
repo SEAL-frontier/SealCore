@@ -1,17 +1,12 @@
 package sealmc.swe3tie.sealcore.modules.team;
 
-import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.Sound;
-import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -21,22 +16,15 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
-import sealmc.swe3tie.sealcore.core.permission.PermissionLimitResolver;
-import sealmc.swe3tie.sealcore.core.ui.Pagination;
-import sealmc.swe3tie.sealcore.core.teleport.WarmupService;
-import sealmc.swe3tie.sealcore.modules.team.TeamData.TeamHome;
 import sealmc.swe3tie.sealcore.modules.team.TeamData.TeamMember;
 import sealmc.swe3tie.sealcore.modules.team.TeamData.TeamRecord;
 import sealmc.swe3tie.sealcore.modules.team.TeamGuiConfig.SortMode;
 
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -44,8 +32,8 @@ import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 
 /**
- * Coordinates all team operations: create/disband, invites/joins, kicks/leaves, permission toggles,
- * PvP toggle, Team Home teleportation with core warmup, member filtering/sorting, and chat toggle state.
+ * Coordinates team membership lifecycle: create/disband, invites/joins, kicks/leaves,
+ * permission toggles, PvP toggle, shared runtime state, and delegates for chat and Team Home.
  */
 public final class TeamService implements Listener {
 
@@ -61,14 +49,17 @@ public final class TeamService implements Listener {
 
     private final TeamModule module;
     private final SealCore core;
+    private final TeamChatService chatService;
+    private final TeamHomeService homeService;
     private final ConcurrentMap<UUID, Map<String, PendingInvite>> invitesByTarget = new ConcurrentHashMap<>();
     private final ConcurrentMap<String, Long> inviteCooldowns = new ConcurrentHashMap<>();
     private final ConcurrentMap<UUID, Integer> ownerMaxMembersCache = new ConcurrentHashMap<>();
-    private final Set<UUID> teamChatToggled = ConcurrentHashMap.newKeySet();
 
-    public TeamService(@NotNull TeamModule module) {
+    public TeamService(@NotNull TeamModule module, @NotNull TeamChatService chatService) {
         this.module = module;
         this.core = module.core();
+        this.chatService = chatService;
+        this.homeService = new TeamHomeService(module, this);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -89,70 +80,18 @@ public final class TeamService implements Listener {
     public void onPlayerQuit(@NotNull PlayerQuitEvent event) {
         UUID playerId = event.getPlayer().getUniqueId();
         this.invitesByTarget.remove(playerId);
-        this.teamChatToggled.remove(playerId);
+        this.chatService.clear(playerId);
         this.inviteCooldowns.keySet().removeIf(k -> k.endsWith(":" + playerId));
         this.module.searchService().clearPlayer(playerId);
         TeamGui.clearViewState(playerId);
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onAsyncChat(@NotNull AsyncChatEvent event) {
-        if (!this.module.isActive()) return;
-        Player sender = event.getPlayer();
-        if (!this.isTeamChatEnabled(sender.getUniqueId())) return;
-
-        TeamRecord team = this.module.store().teamOf(sender.getUniqueId());
-        if (team == null || !team.hasPermission(sender.getUniqueId(), TeamPermission.TEAM_CHAT)) {
-            this.teamChatToggled.remove(sender.getUniqueId());
-            return;
-        }
-
-        event.setCancelled(true);
-        String plain = PlainTextComponentSerializer.plainText().serialize(event.message());
-        this.sendTeamChat(sender, team, plain);
-    }
-
-    private void sendTeamChat(@NotNull Player sender, @NotNull TeamRecord team, @NotNull String plainMessage) {
-        for (UUID memberId : team.members().keySet()) {
-            Player online = Bukkit.getPlayer(memberId);
-            if (online != null && online.isOnline()) {
-                this.core.scheduler().entity(online, () -> {
-                    if (!online.isOnline()) return;
-                    this.core.lang().send(
-                        online,
-                        "team.chat-format",
-                        Placeholder.unparsed("team", team.name()),
-                        Placeholder.unparsed("player", sender.getName()),
-                        Placeholder.unparsed("message", plainMessage)
-                    );
-                });
-            }
-        }
-    }
-
     public boolean isTeamChatEnabled(@NotNull UUID playerId) {
-        TeamRecord team = this.module.store().teamOf(playerId);
-        return team != null
-            && team.hasPermission(playerId, TeamPermission.TEAM_CHAT)
-            && this.teamChatToggled.contains(playerId);
+        return this.chatService.isTeamChatEnabled(playerId);
     }
 
     public void toggleTeamChat(@NotNull Player player) {
-        if (!this.module.isActive()) return;
-        TeamRecord team = this.requireTeam(player);
-        if (team == null) return;
-        if (!team.hasPermission(player.getUniqueId(), TeamPermission.TEAM_CHAT)) {
-            this.sendError(player, "team.no-permission");
-            return;
-        }
-        UUID id = player.getUniqueId();
-        if (this.teamChatToggled.add(id)) {
-            this.core.lang().send(player, "team.chat-enabled");
-        } else {
-            this.teamChatToggled.remove(id);
-            this.core.lang().send(player, "team.chat-disabled");
-        }
-        player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.1f);
+        this.chatService.toggleTeamChat(player);
     }
 
     public void createTeam(@NotNull Player owner, @NotNull String rawName) {
@@ -340,7 +279,7 @@ public final class TeamService implements Listener {
             this.sendError(player, "team.owner-must-disband");
             return false;
         }
-        this.teamChatToggled.remove(player.getUniqueId());
+        this.chatService.clear(player.getUniqueId());
         TeamRecord updated = this.module.store().removeMember(team.id(), player.getUniqueId());
         this.core.lang().send(player, "team.left", Placeholder.unparsed("team", team.name()));
         player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 0.9f);
@@ -366,7 +305,7 @@ public final class TeamService implements Listener {
         this.inviteCooldowns.keySet().removeIf(k -> k.startsWith(removed.id() + ":"));
 
         for (UUID memberId : removed.members().keySet()) {
-            this.teamChatToggled.remove(memberId);
+            this.chatService.clear(memberId);
             Player online = Bukkit.getPlayer(memberId);
             if (online != null && online.isOnline()) {
                 this.core.scheduler().entity(online, () -> {
@@ -405,7 +344,7 @@ public final class TeamService implements Listener {
             return false;
         }
 
-        this.teamChatToggled.remove(targetId);
+        this.chatService.clear(targetId);
         this.module.store().removeMember(team.id(), targetId);
         this.core.lang().send(actor, "team.member-kicked", Placeholder.unparsed("player", target.lastKnownName()));
         actor.playSound(actor.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.0f);
@@ -498,111 +437,15 @@ public final class TeamService implements Listener {
     }
 
     public boolean setTeamHome(@NotNull Player actor) {
-        if (!this.module.isActive()) return false;
-        TeamRecord team = this.requireTeam(actor);
-        if (team == null) return false;
-        if (!team.isOwner(actor.getUniqueId())) {
-            this.sendError(actor, "team.home-owner-only");
-            return false;
-        }
-
-        Location loc = actor.getLocation();
-        String worldName = loc.getWorld().getName();
-        if (this.module.teamConfig().isBlockedSetHomeWorld(worldName) && !actor.hasPermission("sealcore.admin")) {
-            this.sendError(actor, "team.home-world-blocked", Placeholder.unparsed("world", worldName));
-            return false;
-        }
-
-        TeamHome home = new TeamHome(worldName, loc.getX(), loc.getY(), loc.getZ(), loc.getYaw(), loc.getPitch());
-        this.module.store().updateHome(team.id(), home);
-        this.core.lang().send(actor, "team.home-set");
-        actor.playSound(loc, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
-        return true;
+        return this.homeService.setTeamHome(actor);
     }
 
     public boolean deleteTeamHome(@NotNull Player actor) {
-        if (!this.module.isActive()) return false;
-        TeamRecord team = this.requireTeam(actor);
-        if (team == null) return false;
-        if (!team.isOwner(actor.getUniqueId())) {
-            this.sendError(actor, "team.home-owner-only");
-            return false;
-        }
-        if (team.home() == null) {
-            this.sendError(actor, "team.home-not-set");
-            return false;
-        }
-        this.module.store().updateHome(team.id(), null);
-        this.core.lang().send(actor, "team.home-deleted", Placeholder.unparsed("team", team.name()));
-        actor.playSound(actor.getLocation(), Sound.BLOCK_ANVIL_LAND, 0.5f, 1.3f);
-        return true;
+        return this.homeService.deleteTeamHome(actor);
     }
 
     public void teleportTeamHome(@NotNull Player player) {
-        if (!this.module.isActive()) return;
-        TeamRecord team = this.requireTeam(player);
-        if (team == null) return;
-        if (!team.hasPermission(player.getUniqueId(), TeamPermission.USE_HOME)) {
-            this.sendError(player, "team.no-permission");
-            return;
-        }
-        TeamHome home = team.home();
-        if (home == null) {
-            this.sendError(player, "team.home-not-set");
-            return;
-        }
-        World world = Bukkit.getWorld(home.worldName());
-        if (world == null) {
-            this.sendError(player, "team.home-world-missing");
-            return;
-        }
-
-        WarmupService warmup = this.core.warmup();
-        if (warmup.isInCombatBlocked(player)) {
-            warmup.sendCombatBlocked(player);
-            return;
-        }
-
-        if (this.module.teamConfig().bypassesWarmup(player.getWorld().getName())) {
-            if (warmup.isWarmingUp(player.getUniqueId())) {
-                this.sendError(player, "core.warmup.already-teleporting");
-                return;
-            }
-            this.performTeamHomeTeleport(player, team.id(), team.name(), home);
-            return;
-        }
-
-        warmup.begin("team", player, ready -> {
-            if (!this.module.isActive()) return;
-            TeamRecord latest = this.module.store().teamById(team.id());
-            if (latest == null || latest.home() == null || !latest.hasPermission(ready.getUniqueId(), TeamPermission.USE_HOME)) {
-                return;
-            }
-            this.performTeamHomeTeleport(ready, latest.id(), latest.name(), latest.home());
-        });
-    }
-
-    private void performTeamHomeTeleport(
-        @NotNull Player player,
-        @NotNull String teamId,
-        @NotNull String teamName,
-        @NotNull TeamHome home
-    ) {
-        World world = Bukkit.getWorld(home.worldName());
-        if (world == null) {
-            this.sendError(player, "team.home-world-missing");
-            return;
-        }
-        Location target = new Location(world, home.x(), home.y(), home.z(), home.yaw(), home.pitch());
-        player.teleportAsync(target).thenAccept(success -> {
-            if (!success) return;
-            this.core.scheduler().entity(player, () -> {
-                if (!player.isOnline()) return;
-                this.core.lang().send(player, "team.home-teleported.chat", Placeholder.unparsed("team", teamName));
-                this.core.lang().sendActionBar(player, "team.home-teleported.actionbar");
-                player.playSound(player.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.15f);
-            });
-        });
+        this.homeService.teleportTeamHome(player);
     }
 
     private int cacheOwnerMaxMembers(@NotNull Player player) {
@@ -636,13 +479,7 @@ public final class TeamService implements Listener {
         boolean hasWildcardOrAdmin,
         @NotNull IntPredicate hasSizePerm
     ) {
-        return PermissionLimitResolver.resolve(
-            defaultMax,
-            Math.clamp(cap, 2, 100),
-            2,
-            hasWildcardOrAdmin,
-            hasSizePerm
-        );
+        return TeamQueryService.resolveMaxMembers(defaultMax, cap, hasWildcardOrAdmin, hasSizePerm);
     }
 
     @NotNull
@@ -652,47 +489,21 @@ public final class TeamService implements Listener {
         @Nullable String searchQuery,
         @NotNull Predicate<UUID> isOnline
     ) {
-        String filter = searchQuery == null ? "" : searchQuery.trim().toLowerCase(Locale.ROOT);
-        List<TeamMember> list = new ArrayList<>();
-        for (TeamMember m : members) {
-            if (filter.isEmpty() || m.lastKnownName().toLowerCase(Locale.ROOT).contains(filter)) {
-                list.add(m);
-            }
-        }
-
-        Comparator<TeamMember> comparator = switch (mode) {
-            case JOINED_AT -> Comparator.comparingLong(TeamMember::joinedAt)
-                .thenComparing(TeamMember::lastKnownName, String.CASE_INSENSITIVE_ORDER);
-            case ONLINE -> Comparator.<TeamMember>comparingInt(m -> isOnline.test(m.playerId()) ? 0 : 1)
-                .thenComparingLong(TeamMember::joinedAt)
-                .thenComparing(TeamMember::lastKnownName, String.CASE_INSENSITIVE_ORDER);
-            case NAME_ASC -> Comparator.comparing(TeamMember::lastKnownName, String.CASE_INSENSITIVE_ORDER)
-                .thenComparingLong(TeamMember::joinedAt);
-            case NAME_DESC -> Comparator.comparing(TeamMember::lastKnownName, String.CASE_INSENSITIVE_ORDER).reversed()
-                .thenComparingLong(TeamMember::joinedAt);
-        };
-        list.sort(comparator);
-        return list;
+        return TeamQueryService.filterAndSortMembers(members, mode, searchQuery, isOnline);
     }
 
     public static int totalPages(int totalItems, int pageSize) {
-        return Pagination.totalPages(totalItems, pageSize);
+        return TeamQueryService.totalPages(totalItems, pageSize);
     }
 
     @NotNull
     public static <T> List<T> pageSlice(@NotNull List<T> items, int page, int pageSize) {
-        return Pagination.pageSlice(items, page, pageSize);
+        return TeamQueryService.pageSlice(items, page, pageSize);
     }
 
     @Nullable
     public static TeamMember findMemberByName(@NotNull TeamRecord team, @NotNull String name) {
-        String clean = name.trim();
-        for (TeamMember m : team.members().values()) {
-            if (m.lastKnownName().equalsIgnoreCase(clean)) {
-                return m;
-            }
-        }
-        return null;
+        return TeamQueryService.findMemberByName(team, name);
     }
 
     public boolean isOnline(@NotNull UUID playerId) {
@@ -745,6 +556,6 @@ public final class TeamService implements Listener {
         this.invitesByTarget.clear();
         this.inviteCooldowns.clear();
         this.ownerMaxMembersCache.clear();
-        this.teamChatToggled.clear();
+        this.chatService.clearAll();
     }
 }
