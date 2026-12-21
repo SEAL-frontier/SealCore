@@ -164,7 +164,7 @@ public final class EconomyModule extends SealModule {
         this.loadEconomyFiles();
 
         this.listen(new EconomyJoinListener(this));
-        this.listen(this.sellCommand);
+        this.listen(this.sellCommand.guiController());
         this.listen(this.worthCommand);
         this.listen(this.shopCommand);
 
