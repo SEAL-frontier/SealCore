@@ -1,11 +1,13 @@
 package sealmc.swe3tie.sealcore.modules.order;
 
 import org.bukkit.Location;
-import org.bukkit.entity.Player;
+import org.bukkit.World;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import sealmc.swe3tie.sealcore.core.scheduler.SealScheduler;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -15,35 +17,34 @@ import java.util.function.Consumer;
  * The delivery is persisted asynchronously, so a late failure path can hand items back after the
  * {@link PlayerDeathEvent} has already been consumed by the server. Adding to
  * {@code getDrops()}/{@code getItemsToKeep()} at that point silently loses the items, so once
- * {@link #close()} has run the returns are dropped at the recorded death location instead.
+ * {@link #close()} has run the returns are scheduled on the region owning the recorded death
+ * location and dropped there instead.
  * <p>
- * Every method runs on the thread owning the player; the plugin never calls this off-region.
+ * Every mutation of the death event runs while it is still open on the owning region thread;
+ * closed-path drops are always scheduled through the region scheduler.
  */
 final class OrderDeathReturns implements Consumer<List<ItemStack>> {
 
+    private final SealScheduler scheduler;
     private final PlayerDeathEvent event;
-    private final Player player;
     private final Location deathLocation;
-    private volatile boolean closed;
+    private final OrderDeathReturnPolicy policy = new OrderDeathReturnPolicy();
 
-    OrderDeathReturns(@NotNull PlayerDeathEvent event) {
+    OrderDeathReturns(@NotNull SealScheduler scheduler, @NotNull PlayerDeathEvent event) {
+        this.scheduler = scheduler;
         this.event = event;
-        this.player = event.getEntity();
-        this.deathLocation = this.player.getLocation().clone();
+        this.deathLocation = event.getEntity().getLocation().clone();
     }
 
     @Override
     public void accept(@NotNull List<ItemStack> items) {
-        if (items.isEmpty()) return;
-        if (this.closed) {
-            this.dropAtDeathLocation(items);
-            return;
-        }
-        if (this.event.getKeepInventory()) {
-            this.event.getItemsToKeep().addAll(items);
-        } else {
-            this.event.getDrops().addAll(items);
-        }
+        this.policy.dispatch(
+            items,
+            this.event.getKeepInventory(),
+            this.event.getItemsToKeep()::addAll,
+            this.event.getDrops()::addAll,
+            this::dropAtDeathLocation
+        );
     }
 
     /**
@@ -51,13 +52,31 @@ final class OrderDeathReturns implements Consumer<List<ItemStack>> {
      * server has already collected the drop list.
      */
     void close() {
-        this.closed = true;
+        this.policy.close();
+    }
+
+    boolean isClosed() {
+        return this.policy.isClosed();
     }
 
     private void dropAtDeathLocation(@NotNull List<ItemStack> items) {
+        World world = this.deathLocation.getWorld();
+        if (world == null) return;
+
+        List<ItemStack> valid = new ArrayList<>();
         for (ItemStack item : items) {
             if (item == null || item.getType().isAir() || item.getAmount() <= 0) continue;
-            this.deathLocation.getWorld().dropItemNaturally(this.deathLocation, item);
+            valid.add(item.clone());
         }
+        if (valid.isEmpty()) return;
+
+        Location dropLocation = this.deathLocation.clone();
+        this.scheduler.at(dropLocation, () -> {
+            World dropWorld = dropLocation.getWorld();
+            if (dropWorld == null) return;
+            for (ItemStack item : valid) {
+                dropWorld.dropItemNaturally(dropLocation, item);
+            }
+        });
     }
 }

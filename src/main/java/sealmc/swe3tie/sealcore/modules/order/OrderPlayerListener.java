@@ -42,7 +42,7 @@ public final class OrderPlayerListener implements Listener {
         if (top.getHolder() instanceof OrderDeliverGui.Holder holder && holder.markProcessed()) {
             // Returns must land in the event's drop list while it is still being built; anything the
             // async delivery path hands back afterwards is dropped at the death location instead.
-            OrderDeathReturns returns = new OrderDeathReturns(event);
+            OrderDeathReturns returns = new OrderDeathReturns(this.module.core().scheduler(), event);
             try {
                 this.module.service().processDelivery(player, holder.orderId(), top, returns);
             } finally {

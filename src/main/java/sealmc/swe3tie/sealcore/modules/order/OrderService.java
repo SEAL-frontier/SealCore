@@ -6,6 +6,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -13,6 +14,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.permission.PermissionLimitResolver;
+import sealmc.swe3tie.sealcore.core.scheduler.SealTask;
 import sealmc.swe3tie.sealcore.core.ui.Pagination;
 import sealmc.swe3tie.sealcore.core.util.InventoryUtil;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
@@ -590,18 +592,44 @@ public final class OrderService {
             final String paidFormatted = MoneyFormat.formatCompact(finalPayout);
             final String amountFormatted = MoneyFormat.formatStandard(deliveredCount);
 
+            Location fallbackLocation = deliverer.getLocation().clone();
             asyncStarted = true;
             this.module.store().recordDelivery(order, updated, newStacks, offlineNotify)
                 .whenComplete((ignored, err) -> {
                     if (err != null) {
                         this.inFlightOrderIds.remove(orderId);
                         this.core.getLogger().log(Level.SEVERE, "Failed to persist delivery for order " + orderId, err);
-                        this.core.scheduler().entity(deliverer, () -> {
-                            this.deliverReturns(deliverer, extraction.acceptedStacks(), returnOverride);
-                            if (deliverer.isOnline()) {
-                                this.sendError(deliverer, "order.transaction-failed");
+                        if (returnOverride != null) {
+                            returnOverride.accept(extraction.acceptedStacks());
+                            this.core.scheduler().entity(deliverer, () -> {
+                                if (deliverer.isOnline()) {
+                                    this.sendError(deliverer, "order.transaction-failed");
+                                }
+                            });
+                        } else {
+                            Runnable dropAtFallback = () -> {
+                                World world = fallbackLocation.getWorld();
+                                if (world == null || Bukkit.getWorld(world.getUID()) == null) return;
+                                Location dropLocation = fallbackLocation.clone();
+                                this.core.scheduler().at(dropLocation, () -> {
+                                    World dropWorld = dropLocation.getWorld();
+                                    if (dropWorld == null) return;
+                                    for (ItemStack item : extraction.acceptedStacks()) {
+                                        if (item == null || item.getType().isAir() || item.getAmount() <= 0) continue;
+                                        dropWorld.dropItemNaturally(dropLocation, item.clone());
+                                    }
+                                });
+                            };
+                            SealTask task = this.core.scheduler().entity(deliverer, () -> {
+                                this.deliverReturns(deliverer, extraction.acceptedStacks(), null);
+                                if (deliverer.isOnline()) {
+                                    this.sendError(deliverer, "order.transaction-failed");
+                                }
+                            }, dropAtFallback);
+                            if (task == SealTask.NONE) {
+                                dropAtFallback.run();
                             }
-                        });
+                        }
                         return;
                     }
 
