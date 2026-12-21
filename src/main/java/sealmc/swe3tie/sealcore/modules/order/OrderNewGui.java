@@ -12,6 +12,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
+import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
 import sealmc.swe3tie.sealcore.modules.economy.WorthItem;
 import sealmc.swe3tie.sealcore.modules.economy.util.MoneyFormat;
@@ -172,7 +173,7 @@ public final class OrderNewGui {
         }
     }
 
-    public static void closeAll() {
-        OrderItemDisplay.closeMatching(Holder.class);
+    public static void closeAll(@NotNull SealCore core) {
+        OrderItemDisplay.closeMatching(core, Holder.class);
     }
 }

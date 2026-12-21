@@ -8,6 +8,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.jetbrains.annotations.NotNull;
+import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
 import sealmc.swe3tie.sealcore.modules.economy.util.MoneyFormat;
 import sealmc.swe3tie.sealcore.modules.order.OrderData.BuyOrder;
@@ -124,7 +125,7 @@ public final class OrderCancelConfirmGui {
         }
     }
 
-    public static void closeAll() {
-        OrderItemDisplay.closeMatching(Holder.class);
+    public static void closeAll(@NotNull SealCore core) {
+        OrderItemDisplay.closeMatching(core, Holder.class);
     }
 }

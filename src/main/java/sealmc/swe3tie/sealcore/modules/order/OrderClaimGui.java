@@ -13,6 +13,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
 import sealmc.swe3tie.sealcore.modules.order.OrderData.BuyOrder;
 import sealmc.swe3tie.sealcore.modules.order.OrderData.DeliveredStack;
@@ -248,7 +249,7 @@ public final class OrderClaimGui {
         }
     }
 
-    public static void closeAll() {
-        OrderItemDisplay.closeMatching(Holder.class);
+    public static void closeAll(@NotNull SealCore core) {
+        OrderItemDisplay.closeMatching(core, Holder.class);
     }
 }

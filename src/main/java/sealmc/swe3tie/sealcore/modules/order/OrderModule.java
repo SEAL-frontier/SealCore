@@ -74,14 +74,14 @@ public final class OrderModule extends SealModule {
     @Override
     protected void onDisable() {
         OrderDeliverGui.flushAndCloseAll(this);
-        OrderClaimGui.closeAll();
-        OrderCancelConfirmGui.closeAll();
-        OrderEditGui.closeAll();
-        OrderPickEnchantGui.closeAll();
-        OrderPickItemGui.closeAll();
-        OrderNewGui.closeAll();
-        OrderYourOrdersGui.closeAll();
-        OrderMainGui.closeAll();
+        OrderClaimGui.closeAll(this.core);
+        OrderCancelConfirmGui.closeAll(this.core);
+        OrderEditGui.closeAll(this.core);
+        OrderPickEnchantGui.closeAll(this.core);
+        OrderPickItemGui.closeAll(this.core);
+        OrderNewGui.closeAll(this.core);
+        OrderYourOrdersGui.closeAll(this.core);
+        OrderMainGui.closeAll(this.core);
         this.inputs.clearAll();
         this.service.clearAllRuntimeState();
         this.store.flushSync(5L);

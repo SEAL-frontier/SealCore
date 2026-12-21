@@ -9,6 +9,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import sealmc.swe3tie.sealcore.core.ui.GuiSupport;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
 import sealmc.swe3tie.sealcore.modules.auction.AuctionData.AuctionListing;
 import sealmc.swe3tie.sealcore.modules.auction.AuctionGuiConfig.YourItemsConfig;
@@ -183,16 +184,6 @@ public final class AuctionYourItemsGui {
     }
 
     public static void closeAll(@NotNull AuctionModule module) {
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (player.getOpenInventory().getTopInventory().getHolder() instanceof Holder holder) {
-                holder.suppressCloseReturn();
-                module.core().scheduler().entity(player, () -> {
-                    if (player.getOpenInventory().getTopInventory().getHolder() instanceof Holder h) {
-                        h.suppressCloseReturn();
-                        player.closeInventory();
-                    }
-                });
-            }
-        }
+        GuiSupport.closeAll(module.core(), Holder.class, Holder::suppressCloseReturn);
     }
 }

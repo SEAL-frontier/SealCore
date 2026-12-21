@@ -14,6 +14,7 @@ import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import sealmc.swe3tie.sealcore.core.ui.GuiSupport;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
 import sealmc.swe3tie.sealcore.core.ui.GuiStyle;
@@ -142,17 +143,6 @@ final class MiscGuiHelper {
     }
 
     static <T extends InventoryHolder> void closeAll(@NotNull SealCore core, @NotNull Class<T> holderClass) {
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            Runnable close = () -> {
-                if (holderClass.isInstance(player.getOpenInventory().getTopInventory().getHolder())) {
-                    player.closeInventory();
-                }
-            };
-            if (core.scheduler().owns(player)) {
-                close.run();
-            } else {
-                core.scheduler().entity(player, close);
-            }
-        }
+        GuiSupport.closeAll(core, holderClass);
     }
 }

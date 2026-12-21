@@ -6,10 +6,13 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
+import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
+import sealmc.swe3tie.sealcore.core.ui.GuiSupport;
 import sealmc.swe3tie.sealcore.modules.economy.util.MoneyFormat;
 import sealmc.swe3tie.sealcore.modules.order.OrderData.BuyOrder;
 
@@ -81,12 +84,7 @@ final class OrderItemDisplay {
         return stack;
     }
 
-    static void closeMatching(@NotNull Class<?> holderClass) {
-        for (Player online : org.bukkit.Bukkit.getOnlinePlayers()) {
-            var top = online.getOpenInventory().getTopInventory();
-            if (holderClass.isInstance(top.getHolder())) {
-                online.closeInventory();
-            }
-        }
+    static void closeMatching(@NotNull SealCore core, @NotNull Class<? extends InventoryHolder> holderClass) {
+        GuiSupport.closeAll(core, holderClass);
     }
 }

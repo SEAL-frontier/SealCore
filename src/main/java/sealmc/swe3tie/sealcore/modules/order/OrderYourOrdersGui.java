@@ -8,6 +8,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.modules.order.OrderData.BuyOrder;
 import sealmc.swe3tie.sealcore.modules.order.OrderGuiConfig.YourOrdersConfig;
 
@@ -125,7 +126,7 @@ public final class OrderYourOrdersGui {
         }
     }
 
-    public static void closeAll() {
-        OrderItemDisplay.closeMatching(Holder.class);
+    public static void closeAll(@NotNull SealCore core) {
+        OrderItemDisplay.closeMatching(core, Holder.class);
     }
 }
