@@ -109,7 +109,7 @@ economy:
     not-enough: '<red>Bạn không đủ tiền.'
     # Thông báo khi người chơi tự chuyển tiền cho chính mình.
     self: '<red>Bạn không thể tự chuyển cho mình.'
-    # Thông báo khi giao dịch gặp sự cố và bị hủy.
+    # Thông báo khi giao dịch gặp sự cố và bị huỷ.
     failed: '<red>Giao dịch thất bại. Bạn chưa bị trừ tiền.'
     # Placeholder: {SECONDS} - Số giây còn lại phải chờ
     cooldown: '<red>Chờ <white>{SECONDS}s</white> trước khi chuyển tiếp.'

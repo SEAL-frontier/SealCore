@@ -49,6 +49,28 @@ class EconomyInvariantsTest {
     }
 
     @Test
+    void categorySpecificItemsLiveInMatchingSections() throws IOException {
+        YamlConfiguration pricesYaml = loadYaml(Path.of("src/main/resources/modules/economy/prices.yml"));
+        ConfigurationSection prices = pricesYaml.getConfigurationSection("prices");
+        assertNotNull(prices);
+
+        List<String> problems = new ArrayList<>();
+        for (String catKey : prices.getKeys(false)) {
+            ConfigurationSection catSec = prices.getConfigurationSection(catKey);
+            if (catSec == null) continue;
+            for (String rawKey : catSec.getKeys(false)) {
+                if (rawKey.startsWith("ENCHANTED_BOOK:") && !"books".equals(catKey)) {
+                    problems.add(catKey + "." + rawKey + " should live in books");
+                }
+                if (rawKey.endsWith("_SPAWN_EGG") && !"mobs".equals(catKey)) {
+                    problems.add(catKey + "." + rawKey + " should live in mobs");
+                }
+            }
+        }
+        assertTrue(problems.isEmpty(), "Misplaced entries in prices.yml: " + problems);
+    }
+
+    @Test
     void everyMoneyShopBuyPriceBeatsMaxSellMultiplierPayout() throws IOException {
         YamlConfiguration pricesYaml = loadYaml(Path.of("src/main/resources/modules/economy/prices.yml"));
         ItemPriceService priceService = new ItemPriceService();
