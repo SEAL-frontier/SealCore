@@ -121,4 +121,36 @@ class ItemPriceServiceTest {
         assertEquals(false, failed.get());
     }
 
+    @Test
+    void skipsMalformedEnchantedBookLevels() {
+        ItemPriceService service = new ItemPriceService();
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("prices.ENCHANTED_BOOK:SHARPNESS_5", 80);
+        config.set("prices.ENCHANTED_BOOK:SHARPNESS_ABC", 999);
+        config.set("prices.ENCHANTED_BOOK:SHARPNESS_0", 999);
+        config.set("prices.ENCHANTED_BOOK:SHARPNESS_-2", 999);
+        config.set("prices.ENCHANTED_BOOK:LURE", 999);
+        service.load(config.getConfigurationSection("prices"));
+
+        assertEquals(80.0, service.getUnitPrice(Material.ENCHANTED_BOOK, null, java.util.Map.of("sharpness", 5)));
+        // Malformed keys must not be registered under any level, including the old silent level-1 fallback.
+        assertEquals(0.0, service.getUnitPrice(Material.ENCHANTED_BOOK, null, java.util.Map.of("sharpness", 1)));
+        assertEquals(0.0, service.getUnitPrice(Material.ENCHANTED_BOOK, null, java.util.Map.of("sharpness", 0)));
+        assertEquals(0.0, service.getUnitPrice(Material.ENCHANTED_BOOK, null, java.util.Map.of("lure", 1)));
+        assertEquals(1, service.allWorthItems().size());
+        assertEquals("ENCHANTED_BOOK:SHARPNESS_5", service.allWorthItems().get(0).id());
+    }
+
+    @Test
+    void parseEnchantLevelRejectsNonPositiveAndNonNumericTokens() {
+        assertEquals(5, ItemPriceService.parseEnchantLevel("5"));
+        assertEquals(1, ItemPriceService.parseEnchantLevel("1"));
+        assertEquals(-1, ItemPriceService.parseEnchantLevel("0"));
+        assertEquals(-1, ItemPriceService.parseEnchantLevel("-3"));
+        assertEquals(-1, ItemPriceService.parseEnchantLevel("abc"));
+        assertEquals(-1, ItemPriceService.parseEnchantLevel(""));
+        assertEquals(-1, ItemPriceService.parseEnchantLevel("2.5"));
+        assertEquals(-1, ItemPriceService.parseEnchantLevel("99999999999999"));
+    }
+
 }

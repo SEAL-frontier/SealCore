@@ -84,27 +84,29 @@ public final class ItemPriceService {
         String key = normalize(rawKey);
         int colon = key.indexOf(':');
         if (colon > 0) {
-            subtypePrices.put(key, price);
-            if (category != null) subtypeCategories.put(key, category);
             String matName = key.substring(0, colon);
             String sub = key.substring(colon + 1);
             Material mat = parseMaterial(matName);
+            if (mat == Material.ENCHANTED_BOOK) {
+                // Enchanted book keys must be <enchantment>_<positive level>; lookups are built as
+                // ENCHANTED_BOOK:<enchantment>_<level>, so a malformed suffix can never match. Skip it
+                // instead of silently registering a bogus level-1 price.
+                int under = sub.lastIndexOf('_');
+                if (under <= 0) return;
+                String enchantName = sub.substring(0, under);
+                int level = parseEnchantLevel(sub.substring(under + 1));
+                if (level <= 0) return;
+                subtypePrices.put(key, price);
+                if (category != null) subtypeCategories.put(key, category);
+                String display = "Enchanted Book (" + formatDisplayName(enchantName) + " " + level + ")";
+                worthItems.add(new WorthItem(key, mat, null, Map.of(enchantName.toLowerCase(Locale.ROOT), level), price, category, display));
+                return;
+            }
+            subtypePrices.put(key, price);
+            if (category != null) subtypeCategories.put(key, category);
             if (mat != null) {
-                if (mat == Material.ENCHANTED_BOOK) {
-                    int under = sub.lastIndexOf('_');
-                    if (under > 0) {
-                        String enchantName = sub.substring(0, under);
-                        int level = 1;
-                        try {
-                            level = Integer.parseInt(sub.substring(under + 1));
-                        } catch (NumberFormatException ignored) {}
-                        String display = "Enchanted Book (" + formatDisplayName(enchantName) + " " + level + ")";
-                        worthItems.add(new WorthItem(key, mat, null, Map.of(enchantName.toLowerCase(Locale.ROOT), level), price, category, display));
-                    }
-                } else {
-                    String display = WorthItem.formatMaterialName(mat) + " (" + formatDisplayName(sub) + ")";
-                    worthItems.add(new WorthItem(key, mat, sub.toLowerCase(Locale.ROOT), Map.of(), price, category, display));
-                }
+                String display = WorthItem.formatMaterialName(mat) + " (" + formatDisplayName(sub) + ")";
+                worthItems.add(new WorthItem(key, mat, sub.toLowerCase(Locale.ROOT), Map.of(), price, category, display));
             }
         } else {
             materialPrices.put(key, price);
@@ -113,6 +115,19 @@ public final class ItemPriceService {
             if (mat != null && isRuntimeItem(mat)) {
                 worthItems.add(new WorthItem(key, mat, null, Map.of(), price, category, WorthItem.formatMaterialName(mat)));
             }
+        }
+    }
+
+    /**
+     * Parses an enchantment level suffix, returning {@code -1} when the token is not a positive integer.
+     * Kept static and package-private so malformed price keys are testable without a server registry.
+     */
+    static int parseEnchantLevel(@NotNull String token) {
+        try {
+            int level = Integer.parseInt(token);
+            return level > 0 ? level : -1;
+        } catch (NumberFormatException ignored) {
+            return -1;
         }
     }
 
