@@ -9,6 +9,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.permission.PermissionLimitResolver;
+import sealmc.swe3tie.sealcore.core.ui.Pagination;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.hook.economy.CurrencyService;
 import sealmc.swe3tie.sealcore.modules.auction.AuctionData.AuctionListing;
@@ -128,19 +129,12 @@ public final class AuctionService {
     }
 
     public static int totalPages(int totalItems, int pageSize) {
-        int safeSize = Math.max(1, pageSize);
-        return Math.max(1, (totalItems + safeSize - 1) / safeSize);
+        return Pagination.totalPages(totalItems, pageSize);
     }
 
     @NotNull
     public static <T> List<T> pageSlice(@NotNull List<T> items, int page, int pageSize) {
-        if (items.isEmpty()) return List.of();
-        int safeSize = Math.max(1, pageSize);
-        int maxPage = totalPages(items.size(), safeSize);
-        int clampedPage = Math.clamp(page, 1, maxPage);
-        int start = (clampedPage - 1) * safeSize;
-        int end = Math.min(items.size(), start + safeSize);
-        return items.subList(start, end);
+        return Pagination.pageSlice(items, page, pageSize);
     }
 
     @Nullable

@@ -4,7 +4,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -12,12 +11,12 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
+import sealmc.swe3tie.sealcore.core.util.InventoryUtil;
 import sealmc.swe3tie.sealcore.modules.economy.WorthItem;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /**
  * Item serialization, display formatting, and safe inventory delivery helpers for {@code auction}.
@@ -130,14 +129,6 @@ public final class AuctionItemHelper {
      * @return {@code true} if anything overflowed to the ground
      */
     public static boolean giveOrDrop(@NotNull Player player, @NotNull ItemStack item) {
-        Map<Integer, ItemStack> overflow = player.getInventory().addItem(item);
-        if (overflow.isEmpty()) return false;
-        Location loc = player.getLocation();
-        for (ItemStack extra : overflow.values()) {
-            if (!isEmpty(extra)) {
-                player.getWorld().dropItemNaturally(loc, extra);
-            }
-        }
-        return true;
+        return InventoryUtil.giveOrDrop(player, item);
     }
 }

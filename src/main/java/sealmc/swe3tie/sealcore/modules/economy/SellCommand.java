@@ -23,6 +23,7 @@ import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import sealmc.swe3tie.sealcore.core.util.InventoryUtil;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.hook.economy.CurrencyService;
 import sealmc.swe3tie.sealcore.modules.economy.gui.SellGuiConfig;
@@ -672,10 +673,7 @@ public final class SellCommand implements Listener {
     }
 
     private void returnItems(@NotNull Player player, @NotNull List<ItemStack> items) {
-        for (ItemStack item : items) {
-            var leftover = player.getInventory().addItem(item);
-            for (ItemStack drop : leftover.values()) player.getWorld().dropItemNaturally(player.getLocation(), drop);
-        }
+        InventoryUtil.giveOrDropAll(player, items);
     }
 
     private void sendSold(@NotNull Player player, double total) {

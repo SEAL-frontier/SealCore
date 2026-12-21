@@ -13,6 +13,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.permission.PermissionLimitResolver;
+import sealmc.swe3tie.sealcore.core.ui.Pagination;
+import sealmc.swe3tie.sealcore.core.util.InventoryUtil;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.hook.economy.CurrencyService;
 import sealmc.swe3tie.sealcore.modules.economy.util.MoneyFormat;
@@ -207,19 +209,12 @@ public final class OrderService {
     }
 
     public static int totalPages(int totalItems, int pageSize) {
-        int safeSize = Math.max(1, pageSize);
-        return Math.max(1, (totalItems + safeSize - 1) / safeSize);
+        return Pagination.totalPages(totalItems, pageSize);
     }
 
     @NotNull
     public static <T> List<T> pageSlice(@NotNull List<T> items, int page, int pageSize) {
-        if (items.isEmpty()) return List.of();
-        int safeSize = Math.max(1, pageSize);
-        int maxPage = totalPages(items.size(), safeSize);
-        int clampedPage = Math.clamp(page, 1, maxPage);
-        int start = (clampedPage - 1) * safeSize;
-        int end = Math.min(items.size(), start + safeSize);
-        return items.subList(start, end);
+        return Pagination.pageSlice(items, page, pageSize);
     }
 
     /**
@@ -914,22 +909,7 @@ public final class OrderService {
     }
 
     public static boolean returnAll(@NotNull Player player, @NotNull List<ItemStack> items) {
-        if (items.isEmpty()) return false;
-        boolean overflowed = false;
-        Location loc = player.getLocation();
-        for (ItemStack item : items) {
-            if (item == null || item.getType() == Material.AIR || item.getAmount() <= 0) continue;
-            Map<Integer, ItemStack> overflow = player.getInventory().addItem(item);
-            if (!overflow.isEmpty()) {
-                overflowed = true;
-                for (ItemStack extra : overflow.values()) {
-                    if (extra != null && extra.getType() != Material.AIR && extra.getAmount() > 0) {
-                        player.getWorld().dropItemNaturally(loc, extra);
-                    }
-                }
-            }
-        }
-        return overflowed;
+        return InventoryUtil.giveOrDropAll(player, items);
     }
 
     public void sendError(@NotNull Player player, @NotNull String key, @NotNull TagResolver... resolvers) {

@@ -1,5 +1,6 @@
 package sealmc.swe3tie.sealcore.modules.auction;
 
+import sealmc.swe3tie.sealcore.core.text.DurationFormat;
 import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -58,6 +59,12 @@ public record AuctionConfig(
             "{HOURS} tiếng, {MINUTES} phút",
             "{MINUTES} phút {SECONDS} giây"
         );
+
+        /** Adapts this config record to the shared formatter without leaking module types into {@code core}. */
+        @NotNull
+        public DurationFormat.Templates toTemplates() {
+            return new DurationFormat.Templates(this.daysHours, this.hoursMinutes, this.minutesSeconds);
+        }
     }
 
     public record CommandSettings(

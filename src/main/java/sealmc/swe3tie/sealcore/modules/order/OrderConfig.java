@@ -1,5 +1,6 @@
 package sealmc.swe3tie.sealcore.modules.order;
 
+import sealmc.swe3tie.sealcore.core.text.DurationFormat;
 import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -113,6 +114,12 @@ public record OrderConfig(
             "{MINUTES} phút {SECONDS} giây",
             "Đã hết hạn"
         );
+
+        /** Adapts this config record to the shared formatter without leaking module types into {@code core}. */
+        @NotNull
+        public DurationFormat.Templates toTemplates() {
+            return new DurationFormat.Templates(this.daysHours, this.hoursMinutes, this.minutesSeconds, this.expiredLabel);
+        }
     }
 
     public record CommandSettings(

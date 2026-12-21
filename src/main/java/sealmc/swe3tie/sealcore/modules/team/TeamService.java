@@ -22,6 +22,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.permission.PermissionLimitResolver;
+import sealmc.swe3tie.sealcore.core.ui.Pagination;
 import sealmc.swe3tie.sealcore.core.teleport.WarmupService;
 import sealmc.swe3tie.sealcore.modules.team.TeamData.TeamHome;
 import sealmc.swe3tie.sealcore.modules.team.TeamData.TeamMember;
@@ -675,18 +676,12 @@ public final class TeamService implements Listener {
     }
 
     public static int totalPages(int totalItems, int pageSize) {
-        int safeSize = Math.max(1, pageSize);
-        return Math.max(1, (totalItems + safeSize - 1) / safeSize);
+        return Pagination.totalPages(totalItems, pageSize);
     }
 
     @NotNull
     public static <T> List<T> pageSlice(@NotNull List<T> items, int page, int pageSize) {
-        int safeSize = Math.max(1, pageSize);
-        int maxPage = totalPages(items.size(), safeSize);
-        int clampedPage = Math.clamp(page, 1, maxPage);
-        int from = (clampedPage - 1) * safeSize;
-        int to = Math.min(items.size(), from + safeSize);
-        return items.subList(from, to);
+        return Pagination.pageSlice(items, page, pageSize);
     }
 
     @Nullable
