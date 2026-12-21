@@ -177,12 +177,13 @@ public final class AuctionPlayerListener implements Listener {
         this.module.service().evictViewState(playerId);
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerDeath(@NotNull PlayerDeathEvent event) {
         Player player = event.getPlayer();
         this.module.inputs().clearPlayer(player.getUniqueId());
         ItemStack staged = this.module.sellSessions().consumeStaged(player.getUniqueId());
         if (!AuctionItemHelper.isEmpty(staged)) {
+            // MONITOR so the staged item is appended after every other plugin has shaped the drop list.
             if (event.getKeepInventory()) {
                 event.getItemsToKeep().add(staged);
             } else {

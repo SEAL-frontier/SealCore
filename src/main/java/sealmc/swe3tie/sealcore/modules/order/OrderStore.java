@@ -3,6 +3,7 @@ package sealmc.swe3tie.sealcore.modules.order;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.core.storage.StorageService;
+import sealmc.swe3tie.sealcore.core.storage.WriteChain;
 import sealmc.swe3tie.sealcore.modules.order.OrderData.BuyOrder;
 import sealmc.swe3tie.sealcore.modules.order.OrderData.DeliveredStack;
 import sealmc.swe3tie.sealcore.modules.order.OrderData.OfflineDeliveryNotification;
@@ -20,7 +21,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.logging.Level;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 
 /**
@@ -34,11 +35,12 @@ public final class OrderStore {
     private final Object writeLock = new Object();
     private final Map<String, BuyOrder> ordersById = new ConcurrentHashMap<>();
     private final Map<String, CopyOnWriteArrayList<DeliveredStack>> deliveriesByOrderId = new ConcurrentHashMap<>();
-    private CompletableFuture<Void> writeChain = CompletableFuture.completedFuture(null);
+    private final WriteChain writeChain;
 
     public OrderStore(@NotNull StorageService storage, @NotNull Logger logger) {
         this.storage = storage;
         this.logger = logger;
+        this.writeChain = new WriteChain(logger, "Order");
     }
 
     public static void migrate(@NotNull StorageService storage) throws SQLException {
@@ -146,15 +148,14 @@ public final class OrderStore {
         }
     }
 
+    /**
+     * Blocks until every queued order write has finished, including writes enqueued by the
+     * completion callbacks of earlier writes. Only call this from shutdown.
+     */
     public void flushSync(long timeoutSeconds) {
-        CompletableFuture<Void> pending;
-        synchronized (this.writeLock) {
-            pending = this.writeChain;
-        }
-        try {
-            pending.get(Math.max(1L, timeoutSeconds), java.util.concurrent.TimeUnit.SECONDS);
-        } catch (Exception e) {
-            this.logger.log(Level.WARNING, "Timed out or failed flushing order storage writes", e);
+        long timeoutMillis = TimeUnit.SECONDS.toMillis(Math.max(1L, timeoutSeconds));
+        if (!this.writeChain.drain(timeoutMillis)) {
+            this.logger.warning("Timed out flushing order storage writes after " + timeoutSeconds + "s");
         }
     }
 
@@ -556,17 +557,6 @@ public final class OrderStore {
 
     @NotNull
     private CompletableFuture<Void> enqueueWrite(@NotNull StorageService.SqlConsumer<Connection> task) {
-        synchronized (this.writeLock) {
-            CompletableFuture<Void> next = this.writeChain
-                .exceptionally(ignored -> null)
-                .thenCompose(ignored -> this.storage.execute(task));
-            next.whenComplete((ignored, err) -> {
-                if (err != null) {
-                    this.logger.log(Level.SEVERE, "Order storage write failed", err);
-                }
-            });
-            this.writeChain = next;
-            return next;
-        }
+        return this.writeChain.enqueue(() -> this.storage.execute(task));
     }
 }

@@ -3,6 +3,7 @@ package sealmc.swe3tie.sealcore.modules.auction;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.core.storage.StorageService;
+import sealmc.swe3tie.sealcore.core.storage.WriteChain;
 import sealmc.swe3tie.sealcore.modules.auction.AuctionData.AuctionHistoryEntry;
 import sealmc.swe3tie.sealcore.modules.auction.AuctionData.AuctionHistorySummary;
 import sealmc.swe3tie.sealcore.modules.auction.AuctionData.AuctionListing;
@@ -19,7 +20,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 
 /**
@@ -32,11 +33,12 @@ public final class AuctionStore {
     private final Logger logger;
     private final Object writeLock = new Object();
     private final Map<String, AuctionListing> listingsById = new ConcurrentHashMap<>();
-    private CompletableFuture<Void> writeChain = CompletableFuture.completedFuture(null);
+    private final WriteChain writeChain;
 
     public AuctionStore(@NotNull StorageService storage, @NotNull Logger logger) {
         this.storage = storage;
         this.logger = logger;
+        this.writeChain = new WriteChain(logger, "Auction");
     }
 
     public static void migrate(@NotNull StorageService storage) throws SQLException {
@@ -395,30 +397,18 @@ public final class AuctionStore {
         }
     }
 
+    /**
+     * Blocks until every queued auction write has finished, including writes enqueued by the
+     * completion callbacks of earlier writes. Only call this from shutdown.
+     */
     public void flushSync(long timeoutSeconds) {
-        CompletableFuture<Void> tail;
-        synchronized (this.writeLock) {
-            tail = this.writeChain;
-        }
-        try {
-            tail.get(Math.max(1L, timeoutSeconds), java.util.concurrent.TimeUnit.SECONDS);
-        } catch (Exception e) {
-            this.logger.log(Level.WARNING, "Timed out or failed flushing pending auction SQL writes", e);
+        long timeoutMillis = TimeUnit.SECONDS.toMillis(Math.max(1L, timeoutSeconds));
+        if (!this.writeChain.drain(timeoutMillis)) {
+            this.logger.warning("Timed out flushing auction storage writes after " + timeoutSeconds + "s");
         }
     }
 
     private CompletableFuture<Void> enqueueWrite(@NotNull StorageService.SqlConsumer<Connection> task) {
-        synchronized (this.writeLock) {
-            CompletableFuture<Void> next = this.writeChain
-                .<Void>handle((ignored, err) -> null)
-                .thenCompose(ignored -> this.storage.execute(task))
-                .whenComplete((ignored, err) -> {
-                    if (err != null) {
-                        this.logger.log(Level.SEVERE, "Auction SQL write failed", err);
-                    }
-                });
-            this.writeChain = next;
-            return next;
-        }
+        return this.writeChain.enqueue(() -> this.storage.execute(task));
     }
 }

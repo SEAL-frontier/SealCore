@@ -35,18 +35,19 @@ public final class OrderPlayerListener implements Listener {
         this.module.service().evictPlayerState(player.getUniqueId());
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerDeath(@NotNull PlayerDeathEvent event) {
         Player player = event.getPlayer();
         Inventory top = player.getOpenInventory().getTopInventory();
         if (top.getHolder() instanceof OrderDeliverGui.Holder holder && holder.markProcessed()) {
-            this.module.service().processDelivery(player, holder.orderId(), top, returned -> {
-                if (event.getKeepInventory()) {
-                    event.getItemsToKeep().addAll(returned);
-                } else {
-                    event.getDrops().addAll(returned);
-                }
-            });
+            // Returns must land in the event's drop list while it is still being built; anything the
+            // async delivery path hands back afterwards is dropped at the death location instead.
+            OrderDeathReturns returns = new OrderDeathReturns(event);
+            try {
+                this.module.service().processDelivery(player, holder.orderId(), top, returns);
+            } finally {
+                returns.close();
+            }
         }
         this.module.inputs().clearPlayer(player.getUniqueId());
     }

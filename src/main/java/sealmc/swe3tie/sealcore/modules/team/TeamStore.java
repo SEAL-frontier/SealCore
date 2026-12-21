@@ -3,6 +3,7 @@ package sealmc.swe3tie.sealcore.modules.team;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.core.storage.StorageService;
+import sealmc.swe3tie.sealcore.core.storage.WriteChain;
 import sealmc.swe3tie.sealcore.modules.team.TeamData.TeamHome;
 import sealmc.swe3tie.sealcore.modules.team.TeamData.TeamMember;
 import sealmc.swe3tie.sealcore.modules.team.TeamData.TeamRecord;
@@ -18,9 +19,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -37,11 +36,12 @@ public final class TeamStore {
     private final Map<String, TeamRecord> teamsById = new ConcurrentHashMap<>();
     private final Map<UUID, String> teamIdByPlayer = new ConcurrentHashMap<>();
     private final Map<String, String> teamIdByLowerName = new ConcurrentHashMap<>();
-    private CompletableFuture<Void> writeChain = CompletableFuture.completedFuture(null);
+    private final WriteChain writeChain;
 
     public TeamStore(@NotNull StorageService storage, @NotNull Logger logger) {
         this.storage = storage;
         this.logger = logger;
+        this.writeChain = new WriteChain(logger, "Team");
     }
 
     public static void migrate(@NotNull StorageService storage) throws SQLException {
@@ -94,15 +94,14 @@ public final class TeamStore {
         }
     }
 
+    /**
+     * Blocks until every queued team write has finished, including writes enqueued by the
+     * completion callbacks of earlier writes. Only call this from shutdown.
+     */
     public void flushSync(long timeoutSeconds) {
-        CompletableFuture<Void> pending;
-        synchronized (this.writeLock) {
-            pending = this.writeChain;
-        }
-        try {
-            pending.get(Math.max(1L, timeoutSeconds), java.util.concurrent.TimeUnit.SECONDS);
-        } catch (Exception e) {
-            this.logger.log(Level.WARNING, "Timed out or failed flushing team storage writes", e);
+        long timeoutMillis = java.util.concurrent.TimeUnit.SECONDS.toMillis(Math.max(1L, timeoutSeconds));
+        if (!this.writeChain.drain(timeoutMillis)) {
+            this.logger.warning("Timed out flushing team storage writes after " + timeoutSeconds + "s");
         }
     }
 
@@ -279,16 +278,7 @@ public final class TeamStore {
     }
 
     private void enqueueWrite(@NotNull StorageService.SqlConsumer<Connection> work) {
-        synchronized (this.writeLock) {
-            this.writeChain = this.writeChain
-                .handle((ignored, err) -> null)
-                .thenCompose(ignored -> this.storage.execute(work))
-                .whenComplete((ignored, err) -> {
-                    if (err != null) {
-                        this.logger.log(Level.WARNING, "Team storage write failed", err);
-                    }
-                });
-        }
+        this.writeChain.enqueue(() -> this.storage.execute(work));
     }
 
     @NotNull
