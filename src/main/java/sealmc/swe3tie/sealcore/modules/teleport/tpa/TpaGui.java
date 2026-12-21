@@ -21,6 +21,7 @@ import org.bukkit.inventory.meta.SkullMeta;
 import org.jetbrains.annotations.NotNull;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
+import sealmc.swe3tie.sealcore.core.ui.GuiStyle;
 import sealmc.swe3tie.sealcore.core.text.SmallCaps;
 
 import java.util.ArrayList;
@@ -326,7 +327,7 @@ public final class TpaGui implements Listener {
 
     @NotNull
     private static String applyPlaceholders(@NotNull String text, @NotNull Map<String, String> placeholders) {
-        String result = text.replace("<accent>", "<#9CC0D9>").replace("</accent>", "</#9CC0D9>");
+        String result = GuiStyle.replaceAccent(text);
         for (Map.Entry<String, String> entry : placeholders.entrySet()) {
             result = result.replace("{" + entry.getKey() + "}", entry.getValue());
         }

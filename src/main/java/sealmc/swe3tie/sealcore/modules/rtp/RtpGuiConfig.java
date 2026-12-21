@@ -11,6 +11,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
+import sealmc.swe3tie.sealcore.core.ui.GuiStyle;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -149,6 +150,6 @@ public record RtpGuiConfig(
 
     @NotNull
     private static String replaceAccent(@NotNull String text) {
-        return text.replace("<accent>", "<#9CC0D9>").replace("</accent>", "</#9CC0D9>");
+        return GuiStyle.replaceAccent(text);
     }
 }

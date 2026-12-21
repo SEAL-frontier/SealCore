@@ -16,6 +16,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
+import sealmc.swe3tie.sealcore.core.ui.GuiStyle;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -123,11 +124,19 @@ final class MiscGuiHelper {
         return item;
     }
 
+    /**
+     * Substitutes {@code {KEY}} tokens, matching the key in its original, lower and upper case so a
+     * template written as {@code {Player}} or {@code {PLAYER}} resolves the same value.
+     */
     @NotNull
     static String applyPlaceholders(@NotNull String text, @NotNull Map<String, String> placeholders) {
-        String out = text;
+        String out = GuiStyle.replaceAccent(text);
         for (Map.Entry<String, String> entry : placeholders.entrySet()) {
-            out = out.replace("{" + entry.getKey() + "}", entry.getValue());
+            String value = entry.getValue();
+            String key = entry.getKey();
+            out = out.replace("{" + key + "}", value);
+            out = out.replace("{" + key.toLowerCase(Locale.ROOT) + "}", value);
+            out = out.replace("{" + key.toUpperCase(Locale.ROOT) + "}", value);
         }
         return out;
     }

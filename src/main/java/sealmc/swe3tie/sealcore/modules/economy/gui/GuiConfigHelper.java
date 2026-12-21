@@ -16,6 +16,7 @@ import org.bukkit.potion.PotionType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
+import sealmc.swe3tie.sealcore.core.ui.GuiStyle;
 import sealmc.swe3tie.sealcore.modules.economy.util.MoneyFormat;
 
 import java.util.ArrayList;
@@ -312,7 +313,7 @@ public final class GuiConfigHelper {
 
     @NotNull
     public static String replacePlaceholders(@NotNull String text, @NotNull Map<String, String> placeholders) {
-        String result = text.replace("<accent>", "<#9CC0D9>").replace("</accent>", "</#9CC0D9>");
+        String result = GuiStyle.replaceAccent(text);
         for (Map.Entry<String, String> entry : placeholders.entrySet()) {
             String val = entry.getValue();
             String key = entry.getKey();
