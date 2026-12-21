@@ -247,16 +247,16 @@ public record SecurityConfig(
      */
     @NotNull
     public BlockResult evaluate(@Nullable String rawCommand) {
-        ParsedCommand parsed = parseCommandInput(rawCommand);
+        SecurityCommandParser.ParsedCommand parsed = parseCommandInput(rawCommand);
         if (parsed == null) {
             return BlockResult.ALLOWED;
         }
 
-        if (parsed.namespace != null && this.blockNamespaces.enabled()) {
-            boolean nsAllowed = this.blockNamespaces.allowedNamespaces().contains(parsed.namespace)
-                || this.hasExplicitNamespaceAllow(parsed.normalizedLine, parsed.firstToken);
+        if (parsed.namespace() != null && this.blockNamespaces.enabled()) {
+            boolean nsAllowed = this.blockNamespaces.allowedNamespaces().contains(parsed.namespace())
+                || this.hasExplicitNamespaceAllow(parsed.normalizedLine(), parsed.firstToken());
             if (!nsAllowed) {
-                return new BlockResult(BlockReason.NAMESPACE, parsed.firstToken, parsed.bareToken, null);
+                return new BlockResult(BlockReason.NAMESPACE, parsed.firstToken(), parsed.bareToken(), null);
             }
         }
 
@@ -265,10 +265,10 @@ public record SecurityConfig(
 
         if (this.mode == Mode.WHITELIST) {
             if (bestAllowed == null) {
-                return new BlockResult(BlockReason.COMMAND, parsed.firstToken, parsed.bareToken, null);
+                return new BlockResult(BlockReason.COMMAND, parsed.firstToken(), parsed.bareToken(), null);
             }
             if (bestBlocked != null && bestBlocked.specificity() >= bestAllowed.specificity()) {
-                return new BlockResult(BlockReason.COMMAND, parsed.firstToken, parsed.bareToken, bestBlocked.pattern());
+                return new BlockResult(BlockReason.COMMAND, parsed.firstToken(), parsed.bareToken(), bestBlocked.pattern());
             }
             return BlockResult.ALLOWED;
         }
@@ -279,7 +279,7 @@ public record SecurityConfig(
         if (bestAllowed != null && bestAllowed.specificity() >= bestBlocked.specificity()) {
             return BlockResult.ALLOWED;
         }
-        return new BlockResult(BlockReason.COMMAND, parsed.firstToken, parsed.bareToken, bestBlocked.pattern());
+        return new BlockResult(BlockReason.COMMAND, parsed.firstToken(), parsed.bareToken(), bestBlocked.pattern());
     }
 
     /**
@@ -328,17 +328,17 @@ public record SecurityConfig(
         if (this.tabComplete.blockAllTabComplete()) return true;
         if (rawBuffer == null || rawBuffer.isEmpty()) return false;
 
-        String stripped = stripSingleLeadingSlashAndSpaces(rawBuffer);
+        String stripped = SecurityCommandParser.stripSingleLeadingSlashAndSpaces(rawBuffer);
         if (stripped.isEmpty()) {
             return false;
         }
 
-        boolean hasArgs = hasWhitespace(stripped);
+        boolean hasArgs = SecurityCommandParser.hasWhitespace(stripped);
         if (hasArgs) {
             if (this.evaluate(rawBuffer).blocked()) {
                 return true;
             }
-            ParsedCommand parsed = parseCommandInput(rawBuffer);
+            SecurityCommandParser.ParsedCommand parsed = parseCommandInput(rawBuffer);
             return parsed != null && this.findBestMatch(this.tabComplete.blockedTabCommands(), parsed) != null;
         }
 
@@ -358,8 +358,8 @@ public record SecurityConfig(
 
     public static boolean hasArgumentContext(@Nullable String rawBuffer) {
         if (rawBuffer == null || rawBuffer.isEmpty()) return false;
-        String stripped = stripSingleLeadingSlashAndSpaces(rawBuffer);
-        return hasWhitespace(stripped);
+        return SecurityCommandParser.hasWhitespace(
+            SecurityCommandParser.stripSingleLeadingSlashAndSpaces(rawBuffer));
     }
 
     @Nullable
@@ -396,12 +396,12 @@ public record SecurityConfig(
     }
 
     @Nullable
-    private CommandRule findBestMatch(@NotNull List<CommandRule> rules, @NotNull ParsedCommand parsed) {
+    private CommandRule findBestMatch(@NotNull List<CommandRule> rules, @NotNull SecurityCommandParser.ParsedCommand parsed) {
         CommandRule best = null;
         for (CommandRule rule : rules) {
-            boolean matched = rule.matches(parsed.normalizedLine, parsed.firstToken);
-            if (!matched && parsed.bareToken != null && !rule.hasNamespace()) {
-                matched = rule.matches(parsed.bareLine, parsed.bareToken);
+            boolean matched = rule.matches(parsed.normalizedLine(), parsed.firstToken());
+            if (!matched && parsed.bareToken() != null && !rule.hasNamespace()) {
+                matched = rule.matches(parsed.bareLine(), parsed.bareToken());
             }
             if (matched && (best == null || rule.specificity() > best.specificity())) {
                 best = rule;
@@ -430,32 +430,9 @@ public record SecurityConfig(
         return best;
     }
 
-    private record ParsedCommand(
-        @NotNull String normalizedLine,
-        @NotNull String firstToken,
-        @Nullable String namespace,
-        @Nullable String bareToken,
-        @Nullable String bareLine
-    ) {
-    }
-
     @Nullable
-    static ParsedCommand parseCommandInput(@Nullable String rawInput) {
-        String normalizedLine = normalizeCommandText(rawInput);
-        if (normalizedLine.isEmpty()) return null;
-
-        int space = normalizedLine.indexOf(' ');
-        String firstToken = space < 0 ? normalizedLine : normalizedLine.substring(0, space);
-        String rest = space < 0 ? "" : normalizedLine.substring(space);
-
-        int colon = firstToken.indexOf(':');
-        if (colon >= 0) {
-            String ns = firstToken.substring(0, colon);
-            String bare = firstToken.substring(colon + 1);
-            String bareLine = bare + rest;
-            return new ParsedCommand(normalizedLine, firstToken, ns, bare, bareLine);
-        }
-        return new ParsedCommand(normalizedLine, firstToken, null, null, null);
+    static SecurityCommandParser.ParsedCommand parseCommandInput(@Nullable String rawInput) {
+        return SecurityCommandParser.parse(rawInput);
     }
 
     /**
@@ -464,52 +441,7 @@ public record SecurityConfig(
      */
     @NotNull
     public static String normalizeCommandText(@Nullable String raw) {
-        if (raw == null || raw.isBlank()) return "";
-        String s = stripSingleLeadingSlashAndSpaces(raw);
-        if (s.isEmpty()) return "";
-
-        StringBuilder sb = new StringBuilder(s.length());
-        boolean prevSpace = false;
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (Character.isWhitespace(c)) {
-                if (!prevSpace) {
-                    sb.append(' ');
-                    prevSpace = true;
-                }
-            } else {
-                sb.append(Character.toLowerCase(c));
-                prevSpace = false;
-            }
-        }
-        int len = sb.length();
-        if (len > 0 && sb.charAt(len - 1) == ' ') {
-            sb.setLength(len - 1);
-        }
-        return sb.toString();
-    }
-
-    @NotNull
-    private static String stripSingleLeadingSlashAndSpaces(@NotNull String raw) {
-        int i = 0;
-        int len = raw.length();
-        while (i < len && Character.isWhitespace(raw.charAt(i))) {
-            i++;
-        }
-        if (i < len && raw.charAt(i) == '/') {
-            i++;
-        }
-        while (i < len && Character.isWhitespace(raw.charAt(i))) {
-            i++;
-        }
-        return raw.substring(i);
-    }
-
-    private static boolean hasWhitespace(@NotNull String text) {
-        for (int i = 0; i < text.length(); i++) {
-            if (Character.isWhitespace(text.charAt(i))) return true;
-        }
-        return false;
+        return SecurityCommandParser.normalizeCommandText(raw);
     }
 
     @NotNull
