@@ -4,7 +4,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.WorldBorder;
@@ -16,12 +15,10 @@ import sealmc.swe3tie.sealcore.core.teleport.WarmupService;
 
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -33,22 +30,9 @@ import java.util.logging.Level;
  */
 public final class RtpService {
 
-    private static final int[][] CHUNK_OFFSETS_OVERWORLD = {
-        {3, 3},
-        {11, 3},
-        {3, 11},
-        {11, 11}
-    };
-
-    private static final int[][] CHUNK_OFFSETS_SPARSE = {
-        {2, 2}, {10, 2},
-        {6, 6}, {14, 6},
-        {2, 10}, {10, 10},
-        {6, 14}, {14, 14}
-    };
-
     private final RtpModule module;
     private final SealCore core;
+    private final RtpSpotFinder spotFinder;
     private final RtpSpotCache cache = new RtpSpotCache();
     private final AtomicLong cacheEpoch = new AtomicLong();
     private final Map<RtpDimension, AtomicInteger> inFlightProbes = new EnumMap<>(RtpDimension.class);
@@ -57,6 +41,7 @@ public final class RtpService {
     public RtpService(@NotNull RtpModule module) {
         this.module = module;
         this.core = module.core();
+        this.spotFinder = new RtpSpotFinder(module);
         for (RtpDimension dim : RtpDimension.values()) {
             this.inFlightProbes.put(dim, new AtomicInteger());
         }
@@ -64,36 +49,20 @@ public final class RtpService {
 
     @Nullable
     public World resolveWorld(@NotNull RtpDimension dim) {
-        RtpConfig cfg = this.module.rtpConfig();
-        RtpConfig.DimensionConfig dimCfg = cfg.dimension(dim);
-        if (!dimCfg.enabled()) return null;
-
-        if (dim == RtpDimension.THE_END && !Bukkit.getAllowEnd()) return null;
-        if (dim == RtpDimension.NETHER && !Bukkit.getAllowNether()) return null;
-
-        if (dimCfg.worldName().isBlank()) return null;
-        return Bukkit.getWorld(dimCfg.worldName());
+        return this.spotFinder.resolveWorld(dim);
     }
 
     public boolean isAccessible(@NotNull RtpDimension dim) {
-        return this.resolveWorld(dim) != null;
+        return this.spotFinder.isAccessible(dim);
     }
 
     @NotNull
     public RtpCoordinates.BorderBounds liveBounds(@NotNull World world) {
-        WorldBorder border = world.getWorldBorder();
-        Location center = border.getCenter();
-        return new RtpCoordinates.BorderBounds(center.getX(), center.getZ(), border.getSize() / 2.0);
+        return this.spotFinder.liveBounds(world);
     }
 
     public boolean isInsideLiveBorder(@NotNull World world, int x, int z) {
-        RtpConfig cfg = this.module.rtpConfig();
-        double bx = x + 0.5;
-        double bz = z + 0.5;
-        if (!this.liveBounds(world).isInside(bx, bz, cfg.borderMargin(), cfg.maxRadius())) {
-            return false;
-        }
-        return world.getWorldBorder().isInside(new Location(world, bx, 64.0, bz));
+        return this.spotFinder.isInsideLiveBorder(world, x, z);
     }
 
     public void tickRefill() {
@@ -277,7 +246,7 @@ public final class RtpService {
                             return;
                         }
                         if (this.isInsideLiveBorder(world, spot.x(), spot.z())
-                            && RtpCoordinates.isSafeSpot(dim, worldColumn(world), spot.x(), spot.y(), spot.z())) {
+                            && RtpCoordinates.isSafeSpot(dim, RtpSpotFinder.worldColumn(world), spot.x(), spot.y(), spot.z())) {
                             // Refresh cached timestamp so if warmup is cancelled, the just-verified spot stays fresh.
                             RtpSpotCache.CachedSpot verified = new RtpSpotCache.CachedSpot(
                                 spot.worldName(), spot.x(), spot.y(), spot.z(), System.currentTimeMillis()
@@ -311,12 +280,7 @@ public final class RtpService {
         }
 
         RtpConfig cfg = this.module.rtpConfig();
-        RtpCoordinates.BlockXZ sample = this.liveBounds(world).sampleRandom(
-            ThreadLocalRandom.current(),
-            cfg.minRadius(),
-            cfg.borderMargin(),
-            cfg.maxRadius()
-        );
+        RtpCoordinates.BlockXZ sample = this.spotFinder.sampleBlock(world);
         int cx = sample.x() >> 4;
         int cz = sample.z() >> 4;
 
@@ -338,7 +302,7 @@ public final class RtpService {
                             target.complete(null);
                             return;
                         }
-                        RtpSpotCache.CachedSpot spot = this.findSafeSpotInChunk(dim, world, cx, cz);
+                        RtpSpotCache.CachedSpot spot = this.spotFinder.findSafeSpotInChunk(dim, world, cx, cz);
                         if (spot != null) {
                             this.completeOrReclaim(dim, spot, target, cancelled, spotReclaimed);
                         } else {
@@ -497,12 +461,7 @@ public final class RtpService {
             return;
         }
 
-        RtpCoordinates.BlockXZ sample = this.liveBounds(world).sampleRandom(
-            ThreadLocalRandom.current(),
-            cfg.minRadius(),
-            cfg.borderMargin(),
-            cfg.maxRadius()
-        );
+        RtpCoordinates.BlockXZ sample = this.spotFinder.sampleBlock(world);
         int cx = sample.x() >> 4;
         int cz = sample.z() >> 4;
 
@@ -518,7 +477,7 @@ public final class RtpService {
                         boolean handedOff = false;
                         try {
                             if (!this.module.isActive() || epoch != this.cacheEpoch.get()) return;
-                            RtpSpotCache.CachedSpot spot = this.findSafeSpotInChunk(dim, world, cx, cz);
+                            RtpSpotCache.CachedSpot spot = this.spotFinder.findSafeSpotInChunk(dim, world, cx, cz);
                             if (spot != null) {
                                 this.cache.offer(dim, spot, this.module.rtpConfig().cache().sizePerDimension());
                             } else if (attempt + 1 < maxAttempts) {
@@ -538,50 +497,6 @@ public final class RtpService {
         } catch (Throwable t) {
             counter.decrementAndGet();
         }
-    }
-
-    @Nullable
-    private RtpSpotCache.CachedSpot findSafeSpotInChunk(@NotNull RtpDimension dim, @NotNull World world, int cx, int cz) {
-        RtpConfig cfg = this.module.rtpConfig();
-        RtpConfig.DimensionConfig dimCfg = cfg.dimension(dim);
-        int minY = Math.max(world.getMinHeight() + 1, dimCfg.minY());
-        int maxY = Math.min(world.getMaxHeight() - 2, dimCfg.maxY());
-        if (maxY < minY) return null;
-
-        int[][] offsets = dim == RtpDimension.OVERWORLD ? CHUNK_OFFSETS_OVERWORLD : CHUNK_OFFSETS_SPARSE;
-        RtpCoordinates.BlockColumn col = worldColumn(world);
-        int baseX = cx << 4;
-        int baseZ = cz << 4;
-        int startIdx = ThreadLocalRandom.current().nextInt(offsets.length);
-        long now = System.currentTimeMillis();
-
-        for (int i = 0; i < offsets.length; i++) {
-            int[] offset = offsets[(startIdx + i) % offsets.length];
-            int bx = baseX + offset[0];
-            int bz = baseZ + offset[1];
-            if (!this.isInsideLiveBorder(world, bx, bz)) continue;
-
-            OptionalInt safeY = RtpCoordinates.findSafeY(dim, col, bx, bz, minY, maxY);
-            if (safeY.isPresent()) {
-                return new RtpSpotCache.CachedSpot(world.getName(), bx, safeY.getAsInt(), bz, now);
-            }
-        }
-        return null;
-    }
-
-    @NotNull
-    private static RtpCoordinates.BlockColumn worldColumn(@NotNull World world) {
-        return new RtpCoordinates.BlockColumn() {
-            @Override
-            public @NotNull Material materialAt(int x, int y, int z) {
-                return world.getBlockAt(x, y, z).getType();
-            }
-
-            @Override
-            public int highestSolidY(int x, int z) {
-                return world.getHighestBlockYAt(x, z);
-            }
-        };
     }
 
     private void sendErrorWithSound(@NotNull Player player, @NotNull String key, @NotNull TagResolver... resolvers) {
