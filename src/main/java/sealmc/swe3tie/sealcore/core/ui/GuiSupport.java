@@ -5,6 +5,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
 
 import java.util.function.Consumer;
@@ -35,7 +36,7 @@ public final class GuiSupport {
     public static <T extends InventoryHolder> void closeAll(
         @NotNull SealCore core,
         @NotNull Class<T> holderClass,
-        @javax.annotation.Nullable Consumer<T> beforeClose
+        @Nullable Consumer<T> beforeClose
     ) {
         for (Player player : Bukkit.getOnlinePlayers()) {
             Runnable close = () -> {
