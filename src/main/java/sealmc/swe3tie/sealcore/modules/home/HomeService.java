@@ -15,6 +15,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
+import sealmc.swe3tie.sealcore.core.permission.PermissionLimitResolver;
 import sealmc.swe3tie.sealcore.core.teleport.WarmupService;
 import sealmc.swe3tie.sealcore.modules.team.TeamModule;
 
@@ -71,17 +72,13 @@ public final class HomeService implements Listener {
         boolean hasWildcardOrAdmin,
         @NotNull IntPredicate hasSlotPermission
     ) {
-        int clampedMax = Math.clamp(maxSlots, 1, HomeConfig.MAX_SLOTS_CAP);
-        int clampedDefault = Math.clamp(defaultLimit, 1, clampedMax);
-        if (hasWildcardOrAdmin) {
-            return clampedMax;
-        }
-        for (int slot = clampedMax; slot >= 1; slot--) {
-            if (hasSlotPermission.test(slot)) {
-                return slot;
-            }
-        }
-        return clampedDefault;
+        return PermissionLimitResolver.resolve(
+            defaultLimit,
+            Math.clamp(maxSlots, 1, HomeConfig.MAX_SLOTS_CAP),
+            1,
+            hasWildcardOrAdmin,
+            hasSlotPermission
+        );
     }
 
     public boolean setHomeSlot(@NotNull Player player, int slot) {

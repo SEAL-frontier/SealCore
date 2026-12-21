@@ -21,6 +21,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
+import sealmc.swe3tie.sealcore.core.permission.PermissionLimitResolver;
 import sealmc.swe3tie.sealcore.core.teleport.WarmupService;
 import sealmc.swe3tie.sealcore.modules.team.TeamData.TeamHome;
 import sealmc.swe3tie.sealcore.modules.team.TeamData.TeamMember;
@@ -634,17 +635,13 @@ public final class TeamService implements Listener {
         boolean hasWildcardOrAdmin,
         @NotNull IntPredicate hasSizePerm
     ) {
-        int clampedCap = Math.clamp(cap, 2, 100);
-        int clampedDef = Math.clamp(defaultMax, 2, clampedCap);
-        if (hasWildcardOrAdmin) {
-            return clampedCap;
-        }
-        for (int size = clampedCap; size >= 2; size--) {
-            if (hasSizePerm.test(size)) {
-                return size;
-            }
-        }
-        return clampedDef;
+        return PermissionLimitResolver.resolve(
+            defaultMax,
+            Math.clamp(cap, 2, 100),
+            2,
+            hasWildcardOrAdmin,
+            hasSizePerm
+        );
     }
 
     @NotNull

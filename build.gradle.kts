@@ -57,6 +57,37 @@ dependencies {
     testCompileOnly("com.github.retrooper:packetevents-spigot:2.14.0")
 }
 
+/**
+ * Numeric permission tiers declared in `paper-plugin.yml`, generated from one source of truth so the
+ * wildcard `children:` entry and the individual `default: false` nodes can never disagree.
+ * Each entry is `<permission prefix> to <highest tier>`.
+ */
+val limitPermissionTiers = linkedMapOf(
+    "sealcore.home.limit." to 10,
+    "sealcore.auction.limit." to 26,
+    "sealcore.order.limit." to 27,
+)
+
+fun generatedLimitPermissions(): String = buildString {
+    limitPermissionTiers.forEach { (prefix, maxTier) ->
+        val subject = when {
+            prefix.startsWith("sealcore.home.") -> "home slot"
+            prefix.startsWith("sealcore.auction.") -> "auction listing"
+            else -> "buy order"
+        }
+        appendLine("  ${prefix}*:")
+        appendLine("    description: Unlock all $maxTier $subject slots.")
+        appendLine("    default: op")
+        appendLine("    children:")
+        appendLine("      ${prefix}$maxTier: true")
+        for (tier in 1..maxTier) {
+            appendLine("  ${prefix}$tier:")
+            appendLine("    description: Allow up to $tier $subject" + (if (tier == 1) "." else "s."))
+            appendLine("    default: false")
+        }
+    }
+}
+
 /** `<version>+<branch>.<commit>` so the server reports exactly which commit is running. */
 fun gitOutput(vararg args: String): String? = try {
     val out = ByteArrayOutputStream()
@@ -84,6 +115,7 @@ tasks {
         val props = mapOf(
             "version" to fullVersion,
             "libraries" to runtimeLibraries.joinToString("\n"),
+            "limitPermissions" to generatedLimitPermissions(),
         )
         inputs.properties(props)
         filesMatching(listOf("paper-plugin.yml", "sealcore-libraries.txt")) {

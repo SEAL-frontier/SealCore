@@ -12,6 +12,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
+import sealmc.swe3tie.sealcore.core.permission.PermissionLimitResolver;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.hook.economy.CurrencyService;
 import sealmc.swe3tie.sealcore.modules.economy.util.MoneyFormat;
@@ -170,16 +171,12 @@ public final class OrderService {
 
     public int resolveLimit(@NotNull Player player) {
         OrderConfig cfg = this.module.orderConfig();
-        int maxCap = cfg.maxLimit();
-        if (player.hasPermission("sealcore.order.limit.*") || player.hasPermission("sealcore.admin")) {
-            return maxCap;
-        }
-        for (int limit = maxCap; limit >= 1; limit--) {
-            if (player.hasPermission(OrderConfig.LIMIT_PERMISSION_PREFIX + limit)) {
-                return limit;
-            }
-        }
-        return cfg.defaultLimit();
+        return PermissionLimitResolver.resolve(
+            cfg.defaultLimit(),
+            cfg.maxLimit(),
+            player::hasPermission,
+            OrderConfig.LIMIT_PERMISSION_PREFIX
+        );
     }
 
     @NotNull
