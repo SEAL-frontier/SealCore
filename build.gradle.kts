@@ -8,6 +8,8 @@ plugins {
 val paperApiVersion = property("paperApiVersion").toString()
 val testPaperVersion = property("testPaperVersion").toString()
 val testFoliaVersion = property("testFoliaVersion").toString()
+// Override with -PexcellentEconomyVersion=... when testing a local ExcellentEconomy fork.
+val excellentEconomyVersion = providers.gradleProperty("excellentEconomyVersion").getOrElse("2.8.0")
 
 group = "sealmc.swe3tie"
 version = "0.1.0-SNAPSHOT"
@@ -30,14 +32,18 @@ repositories {
     maven("https://repo.nightexpressdev.com/releases")
     maven("https://repo.extendedclip.com/releases/")
     maven("https://repo.codemc.io/repository/maven-releases/")
-    mavenLocal() // forked ExcellentEconomy (2.8.0-sealcore.N) is published here
+    // A forked ExcellentEconomy (2.8.0-sealcore.N) can be published to mavenLocal(). Opt-in only, so clean
+    // builds and CI can never silently resolve a stale local jar: -PuseLocalExcellentEconomy=true
+    if (providers.gradleProperty("useLocalExcellentEconomy").map(String::toBoolean).getOrElse(false)) {
+        mavenLocal()
+    }
 }
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:$paperApiVersion")
 
     // Soft hooks. Never shaded; each is only touched when the plugin is present.
-    compileOnly("su.nightexpress.excellenteconomy:ExcellentEconomy:2.8.0")
+    compileOnly("su.nightexpress.excellenteconomy:ExcellentEconomy:$excellentEconomyVersion")
     compileOnly("su.nightexpress.nightcore:main:2.16.6")
     compileOnly("me.clip:placeholderapi:2.12.2")
     compileOnly("com.github.retrooper:packetevents-spigot:2.14.0")

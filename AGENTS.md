@@ -2,7 +2,7 @@
 
 SealCore is an all-in-one Economy SMP plugin (`sealmc.swe3tie.sealcore`) targeting both **Paper and Folia** from a single jar (`folia-supported: true`).
 
-For deeper reference on design patterns and roadmap context, see [CLAUDE.md](CLAUDE.md) and [README.md](README.md) (note: where prose differs from config/code below, trust config/code).
+This file is the canonical specification for the repository. [README.md](README.md) covers player-facing features and setup; where prose differs from config/code below, trust config/code.
 
 ## Build, Test & Run Commands
 
