@@ -7,6 +7,9 @@ import sealmc.swe3tie.sealcore.core.command.SealCommand;
 import sealmc.swe3tie.sealcore.core.config.ConfigException;
 import sealmc.swe3tie.sealcore.core.config.ConfigService;
 import sealmc.swe3tie.sealcore.core.config.CoreSettings;
+import sealmc.swe3tie.sealcore.core.cuboid.CuboidStore;
+import sealmc.swe3tie.sealcore.core.cuboid.SpawnProtectionListener;
+import sealmc.swe3tie.sealcore.core.cuboid.SpawnEntityFreeze;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.hook.HookManager;
 import sealmc.swe3tie.sealcore.core.lang.LangService;
@@ -24,6 +27,7 @@ import sealmc.swe3tie.sealcore.modules.messages.MessagesModule;
 import sealmc.swe3tie.sealcore.modules.misc.MiscModule;
 import sealmc.swe3tie.sealcore.modules.rtp.RtpModule;
 import sealmc.swe3tie.sealcore.modules.security.SecurityModule;
+import sealmc.swe3tie.sealcore.modules.shards.ShardsModule;
 import sealmc.swe3tie.sealcore.modules.team.TeamModule;
 import sealmc.swe3tie.sealcore.modules.teleport.TeleportModule;
 import java.util.logging.Level;
@@ -39,6 +43,8 @@ public final class SealCore extends JavaPlugin {
     private StorageService storage;
     private HookManager hooks;
     private CommandService commands;
+    private CuboidStore cuboids;
+    private SpawnEntityFreeze spawnFreeze;
     private WarmupService warmup;
     private VirtualSignService virtualSign;
     private ModuleManager modules;
@@ -64,6 +70,12 @@ public final class SealCore extends JavaPlugin {
                 throw new IllegalStateException("ExcellentEconomy is required (hooks.excellent-economy.required) but is not available");
             }
 
+            this.cuboids = new CuboidStore(this.config.dataFolder().resolve("cuboids.yml"));
+            this.cuboids.load();
+            this.getServer().getPluginManager().registerEvents(new SpawnProtectionListener(this.cuboids), this);
+            this.spawnFreeze = new SpawnEntityFreeze(this);
+            this.spawnFreeze.start();
+
             this.commands = new CommandService(this);
             this.commands.install();
             new SealCommand(this).register(this.commands);
@@ -85,6 +97,7 @@ public final class SealCore extends JavaPlugin {
             this.modules.register(new OrderModule(this));
             this.modules.register(new MessagesModule(this));
             this.modules.register(new MiscModule(this));
+            this.modules.register(new ShardsModule(this));
             this.modules.register(new SecurityModule(this));
             this.modules.freeze();
             this.modules.sync();
@@ -107,6 +120,9 @@ public final class SealCore extends JavaPlugin {
         });
         runShutdownStep("modules", () -> {
             if (this.modules != null) this.modules.disableAll();
+        });
+        runShutdownStep("spawnFreeze", () -> {
+            if (this.spawnFreeze != null) this.spawnFreeze.stop();
         });
         runShutdownStep("scheduler", () -> {
             if (this.scheduler != null) this.scheduler.cancelAll();
@@ -136,6 +152,7 @@ public final class SealCore extends JavaPlugin {
         synchronized (this.reloadLock) {
             CoreSettings nextSettings = this.config.previewLoad();
             this.lang.load(nextSettings);
+            this.cuboids.load();
             this.config.commit(nextSettings);
             this.hooks.enable(nextSettings);
             try {
@@ -180,6 +197,11 @@ public final class SealCore extends JavaPlugin {
     @NotNull
     public CommandService commands() {
         return this.commands;
+    }
+
+    @NotNull
+    public CuboidStore cuboids() {
+        return this.cuboids;
     }
 
     @NotNull

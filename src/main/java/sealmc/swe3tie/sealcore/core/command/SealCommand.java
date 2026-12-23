@@ -12,8 +12,10 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.config.ConfigException;
+import sealmc.swe3tie.sealcore.core.cuboid.CuboidCommand;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.module.SealModule;
+import sealmc.swe3tie.sealcore.modules.shards.mythic.ToolCommand;
 import sealmc.swe3tie.sealcore.modules.teleport.TeleportModule;
 import sealmc.swe3tie.sealcore.modules.teleport.warp.WarpSubmodule;
 
@@ -42,10 +44,14 @@ public final class SealCommand {
             || sender.hasPermission(BASE + ".reload")
             || sender.hasPermission(BASE + ".debug")
             || sender.hasPermission(BASE + ".module")
+            || sender.hasPermission(BASE + ".mythic_tools")
+            || sender.hasPermission(BASE + ".cuboid")
             || sender.hasPermission(BASE + ".warp");
     }
 
     public void register(@NotNull CommandService commands) {
+        CuboidCommand cuboid = new CuboidCommand(this.core);
+        this.core.getServer().getPluginManager().registerEvents(cuboid, this.core);
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("sealcore")
             .executes(ctx -> this.executeRoot(ctx.getSource().getSender()))
             .then(Commands.literal("version")
@@ -56,6 +62,8 @@ public final class SealCommand {
             .then(Commands.literal("debug")
                 .requires(s -> isAdmin(s.getSender()) || s.getSender().hasPermission(BASE + ".debug"))
                 .executes(ctx -> this.debug(ctx.getSource().getSender())))
+            .then(cuboid.node())
+            .then(new ToolCommand(this.core).node())
             .then(this.moduleNode())
             .then(this.warpNode());
 

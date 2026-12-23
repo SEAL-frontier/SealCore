@@ -34,6 +34,7 @@ permissions:
       sealcore.command.reload: true
       sealcore.command.module: true
       sealcore.command.debug: true
+      sealcore.command.mythic_tools: true
       sealcore.economy.pay.bypass: true
       sealcore.economy.balance: true
       sealcore.economy.balance.others: true
@@ -51,6 +52,7 @@ permissions:
       sealcore.teleport.tpa.bypass: true
       sealcore.teleport.warp: true
       sealcore.command.warp: true
+      sealcore.command.cuboid: true
       sealcore.home: true
       sealcore.home.sethome: true
       sealcore.home.delhome: true
@@ -78,6 +80,9 @@ permissions:
     default: op
   sealcore.command.module:
     description: Allow listing, enabling, disabling, and reloading modules at runtime.
+    default: op
+  sealcore.command.mythic_tools:
+    description: Grant Amethyst Mythic Tools.
     default: op
   sealcore.command.debug:
     description: Allow viewing SealCore diagnostics via /sealcore debug.
@@ -133,6 +138,9 @@ permissions:
   sealcore.teleport.warp:
     description: Allow teleporting to warps via /warp.
     default: true
+  sealcore.command.cuboid:
+    description: Select and set cuboids via /sealcore cuboid.
+    default: op
   sealcore.command.warp:
     description: Manage server warps via /sealcore warp.
     default: op

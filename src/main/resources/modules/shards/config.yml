@@ -1,0 +1,29 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Cấu hình module shards                            │
+# ╰──────────────────────────────────────────────────────────────╯
+config-version: 1
+
+# ID đã ánh xạ trong hooks.excellent-economy.currencies; cần tạo tiền tệ trong ExcellentEconomy.
+currency: shards
+
+passive:
+  # Thưởng độc lập với vùng AFK, chỉ cho rank tương ứng; rank cao nhất được ưu tiên.
+  plus-interval-seconds: 60
+  spark-interval-seconds: 45
+  prime-interval-seconds: 30
+
+afk:
+  # Mỗi lần đủ thời gian nhận đúng 1 shard. Rời vùng hoặc thoát game đặt lại bộ đếm.
+  # Chỉ rank Plus trở lên mới nhận shard AFK.
+  default-interval-seconds: 60
+  # Chu kỳ riêng cho Plus/Spark/Prime; rank cao nhất được ưu tiên.
+  rank-intervals-seconds:
+    plus: 45
+    spark: 45
+    prime: 30
+
+mythic-tools:
+  # Trừ một lượt khi rương không có vật phẩm bán được.
+  consume-empty-sale: true
+  # Xóa bản trùng UUID sau bản đầu tiên trong cùng túi đồ người chơi.
+  remove-player-duplicates: false

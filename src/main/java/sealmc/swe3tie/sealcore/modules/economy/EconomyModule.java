@@ -5,6 +5,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
+import sealmc.swe3tie.sealcore.modules.shards.mythic.MythicTools;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.config.ConfigException;
 import org.bukkit.configuration.ConfigurationSection;
@@ -41,7 +42,7 @@ public final class EconomyModule extends SealModule {
 
     private static final List<String> BUNDLED_SHOP_CATEGORIES = List.of("end", "nether", "gear", "food", "shards");
 
-    private final ItemPriceService priceService = new ItemPriceService();
+    private final ItemPriceService priceService = new ItemPriceService(new org.bukkit.NamespacedKey(core, MythicTools.ID_KEY));
     private final YamlFile pricesFile = this.resolveFile("prices.yml", List.of("prices"));
     private final YamlFile sellGuiFile = this.resolveGuiFile("sell-gui.yml");
     private final YamlFile multiplierGuiFile = this.resolveGuiFile("sell-multiplier.yml");

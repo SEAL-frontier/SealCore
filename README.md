@@ -33,6 +33,7 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 - **📦 Order (`order`)** — SQL-backed `/order` (`/donhang`) 6-row buy-order board (sort, category filter, virtual-sign/chat search, item & paginated enchantment pickers, delivery staging GUI, claim GUI, up to 27 own orders).
 - **💬 Messages (`messages`)** — Private messaging (`/msg`, `/r`) with cached LuckPerms/PlaceholderAPI formatting safe for Folia & async chat.
 - **🧰 Misc (`misc`)** — `/discord` invite link, `/guide` (`/huongdan`) 1-based GUI, and `/rank` store GUI purchasing ranks with Coins (`parent add`).
+- **⭐ Shards (`shards`)** — AFK currency rewards and [Amethyst Mythic Tools](docs/amethyst-tools.md).
 - **🛡️ Security (`security`)** — Configurable blacklist/whitelist command blocker, namespace (`plugin:cmd`) filtering, tab-completion hiding, and denied feedback.
 - **⚙️ Core Engine** — Paper & Folia native scheduling, shared teleport warmup & virtual sign service, runtime module/submodule toggles (`/sealcore reload`), auto-merging versioned YAML configs (`config-version: 1`), `vi.yml` (default) / `en.yml` (fallback) MiniMessage localization, and `PluginLoader` library resolution.
 
@@ -51,7 +52,7 @@ Every gameplay system lives in an isolated, runtime-toggleable module with unifi
 - [x] **messages** — Private messaging (`/msg`, `/r`) with async-safe prefix/PAPI caching
 - [x] **misc** — `/discord`, `/guide` (`/huongdan`), `/rank` coin store
 - [x] **security** — Command & namespace blocking, tab-complete filtering
-- [ ] **shards** — AFK shard rewards & custom Amethyst gear
+- [x] **shards** — AFK shard rewards and Amethyst Mythic Tools
 - [ ] **bounty** — Player bounty hunting system
 - [ ] **duel** — 1v1 PvP arenas with optional item stakes
 - [ ] **stats** — Survival statistics & leaderboards

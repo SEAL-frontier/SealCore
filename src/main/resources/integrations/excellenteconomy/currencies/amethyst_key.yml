@@ -1,0 +1,23 @@
+# Tiền tệ chìa khóa mua bằng shard trong /shop; sao chép vào currencies/ của ExcellentEconomy.
+Name: 'Amethyst Key'
+Symbol: '⚿'
+Prefix: 'Amethyst Key'
+Command_Aliases: amethyst_key
+Format: '%amount% %currency_symbol%'
+Format_Short: '%amount% %currency_symbol%'
+Icon:
+  Material: minecraft:tripwire_hook
+  Lore: []
+Column_Name: amethyst_key
+Synchronized: false
+Permission_Required: false
+Decimal: false
+Start_Value: 0.0
+Max_Value: -1.0
+Transfer_Allowed: false
+Transfer_Min_Amount: 1.0
+Exchange:
+  Allowed: false
+  Rates: {}
+Leaderboard:
+  Enabled: false

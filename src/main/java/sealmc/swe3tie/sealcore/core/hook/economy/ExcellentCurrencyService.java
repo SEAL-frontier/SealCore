@@ -127,6 +127,38 @@ public final class ExcellentCurrencyService implements CurrencyService {
     }
 
     @Override
+    public boolean supportsOnlineDeposit(String key) {
+        return Bukkit.getServicesManager().load(ExcellentEconomyAPI.class) == api && exists(key);
+    }
+
+    @Override
+    public boolean depositOnline(Player player, String key, double amount, String reason) {
+        ExcellentCurrency currency = currency(key);
+        if (currency == null || !isValidPositiveFinite(amount) || currency.floorIfNeeded(amount) != amount
+            || Bukkit.getServicesManager().load(ExcellentEconomyAPI.class) != api) return false;
+        UUID id = player.getUniqueId();
+        var gate = new CompletableFuture<Void>();
+        if (playerLocks.putIfAbsent(id, gate) != null) return false;
+        try {
+            double before = api.getBalance(player, currency);
+            double expected = before + amount;
+            if (!Double.isFinite(expected) || expected <= before || currency.limitIfNeeded(expected) != expected) {
+                return false;
+            }
+            try {
+                if (api.deposit(player, currency, amount, context(reason))) return true;
+            } catch (RuntimeException error) {
+                logger.log(Level.WARNING, "Checking online balance after deposit exception for " + id, error);
+            }
+            // A provider callback can fail after the cached balance was already credited.
+            return api.getBalance(player, currency) == expected;
+        } finally {
+            gate.complete(null);
+            playerLocks.remove(id, gate);
+        }
+    }
+
+    @Override
     public @NotNull CompletableFuture<Boolean> deposit(@NotNull UUID playerId, @NotNull String key, double amount, @NotNull String reason) {
         if (!isValidPositiveFinite(amount)) return CompletableFuture.completedFuture(false);
         ExcellentCurrency currency = this.currency(key);
@@ -213,7 +245,7 @@ public final class ExcellentCurrencyService implements CurrencyService {
 
     private <T> CompletableFuture<T> serialized(@NotNull UUID playerId, @NotNull Supplier<CompletableFuture<T>> action) {
         CompletableFuture<T> result = new CompletableFuture<>();
-        this.playerLocks.compute(playerId, (id, previous) -> {
+        var installed = this.playerLocks.compute(playerId, (id, previous) -> {
             CompletableFuture<Void> prev = previous != null ? previous : CompletableFuture.completedFuture(null);
             CompletableFuture<Void> tail = prev.handle((ignored, err) -> null).thenCompose(ignored -> {
                 CompletableFuture<T> op;
@@ -234,9 +266,9 @@ public final class ExcellentCurrencyService implements CurrencyService {
                     }
                 }).handle((v, e) -> null);
             });
-            tail.whenComplete((v, e) -> this.playerLocks.remove(id, tail));
             return tail;
         });
+        installed.whenComplete((v, e) -> this.playerLocks.remove(playerId, installed));
         return result;
     }
 

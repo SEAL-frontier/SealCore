@@ -1,0 +1,82 @@
+Folia 26.2 build 7, Java 25
+ExcellentEconomy 2.8.0-sealcore.2, nightcore 2.16.6
+Mineflayer 1.21.11 through ViaVersion/ViaBackwards 5.13.2
+
+Client at x=0.5
+ToolProbe joined the game
+CONNECTED Vec3 { x: 0.5, y: 80, z: 0.5 }
+READY location
+READY pickaxe
+PASS pickaxe plane
+READY shovel
+PASS shovel plane
+READY axe
+PASS timber family
+READY sale
+Đã bán 12 vật phẩm và nhận $12.
+RegionProbe joined the game
+PASS chest sale
+READY bucket
+PASS bucket water and use
+READY offhand
+PASS offhand water and use
+READY hopper
+READY hopper-check
+PASS hopper live and expired
+READY durability
+Hãy sửa công cụ trước khi tiếp tục sử dụng.
+Hãy sửa công cụ trước khi tiếp tục sử dụng.
+PASS durability stops area operation
+READY anvil
+Hãy sửa công cụ trước khi tiếp tục sử dụng.
+STATE amethyst_pickaxe damage=2 uses=null
+READY repair-check
+READY repair-mine
+PASS anvil metadata and restored ability
+READY mending
+STATE amethyst_pickaxe damage=1830 uses=null
+READY xp
+READY repair-mine
+PASS Mending and restored ability
+ALL CHECKS PASSED
+
+Client at x=2048.5
+RegionProbe joined the game
+CONNECTED Vec3 { x: 2048.5, y: 80, z: 0.5 }
+READY location
+READY pickaxe
+PASS pickaxe plane
+READY shovel
+PASS shovel plane
+READY axe
+PASS timber family
+READY sale
+Đã bán 12 vật phẩm và nhận $12.
+PASS chest sale
+READY bucket
+PASS bucket water and use
+READY offhand
+PASS offhand water and use
+READY hopper
+READY hopper-check
+PASS hopper live and expired
+READY durability
+Hãy sửa công cụ trước khi tiếp tục sử dụng.
+Hãy sửa công cụ trước khi tiếp tục sử dụng.
+PASS durability stops area operation
+READY anvil
+Hãy sửa công cụ trước khi tiếp tục sử dụng.
+ToolProbe left the game
+STATE amethyst_pickaxe damage=2 uses=null
+READY repair-check
+READY repair-mine
+PASS anvil metadata and restored ability
+READY mending
+STATE amethyst_pickaxe damage=1830 uses=null
+READY xp
+READY repair-mine
+PASS Mending and restored ability
+ALL CHECKS PASSED
+
+Server log check: no ERROR, Exception or ownership failure matches during this run.
+Staged build: 260 tests, 0 failures, 0 errors.

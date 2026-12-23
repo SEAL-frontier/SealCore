@@ -71,7 +71,21 @@ core:
     - '<white>/sealcore reload</white> <dark_gray>-</dark_gray> <gray>reload configs and languages</gray>'
     - '<white>/sealcore module list|enable|disable|reload \<id></white> <dark_gray>-</dark_gray> <gray>manage modules</gray>'
     - '<white>/sealcore warp set|remove \<name> [alias]</white> <dark_gray>-</dark_gray> <gray>manage warps</gray>'
+    - '<white>/sealcore cuboid wand|world|create</white> <dark_gray>-</dark_gray> <gray>configure cuboids</gray>'
+    - '<white>/sealcore mythic_tools give</white> <dark_gray>-</dark_gray> <gray>grant an amethyst tool</gray>'
     - '<white>/sealcore version</white> <dark_gray>|</dark_gray> <white>/sealcore debug</white>'
+
+  # Thiết lập vùng. {WORLD} - Tên thế giới; {TYPE} - Loại vùng; {CORNER} - Góc; {POSITION} - Tọa độ.
+  cuboid:
+    wand-name: '<!italic><#9CC0D9>Cuboid wand'
+    wand-info: '<!italic><white>Left-click for corner 1, right-click for corner 2.'
+    inventory-full: '<red>Free an inventory slot first.'
+    corner: '<white>Corner {CORNER}: <#9CC0D9>{POSITION} <white>({WORLD})'
+    incomplete: '<red>Select both corners in this world with the cuboid wand first.'
+    unknown-world: '<red>World {WORLD} is not loaded.'
+    world-set: '<white>Set the entire world <#9CC0D9>{WORLD} <white>as <#9CC0D9>{TYPE}.'
+    created: '<white>Set the <#9CC0D9>{TYPE} <white>cuboid in <#9CC0D9>{WORLD}.'
+    save-failed: '<red>Could not save the cuboid. Check the console.'
 
   # Đếm ngược dịch chuyển dùng chung giữa các module (teleport, rtp, home, ...).
   warmup:
@@ -433,6 +447,48 @@ security:
   # Placeholder: {COMMAND} - Lệnh có namespace bị chặn; {PLAYER} - Tên người chơi
   namespace-denied: '<red>Command namespace syntax (<white>/{COMMAND}</white>) is not allowed.'
 
-
-
-
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: shards                                               │
+# ╰──────────────────────────────────────────────────────────────╯
+shards:
+  # {TIME} - Chu kỳ theo rank; {TIME_LEFT} - Thời gian đến lần nhận shard tiếp theo.
+  afk:
+    title: '<dark_purple>ᴀꜰᴋ'
+    subtitle: '<white>Receive 1 shard every {TIME}'
+    countdown: '<dark_purple>+1 shard <white>in <#9CC0D9>{TIME_LEFT}'
+    reward: '<dark_purple>+1 shard'
+  time:
+    minutes: '{MINUTES} min'
+    seconds: '{SECONDS} sec'
+    minutes-seconds: '{MINUTES} min {SECONDS} sec'
+  tools:
+    usage: '/sealcore mythic_tools give <player> <tool_id> <duration_or_uses>'
+    invalid: '<red>Invalid tool or amount. Use a duration like 7d or a positive use count.'
+    offline: '<red>That player is offline or unknown.'
+    granted: '<green>Gave {TOOL} to {PLAYER}.'
+    creation-failed: '<red>Could not grant this tool.'
+    repair: '<red>Repair this tool before using it again.'
+    paused: '<red>Resume the timer before using this tool.'
+    expired: '<red>Your amethyst tool expired.'
+    exhausted: '<red>Your amethyst tool ran out of uses.'
+    sold: '<green>Sold {COUNT} items for ${MONEY}.'
+    failed: '<red>Chest sale failed. Please try again.'
+    enchants: '<#aa58fc>Enchantments'
+    enchant: '<gray>  {ENCHANTMENT}'
+    time: '<gray>Time left <#aa58fc>{VALUE}'
+    uses: '<gray>Uses left <#aa58fc>{VALUE}'
+    amethyst_pickaxe:
+      name: '<#aa58fc>Amethyst Pickaxe'
+      ability: '<white>Mines a 3×3 area along the clicked face.'
+    amethyst_shovel:
+      name: '<#aa58fc>Amethyst Shovel'
+      ability: '<white>Digs a 3×3 area along the clicked face.'
+    amethyst_axe:
+      name: '<#aa58fc>Amethyst Axe'
+      ability: '<white>Fells connected wood and matching foliage.'
+    amethyst_sell_axe:
+      name: '<#aa58fc>Amethyst Sell Axe'
+      ability: '<white>Break a chest to sell eligible contents.'
+    amethyst_bucket:
+      name: '<#aa58fc>Amethyst Bucket'
+      ability: '<white>Clears water in a 3×3×3 volume.'

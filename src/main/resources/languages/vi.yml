@@ -71,7 +71,21 @@ core:
     - '<white>/sealcore reload</white> <dark_gray>-</dark_gray> <gray>tải lại cấu hình và ngôn ngữ</gray>'
     - '<white>/sealcore module list|enable|disable|reload \<id></white> <dark_gray>-</dark_gray> <gray>quản lý các module</gray>'
     - '<white>/sealcore warp set|remove \<tên> [alias]</white> <dark_gray>-</dark_gray> <gray>quản lý warp</gray>'
+    - '<white>/sealcore cuboid wand|world|create</white> <dark_gray>-</dark_gray> <gray>thiết lập vùng</gray>'
+    - '<white>/sealcore mythic_tools give</white> <dark_gray>-</dark_gray> <gray>trao công cụ thạch anh tím</gray>'
     - '<white>/sealcore version</white> <dark_gray>|</dark_gray> <white>/sealcore debug</white>'
+
+  # Thiết lập vùng. {WORLD} - Tên thế giới; {TYPE} - Loại vùng; {CORNER} - Góc; {POSITION} - Tọa độ.
+  cuboid:
+    wand-name: '<!italic><#9CC0D9>Gậy chọn vùng'
+    wand-info: '<!italic><white>Nhấp trái để chọn góc 1, nhấp phải để chọn góc 2.'
+    inventory-full: '<red>Hãy chừa một ô trống trong túi đồ.'
+    corner: '<white>Góc {CORNER}: <#9CC0D9>{POSITION} <white>({WORLD})'
+    incomplete: '<red>Hãy chọn hai góc trong cùng thế giới bằng gậy chọn vùng.'
+    unknown-world: '<red>Không tìm thấy thế giới {WORLD}.'
+    world-set: '<white>Đã đặt toàn bộ thế giới <#9CC0D9>{WORLD} <white>làm vùng <#9CC0D9>{TYPE}.'
+    created: '<white>Đã đặt vùng <#9CC0D9>{TYPE} <white>trong thế giới <#9CC0D9>{WORLD}.'
+    save-failed: '<red>Không thể lưu vùng. Hãy kiểm tra console.'
 
   # Đếm ngược dịch chuyển dùng chung giữa các module (teleport, rtp, home, ...).
   warmup:
@@ -433,6 +447,48 @@ security:
   # Placeholder: {COMMAND} - Lệnh chứa namespace bị chặn; {PLAYER} - Tên người chơi
   namespace-denied: '<red>Không được phép sử dụng cú pháp lệnh chứa dấu <white>:</white> (<white>/{COMMAND}</white>).'
 
-
-
-
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Module: shards                                               │
+# ╰──────────────────────────────────────────────────────────────╯
+shards:
+  # {TIME} - Chu kỳ theo rank; {TIME_LEFT} - Thời gian đến lần nhận shard tiếp theo.
+  afk:
+    title: '<dark_purple>ᴀꜰᴋ'
+    subtitle: '<white>Nhận 1 shard mỗi {TIME}'
+    countdown: '<dark_purple>+1 shard <white>trong <#9CC0D9>{TIME_LEFT}'
+    reward: '<dark_purple>+1 shard'
+  time:
+    minutes: '{MINUTES} phút'
+    seconds: '{SECONDS} giây'
+    minutes-seconds: '{MINUTES} phút {SECONDS} giây'
+  tools:
+    usage: '/sealcore mythic_tools give <người_chơi> <mã_công_cụ> <thời_gian_hoặc_lượt>'
+    invalid: '<red>Sai mã công cụ hoặc số lượng. Hãy nhập thời gian như 7d hoặc số lượt nguyên dương.'
+    offline: '<red>Không tìm thấy người chơi đang trực tuyến.'
+    granted: '<green>Đã trao {TOOL} cho {PLAYER}.'
+    creation-failed: '<red>Không thể trao công cụ này.'
+    repair: '<red>Hãy sửa công cụ trước khi tiếp tục sử dụng.'
+    paused: '<red>Hãy tiếp tục bộ đếm thời gian trước khi sử dụng.'
+    expired: '<red>Công cụ thạch anh tím đã hết hạn.'
+    exhausted: '<red>Công cụ thạch anh tím đã hết lượt sử dụng.'
+    sold: '<green>Đã bán {COUNT} vật phẩm và nhận ${MONEY}.'
+    failed: '<red>Không thể bán đồ trong rương. Vui lòng thử lại.'
+    enchants: '<#aa58fc>Phù phép'
+    enchant: '<gray>  {ENCHANTMENT}'
+    time: '<gray>Thời gian còn lại <#aa58fc>{VALUE}'
+    uses: '<gray>Lượt còn lại <#aa58fc>{VALUE}'
+    amethyst_pickaxe:
+      name: '<#aa58fc>ᴄúᴘ ᴛʜạᴄʜ ᴀɴʜ ᴛíᴍ'
+      ability: '<white>Đào vùng 3×3 theo mặt khối đã nhấn.'
+    amethyst_shovel:
+      name: '<#aa58fc>хẻɴɢ ᴛʜạᴄʜ ᴀɴʜ ᴛíᴍ'
+      ability: '<white>Xúc vùng 3×3 theo mặt khối đã nhấn.'
+    amethyst_axe:
+      name: '<#aa58fc>ʀìᴜ ᴛʜạᴄʜ ᴀɴʜ ᴛíᴍ'
+      ability: '<white>Chặt gỗ liền kề và tán lá cùng loại.'
+    amethyst_sell_axe:
+      name: '<#aa58fc>ʀìᴜ ѕᴇʟʟ ᴛʜạᴄʜ ᴀɴʜ ᴛíᴍ'
+      ability: '<white>Đập rương để bán vật phẩm hợp lệ bên trong.'
+    amethyst_bucket:
+      name: '<#aa58fc>хô ᴛʜạᴄʜ ᴀɴʜ ᴛíᴍ'
+      ability: '<white>Hút nước trong vùng 3×3×3.'

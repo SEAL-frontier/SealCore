@@ -89,4 +89,5 @@ modules:
   order: true
   messages: true
   misc: true
+  shards: true
   security: true

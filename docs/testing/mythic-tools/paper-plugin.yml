@@ -1,0 +1,11 @@
+name: MythicToolProbe
+version: '1.0'
+api-version: '1.21.11'
+main: test.Probe
+folia-supported: true
+dependencies:
+  server:
+    SealCore:
+      load: BEFORE
+      required: true
+      join-classpath: true
