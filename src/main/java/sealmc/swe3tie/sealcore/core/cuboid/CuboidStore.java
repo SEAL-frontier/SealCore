@@ -44,6 +44,18 @@ public final class CuboidStore {
         return contains(Type.SPAWN, block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
     }
 
+    public boolean isProtected(String world, int x, int y, int z) {
+        return contains(Type.SPAWN, world, x, y, z) || contains(Type.AFK, world, x, y, z);
+    }
+
+    boolean isProtected(Block block) {
+        return isProtected(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
+    }
+
+    boolean isProtected(Location at) {
+        return isProtected(at.getWorld().getName(), at.getBlockX(), at.getBlockY(), at.getBlockZ());
+    }
+
     public synchronized void load() throws ConfigException {
         YamlConfiguration yaml = this.file.load();
         Map<String, Map<Type, Cuboid>> next = new LinkedHashMap<>();
@@ -78,6 +90,14 @@ public final class CuboidStore {
         throw new IllegalArgumentException("Expected [x, y, z] block coordinates");
     }
 
+    public List<Cuboid> all() {
+        List<Cuboid> out = new ArrayList<>();
+        for (Map<Type, Cuboid> areas : this.worlds.values()) {
+            out.addAll(areas.values());
+        }
+        return List.copyOf(out);
+    }
+
     /** A failed write must not install a region that will vanish after a restart. */
     public synchronized void set(@NotNull Cuboid area) throws ConfigException {
         var next = new LinkedHashMap<>(this.worlds);
@@ -86,6 +106,28 @@ public final class CuboidStore {
         areas.put(area.type(), area);
         next.put(area.world(), areas);
 
+        save(next);
+        this.worlds = next;
+    }
+
+    /** Removes a cuboid for the given world and type. Returns {@code false} if no matching cuboid exists. */
+    public synchronized boolean remove(@NotNull String world, @NotNull Type type) throws ConfigException {
+        Map<Type, Cuboid> existing = this.worlds.get(world);
+        if (existing == null || !existing.containsKey(type)) return false;
+
+        var next = new LinkedHashMap<>(this.worlds);
+        var areas = new EnumMap<Type, Cuboid>(Type.class);
+        areas.putAll(existing);
+        areas.remove(type);
+        if (areas.isEmpty()) next.remove(world);
+        else next.put(world, areas);
+
+        save(next);
+        this.worlds = next;
+        return true;
+    }
+
+    private void save(@NotNull Map<String, Map<Type, Cuboid>> next) throws ConfigException {
         var entries = new ArrayList<Map<String, Object>>();
         for (var world : next.values()) {
             for (Cuboid cuboid : world.values()) {
@@ -104,6 +146,5 @@ public final class CuboidStore {
         var yaml = new YamlConfiguration();
         yaml.set("cuboids", entries);
         this.file.save(yaml);
-        this.worlds = next;
     }
 }

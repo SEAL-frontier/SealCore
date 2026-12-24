@@ -20,6 +20,7 @@ import sealmc.swe3tie.sealcore.modules.order.OrderData.BuyOrder;
 import sealmc.swe3tie.sealcore.modules.order.OrderData.DeliveredStack;
 import sealmc.swe3tie.sealcore.modules.order.OrderData.OfflineDeliveryNotification;
 import sealmc.swe3tie.sealcore.modules.order.OrderItemMatcher.DeliveryExtraction;
+import sealmc.swe3tie.sealcore.modules.stats.StatsModule;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -234,6 +235,8 @@ final class OrderLifecycleService {
                                             + " to " + deliverer.getUniqueId() + " failed!",
                                         payErr
                                     );
+                                } else if ("money".equalsIgnoreCase(currencyKey)) {
+                                    StatsModule.recordSold(this.core, deliverer.getUniqueId(), deliverer.getName(), finalPayout);
                                 }
                             });
                     }

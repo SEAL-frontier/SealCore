@@ -1,0 +1,32 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Cấu hình module discord                           │
+# ╰──────────────────────────────────────────────────────────────╯
+# Liên kết tài khoản Minecraft với Discord bằng mã xác nhận một lần.
+
+config-version: 1
+
+# [restart] Tên lệnh và alias (thay đổi yêu cầu khởi động lại server).
+commands:
+  link:
+    name: link
+    aliases:
+      - discordlink
+    permission: sealcore.discord.link
+  unlink:
+    name: unlink
+    aliases: []
+    permission: sealcore.discord.unlink
+
+# Độ dài mã liên kết (4..12 ký tự).
+code-length: 6
+# Thời gian hết hạn mã liên kết (giây, 30..3600).
+code-expire-seconds: 300
+
+# Phần thưởng khi liên kết thành công (tùy chọn).
+reward:
+  enabled: false
+  # Mã tiền tệ ánh xạ trong hooks.excellent-economy.currencies.
+  currency: shards
+  amount: 25.0
+  # Chỉ trao phần thưởng một lần duy nhất cho mỗi người chơi.
+  once-only: true

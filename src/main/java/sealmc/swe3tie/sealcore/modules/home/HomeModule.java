@@ -17,7 +17,8 @@ import java.util.logging.Level;
  */
 public final class HomeModule extends SealModule {
 
-    private final YamlFile guiFile = this.resolveFile("gui/home-gui.yml");
+    private final YamlFile mainGuiFile = this.resolveFile("gui/home-main.yml");
+    private final YamlFile deleteGuiFile = this.resolveFile("gui/home-delete.yml");
     private final HomeStore store = new HomeStore(this.core.storage());
     private final HomeRenameService renameService = new HomeRenameService(this);
     private final HomeService service = new HomeService(this);
@@ -49,6 +50,7 @@ public final class HomeModule extends SealModule {
         this.listen(this.renameService);
         this.listen(new HomeGui(this));
         this.listen(new HomeDeleteGui(this));
+        this.registerPlaceholders(this::resolvePlaceholder);
 
         for (Player online : Bukkit.getOnlinePlayers()) {
             this.store.loadPlayer(online.getUniqueId()).exceptionally(err -> {
@@ -74,7 +76,7 @@ public final class HomeModule extends SealModule {
 
     private void loadConfigs() throws ConfigException {
         this.homeConfig = HomeConfig.load(this.config());
-        this.guiConfig = HomeGuiConfig.load(this.guiFile.load());
+        this.guiConfig = HomeGuiConfig.load(this.mainGuiFile.load(), this.deleteGuiFile.load());
     }
 
     @NotNull
@@ -100,5 +102,22 @@ public final class HomeModule extends SealModule {
     @NotNull
     public HomeService service() {
         return this.service;
+    }
+
+    @org.jetbrains.annotations.Nullable
+    private String resolvePlaceholder(@org.jetbrains.annotations.Nullable org.bukkit.OfflinePlayer player,
+                                      @NotNull String params) {
+        if (player == null) return null;
+        java.util.UUID id = player.getUniqueId();
+        var homes = this.store.cachedHomes(id);
+        int count = homes != null ? homes.size() : 0;
+        Player online = player.getPlayer();
+        int limit = online != null ? this.service.resolveLimit(online) : this.homeConfig.limits().defaultLimit();
+        return switch (params.toLowerCase(java.util.Locale.ROOT)) {
+            case "count" -> Integer.toString(count);
+            case "limit" -> Integer.toString(limit);
+            case "remaining" -> Integer.toString(Math.max(0, limit - count));
+            default -> null;
+        };
     }
 }

@@ -1,0 +1,55 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện xác nhận thao tác team                  │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..27 cho GUI 3 hàng).
+
+config-version: 1
+
+rows: 3
+leave-title: '<dark_gray>хáᴄ ɴʜậɴ ʀờɪ ᴛᴇᴀᴍ'
+disband-title: '<dark_gray>хáᴄ ɴʜậɴ ɢɪảɪ ᴛáɴ'
+kick-title: '<dark_gray>хáᴄ ɴʜậɴ đᴜổɪ ᴛʜàɴʜ ᴠɪêɴ'
+delete-home-title: '<dark_gray>хáᴄ ɴʜậɴ хᴏá ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+items:
+  cancel:
+    slot: 12
+    material: RED_STAINED_GLASS_PANE
+    name: '<red>ʜᴜỷ ʙỏ'
+    lore:
+      - '<white>Nhấp để huỷ'
+  leave-info:
+    slot: 14
+    material: IRON_HELMET
+    name: '<#9CC0D9>ʀờɪ ᴛᴇᴀᴍ {TEAM}'
+    lore:
+      - '<white>Bạn đang xác nhận rời khỏi team này'
+  disband-info:
+    slot: 14
+    material: TNT
+    name: '<red>ɢɪảɪ ᴛáɴ ᴛᴇᴀᴍ {TEAM}'
+    lore:
+      - '<white>Toàn bộ thành viên và team home sẽ bị xoá'
+  kick-info:
+    slot: 14
+    material: PLAYER_HEAD
+    name: '<#9CC0D9>đᴜổɪ {PLAYER}'
+    lore:
+      - '<white>Bạn đang đuổi người chơi này khỏi team'
+  delete-home-info:
+    slot: 14
+    material: BLUE_BANNER
+    name: '<#9CC0D9>хᴏá ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+    lore:
+      - '<white>Bạn đang xoá team home của <#9CC0D9>{TEAM}'
+  confirm:
+    slot: 16
+    material: LIME_STAINED_GLASS_PANE
+    name: '<green>хáᴄ ɴʜậɴ'
+    leave-lore:
+      - '<white>Nhấp để rời team <#9CC0D9>{TEAM}'
+    disband-lore:
+      - '<white>Nhấp để giải tán team <#9CC0D9>{TEAM}'
+    kick-lore:
+      - '<white>Nhấp để đuổi <#9CC0D9>{PLAYER}'
+    delete-home-lore:
+      - '<white>Nhấp để xoá team home của <#9CC0D9>{TEAM}'

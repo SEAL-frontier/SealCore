@@ -1,0 +1,29 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện phễu đặt vật phẩm bán chợ trời          │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..5 cho Hopper).
+
+config-version: 1
+
+title: '<dark_gray>ᴄʜᴏ ᴠậᴛ ᴘʜẩᴍ ᴠàᴏ đâʏ để ʙáɴ'
+cancel:
+  slot: 1
+  material: RED_STAINED_GLASS_PANE
+  name: '<red>ʜᴜỷ ʙỏ'
+  lore:
+    - '<white>Nhấp để huỷ bỏ'
+item-slot: 3
+placeholder:
+  material: ITEM_FRAME
+  name: '<#9CC0D9>ᴄʜᴏ ᴠậᴛ ᴘʜẩᴍ ᴠàᴏ đâʏ để ʙáɴ'
+  lore:
+    - '<white>Nhấp vật phẩm ở túi đồ để đặt vào đây'
+staged-lore:
+  - '<white>Bạn đang bán vật phẩm này'
+  - '<gray>Nhấp để lấy lại vật phẩm'
+confirm:
+  slot: 5
+  material: LIME_STAINED_GLASS_PANE
+  name: '<green>хáᴄ ɴʜậɴ'
+  lore:
+    - '<white>Nhấp để xác nhận bán vật phẩm này'

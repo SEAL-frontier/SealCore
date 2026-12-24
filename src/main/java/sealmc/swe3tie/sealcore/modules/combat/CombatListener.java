@@ -19,6 +19,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
+import sealmc.swe3tie.sealcore.core.permission.RankPerks;
 import sealmc.swe3tie.sealcore.core.combat.DamagerResolver;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.hook.economy.CurrencyService;
@@ -254,7 +255,7 @@ public final class CombatListener implements Listener {
         }
 
         CombatConfig config = this.module.combatConfig();
-        double amount = config.killRewardAmount();
+        double amount = RankPerks.resolve(killer::hasPermission).killReward(config.killRewardAmount());
         if (!Double.isFinite(amount) || !(amount > 0D)) return;
 
         String currencyKey = config.killRewardCurrency();
@@ -296,8 +297,8 @@ public final class CombatListener implements Listener {
 
                 this.core.scheduler().entity(killer, () -> {
                     if (!killer.isOnline()) return;
-                    this.core.lang().send(killer, "combat.kill.reward-chat", resolvers);
-                    this.core.lang().sendActionBar(killer, "combat.kill.reward-actionbar", resolvers);
+                    this.core.lang().send(killer, "combat.kill.rank-reward-chat", resolvers);
+                    this.core.lang().sendActionBar(killer, "combat.kill.rank-reward-actionbar", resolvers);
                 });
             });
         }).exceptionally(ex -> {

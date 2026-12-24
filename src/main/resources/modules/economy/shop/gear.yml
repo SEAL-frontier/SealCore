@@ -7,7 +7,7 @@ config-version: 1
 
 section:
   slot: 14
-  material: TOTEM_OF_UNDYING
+  material: NETHERITE_SWORD
   name: '<yellow>ɢᴇᴀʀѕ'
   lore:
     - '<white>Nhấp để mở cửa hàng {SECTION}'
@@ -20,22 +20,22 @@ lore:
   - '{CURRENCY_PREFIX}{PRICE_FORMATTED}{CURRENCY_SUFFIX}'
 
 items:
-  obsidian:
+  cobweb:
     slot: 10
-    material: OBSIDIAN
-    price: 100
-  end_crystal:
+    material: COBWEB
+    price: 200
+  shield:
     slot: 11
-    material: END_CRYSTAL
-    price: 350
-  respawn_anchor:
+    material: SHIELD
+    price: 200
+  water_bucket:
     slot: 12
-    material: RESPAWN_ANCHOR
-    price: 1000
-  glowstone:
-    slot: 13
-    material: GLOWSTONE
+    material: WATER_BUCKET
     price: 100
+  lava_bucket:
+    slot: 13
+    material: LAVA_BUCKET
+    price: 150
   totem:
     slot: 14
     material: TOTEM_OF_UNDYING
@@ -52,9 +52,7 @@ items:
     slot: 17
     material: EXPERIENCE_BOTTLE
     price: 200
-  slow_falling_arrow:
+  wind_charge:
     slot: 18
-    material: TIPPED_ARROW
-    name: '<white>Mũi tên rơi chậm'
-    potion-type: SLOW_FALLING
-    price: 500
+    material: WIND_CHARGE
+    price: 300

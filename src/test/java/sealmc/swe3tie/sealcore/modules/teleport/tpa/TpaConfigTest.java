@@ -24,13 +24,13 @@ class TpaConfigTest {
     @Test
     void parsesCustomValuesAndClampsBounds() {
         YamlConfiguration yaml = new YamlConfiguration();
-        yaml.set("submodules.tpa.commands.tpa.name", "asktp");
-        yaml.set("submodules.tpa.commands.tpa.aliases", List.of("tpreq"));
-        yaml.set("submodules.tpa.request-timeout-seconds", 1);
-        yaml.set("submodules.tpa.cooldown-seconds", -10);
-        yaml.set("submodules.tpa.bypass-permission", "custom.tpa.bypass");
+        yaml.set("commands.tpa.name", "asktp");
+        yaml.set("commands.tpa.aliases", List.of("tpreq"));
+        yaml.set("request-timeout-seconds", 1);
+        yaml.set("cooldown-seconds", -10);
+        yaml.set("bypass-permission", "custom.tpa.bypass");
 
-        TpaConfig cfg = TpaConfig.load(yaml.getConfigurationSection("submodules.tpa"));
+        TpaConfig cfg = TpaConfig.load(yaml);
         assertEquals("asktp", cfg.tpaCommand().name());
         assertEquals(List.of("tpreq"), cfg.tpaCommand().aliases());
         assertEquals(5L, cfg.requestTimeoutSeconds());

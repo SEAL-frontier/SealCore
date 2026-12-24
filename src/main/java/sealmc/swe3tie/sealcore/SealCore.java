@@ -21,6 +21,7 @@ import sealmc.swe3tie.sealcore.core.ui.VirtualSignService;
 import sealmc.swe3tie.sealcore.modules.auction.AuctionModule;
 import sealmc.swe3tie.sealcore.modules.order.OrderModule;
 import sealmc.swe3tie.sealcore.modules.combat.CombatModule;
+import sealmc.swe3tie.sealcore.modules.discord.DiscordModule;
 import sealmc.swe3tie.sealcore.modules.economy.EconomyModule;
 import sealmc.swe3tie.sealcore.modules.home.HomeModule;
 import sealmc.swe3tie.sealcore.modules.messages.MessagesModule;
@@ -28,6 +29,8 @@ import sealmc.swe3tie.sealcore.modules.misc.MiscModule;
 import sealmc.swe3tie.sealcore.modules.rtp.RtpModule;
 import sealmc.swe3tie.sealcore.modules.security.SecurityModule;
 import sealmc.swe3tie.sealcore.modules.shards.ShardsModule;
+import sealmc.swe3tie.sealcore.modules.spawner.SpawnerModule;
+import sealmc.swe3tie.sealcore.modules.stats.StatsModule;
 import sealmc.swe3tie.sealcore.modules.team.TeamModule;
 import sealmc.swe3tie.sealcore.modules.teleport.TeleportModule;
 import java.util.logging.Level;
@@ -98,7 +101,10 @@ public final class SealCore extends JavaPlugin {
             this.modules.register(new MessagesModule(this));
             this.modules.register(new MiscModule(this));
             this.modules.register(new ShardsModule(this));
+            this.modules.register(new SpawnerModule(this));
+            this.modules.register(new StatsModule(this));
             this.modules.register(new SecurityModule(this));
+            this.modules.register(new DiscordModule(this));
             this.modules.freeze();
             this.modules.sync();
         } catch (Exception | LinkageError e) {

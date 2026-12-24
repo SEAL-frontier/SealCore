@@ -1,0 +1,32 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Cấu hình submodule teleport/tpa                   │
+# ╰──────────────────────────────────────────────────────────────╯
+
+config-version: 1
+
+enabled: true
+
+# [restart] Cấu hình lệnh TPA
+commands:
+  tpa:
+    name: tpa
+    aliases: []
+    permission: sealcore.teleport.tpa
+  tpahere:
+    name: tpahere
+    aliases: []
+    permission: sealcore.teleport.tpahere
+  tpaccept:
+    name: tpaccept
+    aliases: []
+    permission: sealcore.teleport.tpaccept
+  tpcancel:
+    name: tpcancel
+    aliases: []
+    permission: sealcore.teleport.tpcancel
+
+# Thời gian hết hạn yêu cầu (giây)
+request-timeout-seconds: 60
+# Thời gian chờ giữa các lần gửi yêu cầu (giây, 0 = tắt)
+cooldown-seconds: 5
+bypass-permission: sealcore.teleport.tpa.bypass

@@ -1,0 +1,26 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện xác nhận mua Rank                       │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..27 cho GUI 3 hàng). Hỗ trợ MiniMessage.
+
+config-version: 1
+
+title-plus: '<dark_gray>ᴍᴜᴀ ᴘʟᴜѕ'
+title-spark: '<dark_gray>ᴍᴜᴀ ѕᴘᴀʀᴋ'
+title-prime: '<dark_gray>ᴍᴜᴀ ᴘʀɪᴍᴇ'
+rows: 3
+items:
+  cancel:
+    slot: 12
+    material: RED_STAINED_GLASS_PANE
+    name: '<#FF5555>ʜủʏ ʙỏ'
+    lore:
+      - '<#FFFFFF>Nhấp để quay lại'
+  preview:
+    slot: 14
+  confirm:
+    slot: 16
+    material: LIME_STAINED_GLASS_PANE
+    name: '<#55FF55>хáᴄ ɴʜậɴ'
+    lore:
+      - '<#FFFFFF>Nhấp để xác nhận mua với giá <#FFFF55>{PRICE}'

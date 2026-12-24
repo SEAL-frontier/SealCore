@@ -58,6 +58,7 @@ public final class ShardsModule extends SealModule {
         if (this.passive == null) this.passive = new PassiveShardService(this);
         listen(this.passive);
         track(this.core.scheduler().globalTimer(this.passive::tickOnlinePlayers, 1L, 20L));
+        this.registerPlaceholders(this::resolvePlaceholder);
     }
 
     @Override
@@ -78,5 +79,40 @@ public final class ShardsModule extends SealModule {
 
     ShardsConfig shardSettings() {
         return this.settings;
+    }
+
+    @org.jetbrains.annotations.Nullable
+    private String resolvePlaceholder(@org.jetbrains.annotations.Nullable org.bukkit.OfflinePlayer player,
+                                      @NotNull String params) {
+        if (player == null) return null;
+        ShardsConfig cfg = this.settings;
+        if (cfg == null) return null;
+        org.bukkit.entity.Player online = player.getPlayer();
+        String key = params.toLowerCase(java.util.Locale.ROOT);
+        return switch (key) {
+            case "balance" -> {
+                var currency = this.core.hooks().currency();
+                yield (currency != null && online != null && currency.exists(cfg.currency()))
+                    ? sealmc.swe3tie.sealcore.modules.economy.util.MoneyFormat.formatStandard(currency.balance(online, cfg.currency()))
+                    : null;
+            }
+            case "balance_compact", "balance_formatted" -> {
+                var currency = this.core.hooks().currency();
+                yield (currency != null && online != null && currency.exists(cfg.currency()))
+                    ? sealmc.swe3tie.sealcore.modules.economy.util.MoneyFormat.formatCompact(currency.balance(online, cfg.currency()))
+                    : null;
+            }
+            case "balance_raw" -> {
+                var currency = this.core.hooks().currency();
+                yield (currency != null && online != null && currency.exists(cfg.currency()))
+                    ? Long.toString((long) Math.floor(currency.balance(online, cfg.currency())))
+                    : null;
+            }
+            case "afk_interval" -> online != null ? Long.toString(cfg.intervalSeconds(online::hasPermission)) : null;
+            case "passive_interval" -> online != null ? Long.toString(cfg.passiveIntervalSeconds(online::hasPermission)) : null;
+            case "in_afk" -> Boolean.toString(this.afk != null && this.afk.isInAfk(player.getUniqueId()));
+            case "afk_time_left" -> Long.toString(this.afk != null ? this.afk.secondsLeft(player.getUniqueId()) : 0L);
+            default -> null;
+        };
     }
 }

@@ -87,4 +87,42 @@ class CuboidTest {
         assertThrows(ConfigException.class, () -> store.set(new Cuboid(Type.SPAWN, "world", null, null)));
         assertFalse(store.contains(Type.SPAWN, "world", 0, 0, 0));
     }
+
+    @Test
+    void removesExistingCuboidAndPersistsRemoval() throws Exception {
+        Path file = temp.resolve("cuboids.yml");
+        var store = new CuboidStore(file);
+        store.set(new Cuboid(Type.SPAWN, "world", null, null));
+        store.set(new Cuboid(Type.AFK, "world", null, null));
+        assertEquals(2, store.all().size());
+
+        assertFalse(store.remove("missing", Type.SPAWN));
+        assertFalse(store.remove("world", Type.RTPQ));
+        assertTrue(store.remove("world", Type.SPAWN));
+        assertFalse(store.hasSpawn("world"));
+        assertTrue(store.contains(Type.AFK, "world", 0, 0, 0));
+        assertEquals(1, store.all().size());
+
+        var restored = new CuboidStore(file);
+        restored.load();
+        assertFalse(restored.hasSpawn("world"));
+        assertTrue(restored.contains(Type.AFK, "world", 0, 0, 0));
+        assertTrue(restored.remove("world", Type.AFK));
+        assertTrue(restored.all().isEmpty());
+    }
+
+    @Test
+    void protectsSpawnAndAfkButNotRtpq() throws Exception {
+        Path file = temp.resolve("cuboids.yml");
+        var store = new CuboidStore(file);
+        store.set(new Cuboid(Type.SPAWN, "world", new Point(0, 0, 0), new Point(10, 10, 10)));
+        store.set(new Cuboid(Type.AFK, "world", new Point(20, 0, 20), new Point(30, 10, 30)));
+        store.set(new Cuboid(Type.RTPQ, "world", new Point(40, 0, 40), new Point(50, 10, 50)));
+
+        assertTrue(store.isProtected("world", 5, 5, 5));
+        assertTrue(store.isProtected("world", 25, 5, 25));
+        assertFalse(store.isProtected("world", 45, 5, 45));
+        assertFalse(store.isProtected("world", 15, 5, 15));
+        assertFalse(store.isProtected("other", 25, 5, 25));
+    }
 }

@@ -1,0 +1,37 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện nhận vật phẩm đơn hàng                  │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..54 cho GUI 6 hàng).
+
+config-version: 1
+
+rows: 6
+title: '<dark_gray>ʟấʏ ᴠậᴛ ᴘʜẩᴍ — {PAGE}/{MAX_PAGE}'
+item-slots: 45
+item-name: '<white>{ITEM_NAME}'
+order-slot: 50
+order-item-name: '<white>Đơn hàng của <#9CC0D9>{PLAYER}'
+order-item-lore:
+  - '<white>Số lượng: <#9CC0D9>{AMOUNT} <white>{ITEM}'
+  - '<white>Giá mỗi item: <green>${MONEY_FORMATTED}'
+  - '<#bfbfbf>Đã giao: <#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT}'
+  - '<#bfbfbf>Đã trả: <#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY}'
+  - '<gray>Hết hạn trong: {TIME_LEFT}'
+previous-page:
+  slot: 46
+  material: ARROW
+  name: '<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ'
+  lore:
+    - '<white>Nhấp để quay về trang trước'
+drop-all:
+  slot: 53
+  material: DISPENSER
+  name: '<#9CC0D9>ᴛʜả ᴠậᴛ ᴘʜẩᴍ'
+  lore:
+    - '<white>Nhấp để thả tất cả vật phẩm trong trang này'
+next-page:
+  slot: 54
+  material: ARROW
+  name: '<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ'
+  lore:
+    - '<white>Nhấp để sang trang sau'

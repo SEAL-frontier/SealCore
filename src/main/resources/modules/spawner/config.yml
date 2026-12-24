@@ -1,0 +1,45 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Cấu hình module spawner                           │
+# ╰──────────────────────────────────────────────────────────────╯
+
+config-version: 1
+
+# Số lượng lồng tối đa có thể xếp chồng trên 1 khối.
+max-stack: 192
+
+# Số trang kho đồ cộng thêm cho mỗi lồng (1 trang = 45 ô x 64 vật phẩm).
+pages-per-spawner: 3
+
+# Số lượng lồng phá cùng lúc khi giữ Shift + đập bằng cúp Silk Touch.
+shift-break-amount: 64
+
+# Tốc độ sinh vật phẩm và phạm vi kích hoạt.
+production:
+  # Số vật phẩm mỗi lồng tạo ra trong 1 chu kỳ.
+  items-per-cycle: 2
+  # Thời gian mỗi chu kỳ (giây).
+  cycle-seconds: 30
+  # Khoảng cách tối đa (block) cần có người chơi để lồng hoạt động.
+  activation-radius: 16
+
+# Tên vật phẩm lồng sinh sản khi cầm trên tay.
+item-name: '<yellow>ʟồɴɢ ѕɪɴʜ ѕảɴ {TYPE}'
+
+# Nhãn hiển thị tên sinh vật và vật phẩm rơi ra.
+labels:
+  mobs:
+    pig: 'Heo'
+    cow: 'Bò'
+    skeleton: 'Bộ xương'
+    creeper: 'Creeper'
+    blaze: 'Quỷ lửa'
+    zombie: 'Zombie'
+    iron_golem: 'Người sắt'
+  drops:
+    pig: 'Thịt heo'
+    cow: 'Thịt bò'
+    skeleton: 'Xương'
+    creeper: 'Thuốc súng'
+    blaze: 'Que lửa'
+    zombie: 'Thịt thối'
+    iron_golem: 'Phôi sắt'

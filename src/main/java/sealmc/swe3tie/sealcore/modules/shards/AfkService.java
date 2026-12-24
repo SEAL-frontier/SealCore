@@ -16,7 +16,6 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.cuboid.Cuboid.Type;
-import sealmc.swe3tie.sealcore.core.permission.RankPerks;
 
 import java.time.Duration;
 import java.util.Map;
@@ -68,10 +67,6 @@ final class AfkService implements Listener {
         UUID id = player.getUniqueId();
         if (!this.module.isActive() || !player.isOnline() || player.isDead() || player.getGameMode() == GameMode.SPECTATOR
             || !this.core.cuboids().contains(Type.AFK, location)) {
-            if (this.sessions.remove(id) != null) player.sendActionBar(Component.empty());
-            return null;
-        }
-        if (RankPerks.resolve(player::hasPermission) == RankPerks.NONE) {
             if (this.sessions.remove(id) != null) player.sendActionBar(Component.empty());
             return null;
         }
@@ -141,6 +136,15 @@ final class AfkService implements Listener {
         String key = seconds % 60 == 0 ? "shards.time.minutes" : seconds < 60 ? "shards.time.seconds" : "shards.time.minutes-seconds";
         return this.core.lang().component(key, player, Placeholder.unparsed("minutes", Long.toString(seconds / 60)),
             Placeholder.unparsed("seconds", Long.toString(seconds % 60)));
+    }
+
+    boolean isInAfk(UUID playerId) {
+        return this.sessions.containsKey(playerId);
+    }
+
+    long secondsLeft(UUID playerId) {
+        AfkSession session = this.sessions.get(playerId);
+        return session == null ? 0L : Math.max(0L, session.secondsLeft(System.nanoTime()));
     }
 
     void clear() {

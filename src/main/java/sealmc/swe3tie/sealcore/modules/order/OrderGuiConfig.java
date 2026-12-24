@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * Immutable GUI configuration parsed from {@code modules/order/gui/order-gui.yml}.
+ * Immutable GUI configuration parsed from {@code modules/order/gui/*.yml}.
  */
 public record OrderGuiConfig(
     @NotNull MainConfig main,
@@ -250,16 +250,41 @@ public record OrderGuiConfig(
 
     @NotNull
     public static OrderGuiConfig load(@Nullable ConfigurationSection root) {
+        return load(
+            root != null ? root.getConfigurationSection("main") : null,
+            root != null ? root.getConfigurationSection("deliver") : null,
+            root != null ? root.getConfigurationSection("your-orders") : null,
+            root != null ? root.getConfigurationSection("new-order") : null,
+            root != null ? root.getConfigurationSection("pick-item") : null,
+            root != null ? root.getConfigurationSection("pick-enchant") : null,
+            root != null ? root.getConfigurationSection("edit-order") : null,
+            root != null ? root.getConfigurationSection("cancel-confirm") : null,
+            root != null ? root.getConfigurationSection("claim-order") : null
+        );
+    }
+
+    @NotNull
+    public static OrderGuiConfig load(
+        @Nullable ConfigurationSection mainSec,
+        @Nullable ConfigurationSection deliverSec,
+        @Nullable ConfigurationSection yourOrdersSec,
+        @Nullable ConfigurationSection newOrderSec,
+        @Nullable ConfigurationSection pickItemSec,
+        @Nullable ConfigurationSection pickEnchantSec,
+        @Nullable ConfigurationSection editOrderSec,
+        @Nullable ConfigurationSection cancelConfirmSec,
+        @Nullable ConfigurationSection claimOrderSec
+    ) {
         return new OrderGuiConfig(
-            loadMain(root != null ? root.getConfigurationSection("main") : null),
-            loadDeliver(root != null ? root.getConfigurationSection("deliver") : null),
-            loadYourOrders(root != null ? root.getConfigurationSection("your-orders") : null),
-            loadNewOrder(root != null ? root.getConfigurationSection("new-order") : null),
-            loadPickItem(root != null ? root.getConfigurationSection("pick-item") : null),
-            loadPickEnchant(root != null ? root.getConfigurationSection("pick-enchant") : null),
-            loadEditOrder(root != null ? root.getConfigurationSection("edit-order") : null),
-            loadCancelConfirm(root != null ? root.getConfigurationSection("cancel-confirm") : null),
-            loadClaimOrder(root != null ? root.getConfigurationSection("claim-order") : null)
+            loadMain(mainSec),
+            loadDeliver(deliverSec),
+            loadYourOrders(yourOrdersSec),
+            loadNewOrder(newOrderSec),
+            loadPickItem(pickItemSec),
+            loadPickEnchant(pickEnchantSec),
+            loadEditOrder(editOrderSec),
+            loadCancelConfirm(cancelConfirmSec),
+            loadClaimOrder(claimOrderSec)
         );
     }
 

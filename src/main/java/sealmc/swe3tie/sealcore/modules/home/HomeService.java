@@ -16,6 +16,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.permission.PermissionLimitResolver;
+import sealmc.swe3tie.sealcore.core.permission.RankPerks;
 import sealmc.swe3tie.sealcore.core.teleport.WarmupService;
 import sealmc.swe3tie.sealcore.modules.team.TeamModule;
 
@@ -58,8 +59,9 @@ public final class HomeService implements Listener {
         boolean wildcard = player.isOp()
             || player.hasPermission("sealcore.admin")
             || player.hasPermission(prefix + "*");
+        int rankDefault = RankPerks.resolve(player::hasPermission).homeLimit(limits.defaultLimit());
         return resolveLimit(
-            limits.defaultLimit(),
+            rankDefault,
             limits.maxSlots(),
             wildcard,
             slot -> player.hasPermission(prefix + slot)

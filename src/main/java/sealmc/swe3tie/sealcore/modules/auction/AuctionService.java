@@ -9,12 +9,14 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.permission.PermissionLimitResolver;
+import sealmc.swe3tie.sealcore.core.permission.RankPerks;
 import sealmc.swe3tie.sealcore.core.ui.Pagination;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.hook.economy.CurrencyService;
 import sealmc.swe3tie.sealcore.modules.auction.AuctionData.AuctionListing;
 import sealmc.swe3tie.sealcore.modules.auction.AuctionData.OfflineSaleNotification;
 import sealmc.swe3tie.sealcore.modules.economy.util.MoneyFormat;
+import sealmc.swe3tie.sealcore.modules.stats.StatsModule;
 
 import java.util.List;
 import java.util.Locale;
@@ -98,7 +100,7 @@ public final class AuctionService {
     public int resolveLimit(@NotNull Player player) {
         AuctionConfig cfg = this.module.auctionConfig();
         return PermissionLimitResolver.resolve(
-            cfg.defaultLimit(),
+            RankPerks.resolve(player::hasPermission).auctionLimit(cfg.defaultLimit()),
             cfg.maxLimit(),
             player::hasPermission,
             AuctionConfig.LIMIT_PERMISSION_PREFIX
@@ -373,6 +375,9 @@ public final class AuctionService {
                             }
 
                             this.core.scheduler().entity(buyer, () -> {
+                                if ("money".equalsIgnoreCase(currencyKey)) {
+                                    StatsModule.recordSpent(this.core, buyer.getUniqueId(), buyer.getName(), price);
+                                }
                                 ItemStack item = AuctionItemHelper.deserialize(listing.itemBytes());
                                 boolean overflowed = AuctionItemHelper.giveOrDrop(buyer, item);
                                 if (buyer.isOnline()) {

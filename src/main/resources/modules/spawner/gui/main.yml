@@ -1,0 +1,42 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện kho lồng sinh sản (6 hàng)              │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..54 cho GUI 6 hàng).
+
+config-version: 1
+
+rows: 6
+title: '<dark_gray>{AMOUNT} {TYPE} ѕᴘᴀᴡɴᴇʀ — {PAGE}/{MAX_PAGE}'
+item-slots: 45
+items:
+  previous-page:
+    slot: 46
+    material: ARROW
+    name: '<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ'
+    lore:
+      - '<white>Nhấp để quay về trang trước'
+  info:
+    slot: 50
+    name: '<#9CC0D9>{AMOUNT} {TYPE} ѕᴘᴀᴡɴᴇʀ'
+    lore:
+      - '<#9CC0D9>{ITEM_AMOUNT} <white>{ITEM_NAME}'
+      - '<#9CC0D9>{FILLED_PERCENT}% <white>đã đầy'
+  sell-all:
+    slot: 52
+    material: GOLD_INGOT
+    name: '<#9CC0D9>ʙáɴ ᴛấᴛ ᴄả'
+    lore:
+      - '<white>Bán tất cả vật phẩm trong trang'
+      - '<dark_gray>(<green>+${MONEY_FORMATTED}<dark_gray>)'
+  drop-all:
+    slot: 53
+    material: DROPPER
+    name: '<#9CC0D9>ᴛʜả ᴛấᴛ ᴄả'
+    lore:
+      - '<white>Thả tất cả vật phẩm trong trang'
+  next-page:
+    slot: 54
+    material: ARROW
+    name: '<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ'
+    lore:
+      - '<white>Nhấp để sang trang sau'

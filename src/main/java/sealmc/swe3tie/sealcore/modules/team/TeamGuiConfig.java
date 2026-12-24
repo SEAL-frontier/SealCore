@@ -25,7 +25,7 @@ import java.util.UUID;
 import sealmc.swe3tie.sealcore.core.text.Strings;
 
 /**
- * Immutable GUI configuration for {@code modules/team/gui/team-gui.yml}.
+ * Immutable GUI configuration for {@code modules/team/gui/*.yml}.
  */
 public record TeamGuiConfig(
     @NotNull MainConfig main,
@@ -204,10 +204,29 @@ public record TeamGuiConfig(
 
     @NotNull
     public static TeamGuiConfig load(@Nullable YamlConfiguration yaml) {
-        MainConfig main = loadMain(yaml == null ? null : yaml.getConfigurationSection("main"));
-        EditMemberConfig edit = loadEditMember(yaml == null ? null : yaml.getConfigurationSection("edit-member"));
-        ConfirmConfig confirm = loadConfirm(yaml == null ? null : yaml.getConfigurationSection("confirm"));
-        return new TeamGuiConfig(main, edit, confirm);
+        return load(
+            yaml == null ? null : yaml.getConfigurationSection("main"),
+            yaml == null ? null : yaml.getConfigurationSection("edit-member"),
+            yaml == null ? null : yaml.getConfigurationSection("confirm")
+        );
+    }
+
+    @NotNull
+    public static TeamGuiConfig load(
+        @Nullable YamlConfiguration mainYaml,
+        @Nullable YamlConfiguration editMemberYaml,
+        @Nullable YamlConfiguration confirmYaml
+    ) {
+        return load((ConfigurationSection) mainYaml, (ConfigurationSection) editMemberYaml, (ConfigurationSection) confirmYaml);
+    }
+
+    @NotNull
+    private static TeamGuiConfig load(
+        @Nullable ConfigurationSection mainSec,
+        @Nullable ConfigurationSection editSec,
+        @Nullable ConfigurationSection confirmSec
+    ) {
+        return new TeamGuiConfig(loadMain(mainSec), loadEditMember(editSec), loadConfirm(confirmSec));
     }
 
     @NotNull

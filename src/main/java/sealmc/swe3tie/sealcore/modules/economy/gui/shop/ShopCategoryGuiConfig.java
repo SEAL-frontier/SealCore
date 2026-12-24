@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * Configuration for category shop menus loaded from {@code shop/<id>.yml}.
@@ -51,6 +52,16 @@ public record ShopCategoryGuiConfig(
         @Nullable String rewardCurrency,
         boolean spawner
     ) {
+        boolean canPurchase(String category, int amount, Predicate<String> currencyExists) {
+            if (amount < 1 || amount > definition.maxStackSize() || !(price > 0D)
+                || !Double.isFinite(price * amount) || !currencyExists.test(currency)) return false;
+            if (currency.equalsIgnoreCase("shards") && price != Math.rint(price)) return false;
+            if (spawner) return ShopSpawnerListener.typeOf(id) != null && rewardCurrency == null;
+            if (category.equals("shards") && !id.equals(rewardCurrency)) return false;
+            if (rewardCurrency == null) return true;
+            return !rewardCurrency.isBlank() && !currency.equalsIgnoreCase(rewardCurrency)
+                && currencyExists.test(rewardCurrency);
+        }
     }
 
     @NotNull
@@ -84,7 +95,9 @@ public record ShopCategoryGuiConfig(
                     itemSec, 0, Material.STONE, "", List.of()
                 );
                 int slot = Math.clamp(def.slot(), 0, maxSlot);
-                double price = sanitizePrice(itemSec.getDouble("price", 0D));
+                // Existing installations own the entire items section, so defaults merge outside it.
+                double price = sanitizePrice(!itemSec.contains("price") && itemSec.getBoolean("spawner")
+                    ? config.getDouble("spawner-prices." + itemId) : itemSec.getDouble("price"));
                 String itemCurrency = itemSec.getString("currency", currency);
                 String rewardCurrency = itemSec.getString("reward-currency", null);
                 boolean isSpawner = itemSec.getBoolean("spawner", false);

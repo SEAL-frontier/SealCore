@@ -62,18 +62,34 @@ public final class CuboidCommand implements Listener {
                 return builder.buildFuture();
             })
             .executes(ctx -> usage(ctx.getSource().getSender(), "world <world> <spawn|afk|rtpq>"));
+        var removeWorld = Commands.argument("world", StringArgumentType.string())
+            .suggests((ctx, builder) -> {
+                String prefix = builder.getRemainingLowerCase();
+                this.core.cuboids().all().stream()
+                    .map(Cuboid::world)
+                    .distinct()
+                    .map(StringArgumentType::escapeIfRequired)
+                    .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(prefix))
+                    .forEach(builder::suggest);
+                return builder.buildFuture();
+            })
+            .executes(ctx -> usage(ctx.getSource().getSender(), "remove <world> <spawn|afk|rtpq>"));
         for (Type type : Type.values()) {
             create.then(Commands.literal(type.id()).executes(ctx -> create(ctx.getSource().getSender(), type)));
             world.then(Commands.literal(type.id()).executes(ctx -> wholeWorld(ctx.getSource().getSender(),
                 StringArgumentType.getString(ctx, "world"), type)));
+            removeWorld.then(Commands.literal(type.id()).executes(ctx -> remove(ctx.getSource().getSender(),
+                StringArgumentType.getString(ctx, "world"), type)));
         }
         return Commands.literal("cuboid")
             .requires(source -> allowed(source.getSender()))
-            .executes(ctx -> usage(ctx.getSource().getSender(), "<wand|world|create>"))
+            .executes(ctx -> usage(ctx.getSource().getSender(), "<wand|world|create|remove>"))
             .then(Commands.literal("wand").executes(ctx -> giveWand(ctx.getSource().getSender())))
             .then(Commands.literal("world").executes(ctx -> usage(ctx.getSource().getSender(), "world <world> <spawn|afk|rtpq>"))
                 .then(world))
-            .then(create);
+            .then(create)
+            .then(Commands.literal("remove").executes(ctx -> usage(ctx.getSource().getSender(), "remove <world> <spawn|afk|rtpq>"))
+                .then(removeWorld));
     }
 
     private int usage(CommandSender sender, String syntax) {
@@ -161,9 +177,28 @@ public final class CuboidCommand implements Listener {
         return 1;
     }
 
+    private int remove(CommandSender sender, String world, Type type) {
+        this.core.scheduler().async(() -> {
+            boolean removed;
+            try {
+                removed = this.core.cuboids().remove(world, type);
+            } catch (ConfigException e) {
+                this.core.getLogger().warning(e.getMessage());
+                reply(sender, "core.cuboid.save-failed", world, type);
+                return;
+            }
+            reply(sender, removed ? "core.cuboid.removed" : "core.cuboid.not-found", world, type);
+        });
+        return 1;
+    }
+
     private void reply(CommandSender sender, String key, Cuboid area) {
-        Runnable send = () -> this.core.lang().send(sender, key, Placeholder.unparsed("world", area.world()),
-            Placeholder.unparsed("type", area.type().id()));
+        reply(sender, key, area.world(), area.type());
+    }
+
+    private void reply(CommandSender sender, String key, String world, Type type) {
+        Runnable send = () -> this.core.lang().send(sender, key, Placeholder.unparsed("world", world),
+            Placeholder.unparsed("type", type.id()));
         if (sender instanceof Player player) this.core.scheduler().entity(player, send);
         else this.core.scheduler().global(send);
     }

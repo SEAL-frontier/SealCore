@@ -1,9 +1,11 @@
 package sealmc.swe3tie.sealcore.modules.misc;
 
+import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -20,7 +22,9 @@ public record MiscConfig(
     @NotNull CommandSpec guideCommand,
     @NotNull CommandSpec rankCommand,
     @NotNull DiscordConfig discord,
-    @NotNull RankConfig rank
+    @NotNull RankConfig rank,
+    @NotNull SpawnConfig spawn,
+    @NotNull SpawnKitConfig spawnKit
 ) {
 
     public static final String DEFAULT_DISCORD_URL = "https://dsc.gg/sgcityvn";
@@ -82,6 +86,43 @@ public record MiscConfig(
         }
     }
 
+    public record SpawnConfig(
+        boolean enabled,
+        @NotNull String warp,
+        boolean onFirstJoin,
+        boolean onJoin,
+        boolean onRespawn,
+        boolean overrideBedRespawn
+    ) {
+        public static final String DEFAULT_WARP = "spawn";
+    }
+
+    public record SpawnKitItem(
+        @NotNull Material material,
+        int amount,
+        @Nullable String slot,
+        @NotNull String name,
+        @NotNull List<String> lore,
+        @NotNull Map<String, Integer> enchants
+    ) {
+        public SpawnKitItem {
+            amount = Math.max(1, amount);
+            lore = List.copyOf(lore);
+            enchants = Collections.unmodifiableMap(new LinkedHashMap<>(enchants));
+        }
+    }
+
+    public record SpawnKitConfig(
+        boolean enabled,
+        boolean firstJoinOnly,
+        boolean dropIfFull,
+        @NotNull List<SpawnKitItem> items
+    ) {
+        public SpawnKitConfig {
+            items = List.copyOf(items);
+        }
+    }
+
     @NotNull
     public static String formatConsoleCommand(@NotNull String template, @NotNull String playerName, @NotNull String playerUuid) {
         return template
@@ -126,12 +167,95 @@ public record MiscConfig(
             .toLowerCase(Locale.ROOT);
 
         Map<String, RankPackage> packages = loadPackages(rankSec == null ? null : rankSec.getConfigurationSection("packages"));
+        SpawnConfig spawn = loadSpawn(section == null ? null : section.getConfigurationSection("spawn"));
+        SpawnKitConfig spawnKit = loadSpawnKit(section == null ? null : section.getConfigurationSection("spawn-kit"));
         return new MiscConfig(
             discordCmd,
             guideCmd,
             rankCmd,
             new DiscordConfig(discordUrl),
-            new RankConfig(currency, packages)
+            new RankConfig(currency, packages),
+            spawn,
+            spawnKit
+        );
+    }
+
+    @NotNull
+    private static SpawnConfig loadSpawn(@Nullable ConfigurationSection sec) {
+        if (sec == null) {
+            return new SpawnConfig(true, SpawnConfig.DEFAULT_WARP, true, false, true, false);
+        }
+        boolean enabled = sec.getBoolean("enabled", true);
+        String warp = Strings.nonBlankOr(sec.getString("warp"), SpawnConfig.DEFAULT_WARP).trim();
+        boolean onFirstJoin = sec.getBoolean("on-first-join", true);
+        boolean onJoin = sec.getBoolean("on-join", false);
+        boolean onRespawn = sec.getBoolean("on-respawn", true);
+        boolean overrideBedRespawn = sec.getBoolean("override-bed-respawn", false);
+        return new SpawnConfig(enabled, warp, onFirstJoin, onJoin, onRespawn, overrideBedRespawn);
+    }
+
+    @NotNull
+    private static SpawnKitConfig loadSpawnKit(@Nullable ConfigurationSection sec) {
+        if (sec == null) {
+            return new SpawnKitConfig(true, true, true, defaultSpawnKitItems());
+        }
+        boolean enabled = sec.getBoolean("enabled", true);
+        boolean firstJoinOnly = sec.getBoolean("first-join-only", true);
+        boolean dropIfFull = sec.getBoolean("drop-if-full", true);
+        if (!sec.contains("items")) {
+            return new SpawnKitConfig(enabled, firstJoinOnly, dropIfFull, defaultSpawnKitItems());
+        }
+        List<SpawnKitItem> items = new ArrayList<>();
+        for (Map<?, ?> raw : sec.getMapList("items")) {
+            SpawnKitItem parsed = parseSpawnKitItem(raw);
+            if (parsed != null) items.add(parsed);
+        }
+        return new SpawnKitConfig(enabled, firstJoinOnly, dropIfFull, items);
+    }
+
+    @Nullable
+    private static SpawnKitItem parseSpawnKitItem(@NotNull Map<?, ?> raw) {
+        Object matObj = raw.get("material");
+        if (!(matObj instanceof String matName) || matName.isBlank()) return null;
+        String cleanMat = matName.trim();
+        if (cleanMat.regionMatches(true, 0, "minecraft:", 0, 10)) {
+            cleanMat = cleanMat.substring(10);
+        }
+        Material material = Material.matchMaterial(cleanMat.toUpperCase(Locale.ROOT));
+        if (material == null || material == Material.AIR || material == Material.CAVE_AIR || material == Material.VOID_AIR) {
+            return null;
+        }
+        int amount = raw.get("amount") instanceof Number num ? Math.max(1, num.intValue()) : 1;
+        String slot = raw.get("slot") != null ? raw.get("slot").toString().trim() : null;
+        if (slot != null && slot.isEmpty()) slot = null;
+        String name = raw.get("name") instanceof String s ? s : "";
+        List<String> lore = new ArrayList<>();
+        if (raw.get("lore") instanceof List<?> rawLore) {
+            for (Object line : rawLore) {
+                if (line != null) lore.add(line.toString());
+            }
+        }
+        Map<String, Integer> enchants = new LinkedHashMap<>();
+        if (raw.get("enchants") instanceof Map<?, ?> rawEnchants) {
+            for (Map.Entry<?, ?> entry : rawEnchants.entrySet()) {
+                if (entry.getKey() == null || !(entry.getValue() instanceof Number lvl)) continue;
+                int level = lvl.intValue();
+                String enchKey = entry.getKey().toString().trim().toLowerCase(Locale.ROOT);
+                if (!enchKey.isEmpty() && level > 0) {
+                    enchants.put(enchKey, level);
+                }
+            }
+        }
+        return new SpawnKitItem(material, amount, slot, name, lore, enchants);
+    }
+
+    @NotNull
+    private static List<SpawnKitItem> defaultSpawnKitItems() {
+        return List.of(
+            new SpawnKitItem(Material.IRON_SWORD, 1, null, "", List.of(), Map.of()),
+            new SpawnKitItem(Material.IRON_PICKAXE, 1, null, "", List.of(), Map.of()),
+            new SpawnKitItem(Material.IRON_AXE, 1, null, "", List.of(), Map.of()),
+            new SpawnKitItem(Material.COOKED_BEEF, 16, null, "", List.of(), Map.of())
         );
     }
 

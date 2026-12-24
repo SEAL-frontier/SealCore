@@ -27,11 +27,11 @@ class WarpConfigTest {
     @Test
     void parsesCustomBypassWorldsAndCommandConfig() {
         YamlConfiguration yaml = new YamlConfiguration();
-        yaml.set("submodules.warp.command.name", "w");
-        yaml.set("submodules.warp.command.aliases", List.of("warp"));
-        yaml.set("submodules.warp.warmup-bypass-worlds", List.of("Hub", "Lobby"));
+        yaml.set("command.name", "w");
+        yaml.set("command.aliases", List.of("warp"));
+        yaml.set("warmup-bypass-worlds", List.of("Hub", "Lobby"));
 
-        WarpConfig cfg = WarpConfig.load(yaml.getConfigurationSection("submodules.warp"));
+        WarpConfig cfg = WarpConfig.load(yaml);
         assertEquals("w", cfg.command().name());
         assertEquals(List.of("warp"), cfg.command().aliases());
         assertTrue(cfg.bypassesWarmup("hub"));

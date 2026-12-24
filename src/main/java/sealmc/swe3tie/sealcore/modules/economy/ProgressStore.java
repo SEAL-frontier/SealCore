@@ -25,6 +25,11 @@ public final class ProgressStore {
         this.storage = storage;
     }
 
+    @org.jetbrains.annotations.Nullable
+    public Map<SellCategory, Double> cached(@NotNull UUID playerId) {
+        return this.cache.get(playerId);
+    }
+
     @NotNull
     public CompletableFuture<Map<SellCategory, Double>> load(@NotNull UUID playerId) {
         Map<SellCategory, Double> existing = this.cache.get(playerId);

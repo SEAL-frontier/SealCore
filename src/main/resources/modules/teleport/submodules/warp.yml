@@ -1,0 +1,19 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Cấu hình submodule teleport/warp                  │
+# ╰──────────────────────────────────────────────────────────────╯
+
+config-version: 1
+
+enabled: true
+
+# [restart] Cấu hình lệnh /warp
+command:
+  name: warp
+  aliases:
+    - warps
+  permission: sealcore.teleport.warp
+
+# Thế giới bỏ qua đếm ngược 5s khi dùng /warp
+warmup-bypass-worlds:
+  - spawn
+  - afk

@@ -90,4 +90,7 @@ modules:
   messages: true
   misc: true
   shards: true
+  spawner: true
+  stats: true
   security: true
+  discord: true

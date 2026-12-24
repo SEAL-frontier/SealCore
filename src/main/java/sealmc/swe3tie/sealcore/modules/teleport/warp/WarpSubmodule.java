@@ -44,11 +44,15 @@ public final class WarpSubmodule extends SealSubmodule<TeleportModule> {
     @Override
     protected void onReload() {
         this.loadConfigs();
+        for (String alias : this.store.aliases()) {
+            this.command.registerDynamicAlias(alias);
+        }
     }
 
     @Override
     protected void onDisable() {
         this.parent.core().warmup().cancelByOwner("warp");
+        this.command.unregisterAllDynamicAliases();
         if (this.listenerRegistered) {
             HandlerList.unregisterAll(this.command);
             this.listenerRegistered = false;
@@ -77,6 +81,11 @@ public final class WarpSubmodule extends SealSubmodule<TeleportModule> {
     @NotNull
     public WarpStore store() {
         return this.store;
+    }
+
+    @NotNull
+    WarpCommand command() {
+        return this.command;
     }
 
     @NotNull

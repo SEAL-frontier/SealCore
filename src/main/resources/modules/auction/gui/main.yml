@@ -1,0 +1,78 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện chính chợ trời (/ah)                    │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..54 cho GUI 6 hàng).
+
+config-version: 1
+
+rows: 6
+title: '<dark_gray>ᴄʜợ ᴛʀờɪ — {PAGE}/{MAX_PAGE}'
+listing-slots: 45
+item-lore:
+  - '<white>Giá: <green>${PRICE_FORMATTED}'
+  - '<white>Người bán: <#9CC0D9>{SELLER}'
+  - '<white>Hết hạn trong: <#9CC0D9>{EXPIRE_IN}'
+items:
+  previous-page:
+    slot: 46
+    material: ARROW
+    name: '<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ'
+    lore:
+      - '<white>Nhấp để quay về trang trước'
+  sort:
+    slot: 48
+    material: CAULDRON
+    name: '<#9CC0D9>ѕắᴘ хếᴘ'
+    active-prefix: '<#9CC0D9>▪ '
+    inactive-prefix: '<white>▪ '
+    labels:
+      newest: 'Mới nhất'
+      oldest: 'Cũ nhất'
+      price-asc: 'Giá thấp nhất'
+      price-desc: 'Giá cao nhất'
+  filter:
+    slot: 49
+    material: HOPPER
+    name: '<#9CC0D9>ʟọᴄ'
+    active-prefix: '<#9CC0D9>▪ '
+    inactive-prefix: '<white>▪ '
+    labels:
+      all: 'Tất cả'
+      crops: 'Cây trồng'
+      ores: 'Khoáng sản'
+      mobs: 'Sinh vật'
+      natural: 'Tự nhiên'
+      tools: 'Giáp và công cụ'
+      fish: 'Cá'
+      books: 'Sách và sách phù phép'
+      potions: 'Thuốc'
+      blocks: 'Khối'
+      other: 'Khác'
+  refresh:
+    slot: 50
+    material: ANVIL
+    name: '<#9CC0D9>ᴄʜợ ᴛʀờɪ'
+    lore:
+      - '<white>Nhấp để làm mới'
+  search:
+    slot: 51
+    material: OAK_SIGN
+    name: '<#9CC0D9>ᴛìᴍ ᴋɪếᴍ'
+    lore:
+      - '<white>Nhấp để tìm kiếm'
+    lore-active:
+      - '<white>Đang lọc: <#9CC0D9>{QUERY}'
+      - '<white>Chuột trái để tìm mới'
+      - '<gray>Chuột phải để xoá lọc'
+  your-items:
+    slot: 52
+    material: CHEST
+    name: '<#9CC0D9>ᴋʜᴏ đồ'
+    lore:
+      - '<white>Nhấp để xem vật phẩm đang bán của bạn'
+  next-page:
+    slot: 54
+    material: ARROW
+    name: '<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ'
+    lore:
+      - '<white>Nhấp để sang trang sau'

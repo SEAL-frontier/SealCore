@@ -1,0 +1,32 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện kho đồ đang bán chợ trời                │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..27 cho GUI 3 hàng).
+
+config-version: 1
+
+rows: 3
+title: '<dark_gray>ᴋʜᴏ đồ'
+listing-slots: 26
+active-lore:
+  - '<white>Giá: <green>${PRICE_FORMATTED}'
+  - '<white>Hết hạn trong: <#9CC0D9>{EXPIRE_IN}'
+  - ''
+  - '<gray>Nhấp để thu hồi'
+expired-lore:
+  - '<white>Giá: <green>${PRICE_FORMATTED}'
+  - '<red>Đã hết hạn'
+  - ''
+  - '<gray>Nhấp để thu hồi'
+sell-item:
+  material: MAP
+  name: '<#9CC0D9>đăɴɢ ʙáɴ ᴠậᴛ ᴘʜẩᴍ'
+  lore:
+    - '<white>Nhấp để đăng bán vật phẩm mới'
+    - '<gray>Đang bán: <#9CC0D9>{COUNT}/{LIMIT}'
+history-button:
+  slot: 27
+  material: WRITTEN_BOOK
+  name: '<#9CC0D9>ʟịᴄʜ ѕử ɢɪᴀᴏ ᴅịᴄʜ'
+  lore:
+    - '<white>Nhấp để xem lịch sử mua và bán của bạn'

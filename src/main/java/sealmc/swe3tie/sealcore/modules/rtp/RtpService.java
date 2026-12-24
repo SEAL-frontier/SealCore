@@ -11,6 +11,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
+import sealmc.swe3tie.sealcore.core.permission.RankPerks;
 import sealmc.swe3tie.sealcore.core.teleport.WarmupService;
 
 import java.util.EnumMap;
@@ -111,7 +112,8 @@ public final class RtpService {
         boolean bypassCooldown = player.isOp()
             || player.hasPermission("sealcore.admin")
             || player.hasPermission(cfg.bypassPermission());
-        if (!bypassCooldown && cfg.cooldownSeconds() > 0L) {
+        boolean rankBypassCooldown = RankPerks.resolve(player::hasPermission) != RankPerks.NONE;
+        if (!bypassCooldown && !rankBypassCooldown && cfg.cooldownSeconds() > 0L) {
             long remaining = this.cache.remainingCooldownSeconds(uuid, cfg.cooldownSeconds(), System.currentTimeMillis());
             if (remaining > 0L) {
                 this.sendErrorWithSound(player, "rtp.cooldown", Placeholder.unparsed("seconds", String.valueOf(remaining)));
@@ -415,7 +417,8 @@ public final class RtpService {
             this.pendingTeleports.remove(uuid);
             if (err == null && Boolean.TRUE.equals(ok)) {
                 RtpConfig cfg = this.module.rtpConfig();
-                if (!bypassCooldown && cfg.cooldownSeconds() > 0L) {
+                boolean rankBypassCooldown = RankPerks.resolve(player::hasPermission) != RankPerks.NONE;
+                if (!bypassCooldown && !rankBypassCooldown && cfg.cooldownSeconds() > 0L) {
                     this.cache.markCooldown(uuid, System.currentTimeMillis());
                 }
 

@@ -16,24 +16,24 @@ config-version: 1
 
 core:
   # Tiền tố chung dùng qua {PREFIX}. Đặt '' để ẩn.
-  prefix: '<#9CC0D9><bold>SealCore</bold></#9CC0D9> <dark_gray>»</dark_gray> '
+  prefix: ''
 
   # Hiển thị khi người chơi không đủ quyền dùng lệnh.
-  no-permission: '{PREFIX}<red>You do not have permission to do that.'
+  no-permission: '<red>You do not have permission to do that.'
 
   # Hiển thị khi console chạy lệnh chỉ dành cho người chơi.
-  players-only: '{PREFIX}<red>Only players can use this command.'
+  players-only: '<red>Only players can use this command.'
 
   # Hiển thị khi không tìm thấy người chơi mục tiêu.
   # Placeholder: {PLAYER} - Tên người chơi mục tiêu
-  player-not-found: '{PREFIX}<red>Player <white>{PLAYER}</white> was not found.'
+  player-not-found: '<red>Player <#9CC0D9>{PLAYER}</#9CC0D9> was not found.'
 
   # Hiển thị khi tính năng hoặc module đang tắt.
-  module-disabled: '{PREFIX}<red>This feature is currently disabled.'
+  module-disabled: '<red>This feature is currently disabled.'
 
   # Hiển thị khi thiếu plugin phụ thuộc bắt buộc.
   # Placeholder: {HOOK} - Tên plugin bị thiếu
-  hook-missing: '{PREFIX}<red>This feature needs <white>{HOOK}</white>, which is not installed.'
+  hook-missing: '<red>This feature needs <#9CC0D9>{HOOK}</#9CC0D9>, which is not installed.'
 
   # Phản hồi cú pháp lệnh trên actionbar kèm âm thanh khi nhập sai.
   # Placeholder: {USAGE} - Cú pháp lệnh (ví dụ: /pay <player> <amount>)
@@ -42,38 +42,51 @@ core:
   # Phản hồi khi tải lại plugin (/sealcore reload).
   reload:
     # Placeholder: {TIME} - Thời gian tải lại (ms)
-    success: '{PREFIX}<green>Reloaded in <white>{TIME}ms</white>.'
+    success: '<white>Reloaded in <#9CC0D9>{TIME}ms</#9CC0D9>.'
     # Hiển thị khi lõi đã tải lại nhưng một số module gặp lỗi.
     # Placeholder: {TIME} - Thời gian tải lại (ms)
-    partial: '{PREFIX}<yellow>Core reloaded in <white>{TIME}ms</white>, but some modules had errors:'
+    partial: '<yellow>Core reloaded in <#9CC0D9>{TIME}ms</#9CC0D9>, but some modules had errors:'
     # Placeholder: {ERROR} - Nội dung lỗi khi tải lại thất bại
-    failed: '{PREFIX}<red>Reload failed: <white>{ERROR}</white>. Check the console.'
+    failed: '<red>Reload failed: <white>{ERROR}</white>. Check the console.'
 
   # Phản hồi phiên bản plugin (/sealcore version).
   # Placeholder: {VERSION} - Phiên bản SealCore; {SERVER} - Tên server và phiên bản Minecraft
-  version: '{PREFIX}<gray>Running <#9CC0D9>SealCore {VERSION}</#9CC0D9> on <white>{SERVER}</white>.'
+  version: '<white>Running <#9CC0D9>SealCore {VERSION}</#9CC0D9> on <#9CC0D9>{SERVER}</#9CC0D9>.'
+
+  # Thông tin kiểm tra trạng thái plugin (/sealcore debug).
+  debug:
+    header: '<#9CC0D9><bold>SealCore</bold></#9CC0D9> <white>{VERSION}</white> <gray>-</gray> <white>{SERVER}</white>'
+    hook: '<#9CC0D9>▪ <white>Hook <#9CC0D9>{HOOK}</#9CC0D9>: {STATUS}'
+    hook-on: '<green>hooked</green>'
+    hook-off: '<gray>not hooked</gray>'
+    storage: '<#9CC0D9>▪ <white>Storage: <#9CC0D9>{DIALECT}</#9CC0D9> <gray>({STATUS})</gray>'
+    storage-running: '<green>running</green>'
+    storage-stopped: '<red>stopped</red>'
+    language: '<#9CC0D9>▪ <white>Language: <#9CC0D9>{LANG}</#9CC0D9>'
+    module: '<#9CC0D9>▪ <white>Module <#9CC0D9>{MODULE}</#9CC0D9>: {STATE}{ERROR}'
+    module-error: ' <gray>(</gray><red>{ERROR}</red><gray>)</gray>'
 
   # Phản hồi quản lý module (/sealcore module).
   # Placeholder: {COUNT} - Tổng số module; {MODULE} - ID module; {STATE} - Trạng thái; {ERROR} - Nội dung lỗi
   module:
-    list-header: '<gray>Modules (<white>{COUNT}</white>):'
-    list-entry: '<dark_gray> - </dark_gray><white>{MODULE}</white> <dark_gray>[</dark_gray>{STATE}<dark_gray>]</dark_gray>'
-    unknown: '{PREFIX}<red>Unknown module <white>{MODULE}</white>.'
-    enabled: '{PREFIX}<green>Module <white>{MODULE}</white> enabled.'
-    disabled: '{PREFIX}<yellow>Module <white>{MODULE}</white> disabled.'
-    reloaded: '{PREFIX}<green>Module <white>{MODULE}</white> reloaded.'
-    failed: '{PREFIX}<red>Module <white>{MODULE}</white> failed: <white>{ERROR}</white>.'
+    list-header: '<white>Modules (<#9CC0D9>{COUNT}</#9CC0D9>):'
+    list-entry: '<#9CC0D9>▪ <white>{MODULE}</white> <gray>[</gray>{STATE}<gray>]</gray>'
+    unknown: '<red>Unknown module <#9CC0D9>{MODULE}</#9CC0D9>.'
+    enabled: '<white>Module <#9CC0D9>{MODULE}</#9CC0D9> enabled.'
+    disabled: '<yellow>Module <#9CC0D9>{MODULE}</#9CC0D9> disabled.'
+    reloaded: '<white>Module <#9CC0D9>{MODULE}</#9CC0D9> reloaded.'
+    failed: '<red>Module <#9CC0D9>{MODULE}</#9CC0D9> failed: <white>{ERROR}</white>.'
 
   # Menu trợ giúp khi chạy /sealcore.
   # Placeholder: {VERSION} - Phiên bản plugin hiện tại
   help:
-    - '<#9CC0D9><bold>SealCore</bold></#9CC0D9> <dark_gray>-</dark_gray> <gray>{VERSION}</gray>'
-    - '<white>/sealcore reload</white> <dark_gray>-</dark_gray> <gray>reload configs and languages</gray>'
-    - '<white>/sealcore module list|enable|disable|reload \<id></white> <dark_gray>-</dark_gray> <gray>manage modules</gray>'
-    - '<white>/sealcore warp set|remove \<name> [alias]</white> <dark_gray>-</dark_gray> <gray>manage warps</gray>'
-    - '<white>/sealcore cuboid wand|world|create</white> <dark_gray>-</dark_gray> <gray>configure cuboids</gray>'
-    - '<white>/sealcore mythic_tools give</white> <dark_gray>-</dark_gray> <gray>grant an amethyst tool</gray>'
-    - '<white>/sealcore version</white> <dark_gray>|</dark_gray> <white>/sealcore debug</white>'
+    - '<#9CC0D9><bold>SealCore</bold></#9CC0D9> <gray>-</gray> <white>{VERSION}</white>'
+    - '<#9CC0D9>/sealcore reload</#9CC0D9> <gray>-</gray> <white>reload configs and languages</white>'
+    - '<#9CC0D9>/sealcore module list|enable|disable|reload \<id></#9CC0D9> <gray>-</gray> <white>manage modules</white>'
+    - '<#9CC0D9>/sealcore warp set|remove \<name> [alias]</#9CC0D9> <gray>-</gray> <white>manage warps</white>'
+    - '<#9CC0D9>/sealcore cuboid wand|world|create|remove</#9CC0D9> <gray>-</gray> <white>configure cuboids</white>'
+    - '<#9CC0D9>/sealcore mythic_tools give</#9CC0D9> <gray>-</gray> <white>grant an amethyst tool</white>'
+    - '<#9CC0D9>/sealcore version</#9CC0D9> <gray>|</gray> <#9CC0D9>/sealcore debug</#9CC0D9>'
 
   # Thiết lập vùng. {WORLD} - Tên thế giới; {TYPE} - Loại vùng; {CORNER} - Góc; {POSITION} - Tọa độ.
   cuboid:
@@ -82,9 +95,11 @@ core:
     inventory-full: '<red>Free an inventory slot first.'
     corner: '<white>Corner {CORNER}: <#9CC0D9>{POSITION} <white>({WORLD})'
     incomplete: '<red>Select both corners in this world with the cuboid wand first.'
-    unknown-world: '<red>World {WORLD} is not loaded.'
-    world-set: '<white>Set the entire world <#9CC0D9>{WORLD} <white>as <#9CC0D9>{TYPE}.'
-    created: '<white>Set the <#9CC0D9>{TYPE} <white>cuboid in <#9CC0D9>{WORLD}.'
+    unknown-world: '<red>World <#9CC0D9>{WORLD}</#9CC0D9> is not loaded.'
+    world-set: '<white>Set the entire world <#9CC0D9>{WORLD}</#9CC0D9> as <#9CC0D9>{TYPE}</#9CC0D9>.'
+    created: '<white>Set the <#9CC0D9>{TYPE}</#9CC0D9> cuboid in <#9CC0D9>{WORLD}</#9CC0D9>.'
+    removed: '<yellow>Removed the <#9CC0D9>{TYPE}</#9CC0D9> cuboid in <#9CC0D9>{WORLD}</#9CC0D9>.'
+    not-found: '<red>No <#9CC0D9>{TYPE}</#9CC0D9> cuboid found in <#9CC0D9>{WORLD}</#9CC0D9>.'
     save-failed: '<red>Could not save the cuboid. Check the console.'
 
   # Đếm ngược dịch chuyển dùng chung giữa các module (teleport, rtp, home, ...).
@@ -142,7 +157,7 @@ economy:
     purchased: '<white>You purchased <green>{AMOUNT}x {ITEM}</green> for {CURRENCY_PREFIX}{PRICE_FORMATTED}{CURRENCY_SUFFIX}!'
     not-enough: '<red>You do not have enough funds for this purchase.'
     inventory-full: '<red>Your inventory does not have enough free space.'
-    spawner-unavailable: '<yellow>Spawner purchasing will be available soon!'
+    unavailable: '<red>This item is currently unavailable.'
 
 # ╭──────────────────────────────────────────────────────────────╮
 # │ Module: combat                                               │
@@ -159,6 +174,8 @@ combat:
     # Placeholder: {SHARDS} - Số shards nhận được; {PLAYER} - Tên nạn nhân
     reward-chat: '<dark_purple>+{SHARDS} ⭐ <white>for killing <#9CC0D9>{PLAYER}'
     reward-actionbar: '<dark_purple>+{SHARDS} ⭐'
+    rank-reward-chat: '<dark_purple>+{SHARDS} ⭐ <white>for killing <#9CC0D9>{PLAYER}'
+    rank-reward-actionbar: '<dark_purple>+{SHARDS} ⭐'
   death:
     # Placeholder: {PLAYER} - Tên nạn nhân; {KILLER} - Tên người hạ gục
     pvp: '<red>☠ {PLAYER} was slain by {KILLER}'
@@ -234,19 +251,19 @@ teleport:
     not-found: '<red>Warp <#9CC0D9>{WARP} <red>was not found.'
     # Placeholder: {WARP} - Tên warp
     world-missing: '<red>The world for warp <#9CC0D9>{WARP} <red>is currently unavailable.'
-    list-empty: '<gray>No warps have been set yet.'
+    list-empty: '<white>No warps have been set yet.'
     # Placeholder: {COUNT} - Số lượng warp; {WARPS} - Danh sách tên warp
-    list: '<gray>Warps (<white>{COUNT}</white>): <#9CC0D9>{WARPS}'
+    list: '<white>Warps (<#9CC0D9>{COUNT}</#9CC0D9>): <#9CC0D9>{WARPS}'
     # Placeholder: {WARP} - Tên warp
-    set: '{PREFIX}<green>Set warp <#9CC0D9>{WARP}</#9CC0D9> at your current location.'
+    set: '<white>Set warp <#9CC0D9>{WARP}</#9CC0D9> at your current location.'
     # Placeholder: {WARP} - Tên warp; {ALIAS} - Lệnh tắt (alias)
-    set-with-alias: '{PREFIX}<green>Set warp <#9CC0D9>{WARP}</#9CC0D9> with alias <white>/{ALIAS}</white>.'
+    set-with-alias: '<white>Set warp <#9CC0D9>{WARP}</#9CC0D9> with alias <#9CC0D9>/{ALIAS}</#9CC0D9>.'
     # Placeholder: {WARP} - Tên warp
-    removed: '{PREFIX}<yellow>Removed warp <#9CC0D9>{WARP}</#9CC0D9>.'
-    invalid-name: '{PREFIX}<red>Invalid warp name! Use 1-32 characters (ASCII letters, digits, _ or -).'
+    removed: '<yellow>Removed warp <#9CC0D9>{WARP}</#9CC0D9>.'
+    invalid-name: '<red>Invalid warp name! Use 1-32 characters (ASCII letters, digits, _ or -).'
     # Placeholder: {ALIAS} - Alias bị từ chối
-    invalid-alias: '{PREFIX}<red>Alias <white>/{ALIAS}</white> is invalid or conflicts with a reserved command.'
-    save-failed: '{PREFIX}<red>Failed to save warps to disk. Check console.'
+    invalid-alias: '<red>Alias <#9CC0D9>/{ALIAS}</#9CC0D9> is invalid or conflicts with a reserved command.'
+    save-failed: '<red>Failed to save warps to disk. Check console.'
 
 # ╭──────────────────────────────────────────────────────────────╮
 # │ Module: home                                                 │
@@ -413,9 +430,9 @@ order:
 # │ Module: messages                                             │
 # ╰──────────────────────────────────────────────────────────────╯
 messages:
-  cannot-self: '{PREFIX}<red>You cannot send a private message to yourself.'
-  no-reply-target: '{PREFIX}<red>You have nobody to reply to.'
-  reply-offline: '{PREFIX}<red>That player is no longer online.'
+  cannot-self: '<red>You cannot send a private message to yourself.'
+  no-reply-target: '<red>You have nobody to reply to.'
+  reply-offline: '<red>That player is no longer online.'
 
 # ╭──────────────────────────────────────────────────────────────╮
 # │ Module: misc                                                 │
@@ -465,30 +482,69 @@ shards:
     usage: '/sealcore mythic_tools give <player> <tool_id> <duration_or_uses>'
     invalid: '<red>Invalid tool or amount. Use a duration like 7d or a positive use count.'
     offline: '<red>That player is offline or unknown.'
-    granted: '<green>Gave {TOOL} to {PLAYER}.'
+    granted: '<white>Gave <#9CC0D9>{TOOL}</#9CC0D9> to <#9CC0D9>{PLAYER}</#9CC0D9>.'
     creation-failed: '<red>Could not grant this tool.'
     repair: '<red>Repair this tool before using it again.'
     paused: '<red>Resume the timer before using this tool.'
     expired: '<red>Your amethyst tool expired.'
     exhausted: '<red>Your amethyst tool ran out of uses.'
-    sold: '<green>Sold {COUNT} items for ${MONEY}.'
+    sold: '<white>Sold <#9CC0D9>{COUNT}</#9CC0D9> items for <green>${MONEY}</green>.'
+    unavailable: '<red>Chest sales require the economy module and money currency.'
     failed: '<red>Chest sale failed. Please try again.'
-    enchants: '<#aa58fc>Enchantments'
+    enchants: '<dark_purple>Enchantments'
     enchant: '<gray>  {ENCHANTMENT}'
-    time: '<gray>Time left <#aa58fc>{VALUE}'
-    uses: '<gray>Uses left <#aa58fc>{VALUE}'
+    time: '<gray>Time left <dark_purple>{VALUE}'
+    uses: '<gray>Uses left <dark_purple>{VALUE}'
     amethyst_pickaxe:
-      name: '<#aa58fc>Amethyst Pickaxe'
+      name: '<dark_purple>Amethyst Pickaxe'
       ability: '<white>Mines a 3×3 area along the clicked face.'
     amethyst_shovel:
-      name: '<#aa58fc>Amethyst Shovel'
+      name: '<dark_purple>Amethyst Shovel'
       ability: '<white>Digs a 3×3 area along the clicked face.'
     amethyst_axe:
-      name: '<#aa58fc>Amethyst Axe'
+      name: '<dark_purple>Amethyst Axe'
       ability: '<white>Fells connected wood and matching foliage.'
     amethyst_sell_axe:
-      name: '<#aa58fc>Amethyst Sell Axe'
+      name: '<dark_purple>Amethyst Sell Axe'
       ability: '<white>Break a chest to sell eligible contents.'
     amethyst_bucket:
-      name: '<#aa58fc>Amethyst Bucket'
+      name: '<dark_purple>Amethyst Bucket'
       ability: '<white>Clears water in a 3×3×3 volume.'
+
+# Discord account linking (/link, /unlink).
+discord:
+  already-linked: '<white>Your account is already linked to <#9CC0D9>{DISCORD_TAG}</#9CC0D9> <gray>({DISCORD_ID})</gray>.'
+  code-issued: '<white>Your Discord link code: <#9CC0D9>{CODE}</#9CC0D9> <gray>(expires in {SECONDS}s)</gray>.'
+  not-linked: '<yellow>This account is not linked to Discord.'
+  status-linked: '<white>Linked to <#9CC0D9>{DISCORD_TAG}</#9CC0D9> <gray>({DISCORD_ID})</gray>.'
+  invalid-code: '<red>Invalid or expired link code.'
+  discord-already-used: '<red>This Discord account is already linked to <#9CC0D9>{PLAYER}</#9CC0D9>.'
+  confirm-success: '<white>Linked <#9CC0D9>{PLAYER}</#9CC0D9> to <#9CC0D9>{DISCORD_TAG}</#9CC0D9> <gray>({DISCORD_ID})</gray>.'
+  linked: '<white>Successfully linked your account to <#9CC0D9>{DISCORD_TAG}</#9CC0D9> <gray>({DISCORD_ID})</gray>.'
+  reward-granted: '<white>You received <#9CC0D9>{AMOUNT}</#9CC0D9> for linking your Discord account.'
+  unlinked: '<white>Unlinked Discord for <#9CC0D9>{PLAYER}</#9CC0D9>.'
+  save-failed: '<red>Could not save Discord link data. Please try again.'
+
+# Thống kê người chơi và bảng xếp hạng (/stats, /leaderboard).
+stats:
+  load-failed: '<red>Could not load player statistics. Please try again.'
+  # Placeholder: {SECTION} - Tên mục bảng xếp hạng không hợp lệ
+  invalid-section: '<red>Unknown leaderboard section <#9CC0D9>{SECTION}</#9CC0D9>.'
+  search-prompt: '<white>Type a player name to search in chat (type <#9CC0D9>cancel</#9CC0D9> to cancel, <#9CC0D9>clear</#9CC0D9> to reset).'
+  search-timeout: '<red>Player search timed out.'
+  search-cancelled: '<yellow>Search cancelled.'
+  search-cleared: '<white>Search filter cleared.'
+
+# Lồng sinh sản xếp chồng (/sealcore spawner give).
+spawner:
+  protected: '<red>You do not have permission to interact with spawners in this area.'
+  placed: '<white>Placed <#9CC0D9>{AMOUNT} {TYPE} ѕᴘᴀᴡɴᴇʀ'
+  stacked: '<white>Added <#9CC0D9>+{ADDED}</#9CC0D9> (total <#9CC0D9>{AMOUNT} {TYPE} ѕᴘᴀᴡɴᴇʀ</#9CC0D9>)'
+  stack-full: '<red>This spawner has reached the stack limit of <#9CC0D9>{MAX}</#9CC0D9>.'
+  broken-partial: '<white>Removed <#9CC0D9>{REMOVED}</#9CC0D9> (<#9CC0D9>{AMOUNT} {TYPE} ѕᴘᴀᴡɴᴇʀ</#9CC0D9> remaining)'
+  broken-all: '<white>Removed <#9CC0D9>{REMOVED} {TYPE} ѕᴘᴀᴡɴᴇʀ'
+  sold: '<white>Sold <#9CC0D9>{AMOUNT} {ITEM}</#9CC0D9> for <green>${MONEY_FORMATTED}</green>.'
+  sell-unavailable: '<red>Economy module and money currency are required to sell items.'
+  sell-failed: '<red>Could not sell items. Please try again.'
+  invalid-type: '<red>Invalid spawner type: <#9CC0D9>{TYPE}</#9CC0D9>.'
+  given: '<white>Gave <#9CC0D9>{AMOUNT} {TYPE} ѕᴘᴀᴡɴᴇʀ</#9CC0D9> to <#9CC0D9>{PLAYER}</#9CC0D9>.'

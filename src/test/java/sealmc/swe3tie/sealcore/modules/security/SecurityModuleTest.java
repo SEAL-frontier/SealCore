@@ -199,6 +199,19 @@ class SecurityModuleTest {
         }
     }
 
+    @Test
+    void allowsSpawnInDefaultBlacklistAndWhitelistModes() {
+        SecurityConfig blacklist = SecurityConfig.load(null);
+        assertAllowed(blacklist, "/spawn");
+        assertFalse(blacklist.shouldHideRootCommand("spawn"));
+
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("mode", "whitelist");
+        SecurityConfig whitelist = SecurityConfig.load(yaml);
+        assertAllowed(whitelist, "/spawn");
+        assertFalse(whitelist.shouldHideRootCommand("spawn"));
+    }
+
     private static void assertAllowed(SecurityConfig cfg, String command) {
         SecurityConfig.BlockResult result = cfg.evaluate(command);
         assertFalse(result.blocked(), "Expected allowed for '" + command + "' but got " + result);

@@ -1,0 +1,80 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện chính đơn hàng (/order)                 │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..54 cho GUI 6 hàng).
+
+config-version: 1
+
+rows: 6
+title: '<dark_gray>đơɴ ʜàɴɢ — {PAGE}/{MAX_PAGE}'
+order-slots: 45
+item-name: '<white>Đơn hàng của <#9CC0D9>{PLAYER}'
+item-lore:
+  - '<white>Số lượng: <#9CC0D9>{AMOUNT} <white>{ITEM}'
+  - '<white>Giá mỗi item: <green>${MONEY_FORMATTED}'
+  - '<#bfbfbf>Đã giao: <#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT}'
+  - '<#bfbfbf>Đã trả: <#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY}'
+  - '<gray>Nhấp để giao hàng cho <#9CC0D9>{PLAYER}'
+items:
+  previous-page:
+    slot: 46
+    material: ARROW
+    name: '<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ'
+    lore:
+      - '<white>Nhấp để quay về trang trước'
+  sort:
+    slot: 48
+    material: CAULDRON
+    name: '<#9CC0D9>ѕắᴘ хếᴘ'
+    active-prefix: '<#9CC0D9>▪ '
+    inactive-prefix: '<white>▪ '
+    labels:
+      newest: 'Mới nhất'
+      oldest: 'Cũ nhất'
+      highest-price: 'Giá cao nhất mỗi món'
+  filter:
+    slot: 49
+    material: HOPPER
+    name: '<#9CC0D9>ʟọᴄ'
+    active-prefix: '<#9CC0D9>▪ '
+    inactive-prefix: '<white>▪ '
+    labels:
+      all: 'Tất cả'
+      crops: 'Cây trồng'
+      ores: 'Khoáng sản'
+      mobs: 'Sinh vật'
+      natural: 'Tự nhiên'
+      tools: 'Giáp và công cụ'
+      fish: 'Cá'
+      books: 'Sách và sách phù phép'
+      potions: 'Thuốc'
+      blocks: 'Khối'
+      other: 'Khác'
+  refresh:
+    slot: 50
+    material: MAP
+    name: '<#9CC0D9>đơɴ ʜàɴɢ'
+    lore:
+      - '<white>Nhấp để làm mới'
+  search:
+    slot: 51
+    material: OAK_SIGN
+    name: '<#9CC0D9>ᴛìᴍ ᴋɪếᴍ'
+    lore:
+      - '<white>Nhấp để tìm kiếm'
+    lore-active:
+      - '<white>Đang lọc: <#9CC0D9>{QUERY}'
+      - '<white>Chuột trái để tìm mới'
+      - '<gray>Chuột phải để xoá lọc'
+  your-orders:
+    slot: 52
+    material: CHEST
+    name: '<#9CC0D9>đơɴ ʜàɴɢ ᴄủᴀ ʙạɴ'
+    lore:
+      - '<white>Nhấp để xem đơn hàng của bạn'
+  next-page:
+    slot: 54
+    material: ARROW
+    name: '<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ'
+    lore:
+      - '<white>Nhấp để sang trang sau'

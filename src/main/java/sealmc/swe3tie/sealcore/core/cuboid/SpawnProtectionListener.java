@@ -18,9 +18,7 @@ import org.bukkit.event.vehicle.VehicleDamageEvent;
 import org.bukkit.event.vehicle.VehicleDestroyEvent;
 import org.bukkit.event.world.StructureGrowEvent;
 
-import sealmc.swe3tie.sealcore.core.cuboid.Cuboid.Type;
-
-/** Silent, event-level spawn freeze. Players can still move, use commands and open plugin menus. */
+/** Silent, event-level spawn and AFK protection. Players can still move, use commands and open plugin menus. */
 public final class SpawnProtectionListener implements Listener {
     private final CuboidStore areas;
 
@@ -29,7 +27,11 @@ public final class SpawnProtectionListener implements Listener {
     }
 
     private boolean frozen(Block block) {
-        return this.areas.isSpawn(block);
+        return this.areas.isProtected(block);
+    }
+
+    private boolean frozen(org.bukkit.Location at) {
+        return this.areas.isProtected(at);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -44,7 +46,7 @@ public final class SpawnProtectionListener implements Listener {
     // Interact may arrive pre-cancelled by vanilla (including wand clicks), so always deny both uses.
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onInteract(PlayerInteractEvent e) {
-        if (this.areas.contains(Type.SPAWN, e.getPlayer().getLocation())
+        if (frozen(e.getPlayer().getLocation())
             || e.getClickedBlock() != null && frozen(e.getClickedBlock())) {
             e.setUseInteractedBlock(Event.Result.DENY);
             e.setUseItemInHand(Event.Result.DENY);
@@ -62,7 +64,7 @@ public final class SpawnProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityInteract(PlayerInteractEntityEvent e) {
-        if (this.areas.contains(Type.SPAWN, e.getRightClicked().getLocation())) e.setCancelled(true);
+        if (frozen(e.getRightClicked().getLocation())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -70,14 +72,14 @@ public final class SpawnProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onArmorStand(PlayerArmorStandManipulateEvent e) {
-        if (this.areas.contains(Type.SPAWN, e.getRightClicked().getLocation())) e.setCancelled(true);
+        if (frozen(e.getRightClicked().getLocation())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onHangingPlace(HangingPlaceEvent e) { if (this.areas.contains(Type.SPAWN, e.getEntity().getLocation())) e.setCancelled(true); }
+    public void onHangingPlace(HangingPlaceEvent e) { if (frozen(e.getEntity().getLocation())) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onHangingBreak(HangingBreakEvent e) { if (this.areas.contains(Type.SPAWN, e.getEntity().getLocation())) e.setCancelled(true); }
+    public void onHangingBreak(HangingBreakEvent e) { if (frozen(e.getEntity().getLocation())) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onFlow(BlockFromToEvent e) { if (frozen(e.getBlock()) || frozen(e.getToBlock())) e.setCancelled(true); }
@@ -131,7 +133,7 @@ public final class SpawnProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onStructure(StructureGrowEvent e) {
-        if (this.areas.contains(Type.SPAWN, e.getLocation()) || e.getBlocks().stream().anyMatch(b -> frozen(b.getBlock()))) e.setCancelled(true);
+        if (frozen(e.getLocation()) || e.getBlocks().stream().anyMatch(b -> frozen(b.getBlock()))) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -141,9 +143,14 @@ public final class SpawnProtectionListener implements Listener {
     public void onCook(BlockCookEvent e) { if (frozen(e.getBlock())) e.setCancelled(true); }
 
     private boolean frozenInventory(Inventory inventory) {
-        // Plugin inventories have no location; do not call getHolder(), which may read a tile entity.
+        // Personal inventories (player inventory, 2x2 crafting, creative) report the player's location.
+        // Do not call getHolder(), which may read a tile entity.
+        InventoryType type = inventory.getType();
+        if (type == InventoryType.CRAFTING || type == InventoryType.PLAYER || type == InventoryType.CREATIVE) {
+            return false;
+        }
         var at = inventory.getLocation();
-        return at != null && this.areas.contains(Type.SPAWN, at);
+        return at != null && frozen(at);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -153,7 +160,7 @@ public final class SpawnProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInventoryPickup(InventoryPickupItemEvent e) {
-        if (frozenInventory(e.getInventory()) || this.areas.contains(Type.SPAWN, e.getItem().getLocation())) e.setCancelled(true);
+        if (frozenInventory(e.getInventory()) || frozen(e.getItem().getLocation())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -185,8 +192,8 @@ public final class SpawnProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityTeleport(EntityTeleportEvent e) {
-        if (!(e.getEntity() instanceof Player) && (this.areas.contains(Type.SPAWN, e.getFrom())
-            || e.getTo() != null && this.areas.contains(Type.SPAWN, e.getTo()))) e.setCancelled(true);
+        if (!(e.getEntity() instanceof Player) && (frozen(e.getFrom())
+            || e.getTo() != null && frozen(e.getTo()))) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -200,7 +207,7 @@ public final class SpawnProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onExplosion(EntityExplodeEvent e) {
-        if (this.areas.contains(Type.SPAWN, e.getLocation())) e.setCancelled(true);
+        if (frozen(e.getLocation())) e.setCancelled(true);
         else e.blockList().removeIf(this::frozen);
     }
 
@@ -211,56 +218,56 @@ public final class SpawnProtectionListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onDamage(EntityDamageEvent e) { if (this.areas.contains(Type.SPAWN, e.getEntity().getLocation())) e.setCancelled(true); }
+    public void onDamage(EntityDamageEvent e) { if (frozen(e.getEntity().getLocation())) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onAttack(EntityDamageByEntityEvent e) {
-        if (this.areas.contains(Type.SPAWN, e.getDamager().getLocation())) e.setCancelled(true);
+        if (frozen(e.getDamager().getLocation())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onCombust(EntityCombustEvent e) { if (this.areas.contains(Type.SPAWN, e.getEntity().getLocation())) e.setCancelled(true); }
+    public void onCombust(EntityCombustEvent e) { if (frozen(e.getEntity().getLocation())) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onSpawn(EntitySpawnEvent e) {
-        if (!(e.getEntity() instanceof Player) && this.areas.contains(Type.SPAWN, e.getLocation())) e.setCancelled(true);
+        if (!(e.getEntity() instanceof Player) && frozen(e.getLocation())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onCreatureSpawn(CreatureSpawnEvent e) { if (this.areas.contains(Type.SPAWN, e.getLocation())) e.setCancelled(true); }
+    public void onCreatureSpawn(CreatureSpawnEvent e) { if (frozen(e.getLocation())) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onTarget(EntityTargetEvent e) { if (this.areas.contains(Type.SPAWN, e.getEntity().getLocation())) e.setCancelled(true); }
+    public void onTarget(EntityTargetEvent e) { if (frozen(e.getEntity().getLocation())) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onMove(EntityMoveEvent e) {
-        if (!(e.getEntity() instanceof Player) && (this.areas.contains(Type.SPAWN, e.getFrom())
-            || this.areas.contains(Type.SPAWN, e.getTo()))) e.setCancelled(true);
+        if (!(e.getEntity() instanceof Player) && (frozen(e.getFrom())
+            || frozen(e.getTo()))) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onFood(FoodLevelChangeEvent e) { if (this.areas.contains(Type.SPAWN, e.getEntity().getLocation())) e.setCancelled(true); }
+    public void onFood(FoodLevelChangeEvent e) { if (frozen(e.getEntity().getLocation())) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onDrop(PlayerDropItemEvent e) { if (this.areas.contains(Type.SPAWN, e.getPlayer().getLocation())) e.setCancelled(true); }
+    public void onDrop(PlayerDropItemEvent e) { if (frozen(e.getPlayer().getLocation())) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onPickup(EntityPickupItemEvent e) { if (this.areas.contains(Type.SPAWN, e.getItem().getLocation())) e.setCancelled(true); }
+    public void onPickup(EntityPickupItemEvent e) { if (frozen(e.getItem().getLocation())) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onItemSpawn(ItemSpawnEvent e) { if (this.areas.contains(Type.SPAWN, e.getLocation())) e.setCancelled(true); }
+    public void onItemSpawn(ItemSpawnEvent e) { if (frozen(e.getLocation())) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onItemDespawn(ItemDespawnEvent e) { if (this.areas.contains(Type.SPAWN, e.getLocation())) e.setCancelled(true); }
+    public void onItemDespawn(ItemDespawnEvent e) { if (frozen(e.getLocation())) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onMerge(ItemMergeEvent e) {
-        if (this.areas.contains(Type.SPAWN, e.getEntity().getLocation())
-            || this.areas.contains(Type.SPAWN, e.getTarget().getLocation())) e.setCancelled(true);
+        if (frozen(e.getEntity().getLocation())
+            || frozen(e.getTarget().getLocation())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onPrime(ExplosionPrimeEvent e) { if (this.areas.contains(Type.SPAWN, e.getEntity().getLocation())) e.setCancelled(true); }
+    public void onPrime(ExplosionPrimeEvent e) { if (frozen(e.getEntity().getLocation())) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onTntPrime(TNTPrimeEvent e) { if (frozen(e.getBlock())) e.setCancelled(true); }
@@ -270,19 +277,19 @@ public final class SpawnProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onVehicleCreate(org.bukkit.event.vehicle.VehicleCreateEvent e) {
-        if (this.areas.contains(Type.SPAWN, e.getVehicle().getLocation())) e.setCancelled(true);
+        if (frozen(e.getVehicle().getLocation())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onProjectileHit(ProjectileHitEvent e) {
-        if (this.areas.contains(Type.SPAWN, e.getEntity().getLocation())
+        if (frozen(e.getEntity().getLocation())
             || e.getHitBlock() != null && frozen(e.getHitBlock())
-            || e.getHitEntity() != null && this.areas.contains(Type.SPAWN, e.getHitEntity().getLocation())) e.setCancelled(true);
+            || e.getHitEntity() != null && frozen(e.getHitEntity().getLocation())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onVehicleDamage(VehicleDamageEvent e) { if (this.areas.contains(Type.SPAWN, e.getVehicle().getLocation())) e.setCancelled(true); }
+    public void onVehicleDamage(VehicleDamageEvent e) { if (frozen(e.getVehicle().getLocation())) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onVehicleDestroy(VehicleDestroyEvent e) { if (this.areas.contains(Type.SPAWN, e.getVehicle().getLocation())) e.setCancelled(true); }
+    public void onVehicleDestroy(VehicleDestroyEvent e) { if (frozen(e.getVehicle().getLocation())) e.setCancelled(true); }
 }

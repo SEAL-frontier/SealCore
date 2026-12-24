@@ -38,6 +38,12 @@ public final class EconomyJoinListener implements Listener {
     public void onPlayerJoin(@NotNull PlayerJoinEvent event) {
         Player player = event.getPlayer();
         UUID uuid = player.getUniqueId();
+        // Warm sell progress cache in the background so economy placeholders respond immediately.
+        this.module.progressStore().load(uuid).exceptionally(ex -> {
+            this.module.core().getLogger().log(Level.WARNING,
+                "Failed to preload sell progress for " + uuid, ex);
+            return null;
+        });
         String table = this.module.core().storage().table("economy_notifications");
 
         this.module.core().storage().query(connection -> {

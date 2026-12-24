@@ -11,18 +11,27 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AuctionGuiConfigTest {
 
+    private static YamlConfiguration loadYaml(String relativePath) throws IOException {
+        Path path = Path.of("src/main/resources/modules/auction/gui/" + relativePath);
+        try (var reader = new InputStreamReader(Files.newInputStream(path), StandardCharsets.UTF_8)) {
+            return YamlConfiguration.loadConfiguration(reader);
+        }
+    }
+
     @Test
     void loadsBundledGuiConfigAccurately() throws IOException {
-        Path path = Path.of("src/main/resources/modules/auction/gui/auction-gui.yml");
-        YamlConfiguration yaml;
-        try (var reader = new InputStreamReader(Files.newInputStream(path), StandardCharsets.UTF_8)) {
-            yaml = YamlConfiguration.loadConfiguration(reader);
-        }
-
-        AuctionGuiConfig gui = AuctionGuiConfig.load(yaml);
+        AuctionGuiConfig gui = AuctionGuiConfig.load(
+            loadYaml("main.yml"),
+            loadYaml("confirm-buy.yml"),
+            loadYaml("confirm-sell.yml"),
+            loadYaml("your-items.yml"),
+            loadYaml("sell-hopper.yml"),
+            loadYaml("history.yml")
+        );
 
         // Main /ah 6-row GUI
         assertEquals(6, gui.main().rows());
@@ -46,6 +55,14 @@ class AuctionGuiConfigTest {
         assertEquals(12, gui.confirmBuy().cancel().slot());
         assertEquals(14, gui.confirmBuy().previewSlot());
         assertEquals(16, gui.confirmBuy().confirm().slot());
+
+        // Confirm Sell 3-row GUI
+        assertEquals(3, gui.confirmSell().rows());
+        assertEquals(12, gui.confirmSell().cancel().slot());
+        assertEquals(14, gui.confirmSell().previewSlot());
+        assertEquals(16, gui.confirmSell().confirm().slot());
+        assertTrue(gui.confirmSell().previewExtraLore().stream().anyMatch(s -> s.contains("{PRICE_FORMATTED}")));
+        assertTrue(gui.confirmSell().previewExtraLore().stream().anyMatch(s -> s.contains("{EXPIRE_HOURS}")));
 
         // Your Items 3-row GUI
         assertEquals(3, gui.yourItems().rows());

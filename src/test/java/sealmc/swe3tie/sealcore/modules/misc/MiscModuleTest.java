@@ -186,7 +186,10 @@ class MiscModuleTest {
     void bundledMiscYamlFilesLoadWithoutError() throws Exception {
         MiscConfig miscCfg = MiscConfig.load(loadResourceYaml("modules/misc/config.yml"));
         GuideGuiConfig guideCfg = GuideGuiConfig.load(loadResourceYaml("modules/misc/gui/guide-gui.yml"));
-        RankGuiConfig rankCfg = RankGuiConfig.load(loadResourceYaml("modules/misc/gui/rank-gui.yml"));
+        RankGuiConfig rankCfg = RankGuiConfig.load(
+            loadResourceYaml("modules/misc/gui/rank-main.yml"),
+            loadResourceYaml("modules/misc/gui/rank-confirm.yml")
+        );
 
         assertEquals(30.0, miscCfg.rank().findPackage("plus").price());
         assertEquals(80.0, miscCfg.rank().findPackage("spark").price());
@@ -199,6 +202,70 @@ class MiscModuleTest {
         assertEquals(23, rankCfg.main().ranks().get("prime").slot());
         assertEquals(25, rankCfg.main().ranks().get("media").slot());
         assertNull(rankCfg.main().ranks().get("media").priceOverride());
+
+        assertTrue(miscCfg.spawn().enabled());
+        assertEquals("spawn", miscCfg.spawn().warp());
+        assertTrue(miscCfg.spawn().onFirstJoin());
+        assertFalse(miscCfg.spawn().onJoin());
+        assertTrue(miscCfg.spawn().onRespawn());
+        assertFalse(miscCfg.spawn().overrideBedRespawn());
+        assertTrue(miscCfg.spawnKit().enabled());
+        assertTrue(miscCfg.spawnKit().firstJoinOnly());
+        assertTrue(miscCfg.spawnKit().dropIfFull());
+        assertEquals(4, miscCfg.spawnKit().items().size());
+    }
+
+    @Test
+    void parsesCustomSpawnAndSpawnKitConfig() {
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("spawn.enabled", true);
+        yaml.set("spawn.warp", "hub");
+        yaml.set("spawn.on-first-join", true);
+        yaml.set("spawn.on-join", true);
+        yaml.set("spawn.on-respawn", false);
+        yaml.set("spawn.override-bed-respawn", true);
+        yaml.set("spawn-kit.enabled", true);
+        yaml.set("spawn-kit.first-join-only", false);
+        yaml.set("spawn-kit.drop-if-full", false);
+        yaml.set("spawn-kit.items", List.of(
+            java.util.Map.of(
+                "material", "minecraft:diamond_sword",
+                "amount", 1,
+                "slot", "1",
+                "name", "<#9CC0D9>Starter Sword",
+                "lore", List.of("<white>Good luck!"),
+                "enchants", java.util.Map.of("unbreaking", 2, "invalid", 0)
+            ),
+            java.util.Map.of(
+                "material", "AIR",
+                "amount", 1
+            ),
+            java.util.Map.of(
+                "material", "GOLDEN_APPLE",
+                "amount", 4,
+                "slot", "offhand"
+            )
+        ));
+
+        MiscConfig cfg = MiscConfig.load(yaml);
+        assertEquals("hub", cfg.spawn().warp());
+        assertTrue(cfg.spawn().onJoin());
+        assertFalse(cfg.spawn().onRespawn());
+        assertTrue(cfg.spawn().overrideBedRespawn());
+
+        assertFalse(cfg.spawnKit().firstJoinOnly());
+        assertFalse(cfg.spawnKit().dropIfFull());
+        assertEquals(2, cfg.spawnKit().items().size());
+        MiscConfig.SpawnKitItem sword = cfg.spawnKit().items().getFirst();
+        assertEquals(Material.DIAMOND_SWORD, sword.material());
+        assertEquals("1", sword.slot());
+        assertEquals("<#9CC0D9>Starter Sword", sword.name());
+        assertEquals(List.of("<white>Good luck!"), sword.lore());
+        assertEquals(java.util.Map.of("unbreaking", 2), sword.enchants());
+        MiscConfig.SpawnKitItem gapple = cfg.spawnKit().items().get(1);
+        assertEquals(Material.GOLDEN_APPLE, gapple.material());
+        assertEquals(4, gapple.amount());
+        assertEquals("offhand", gapple.slot());
     }
 
     private static YamlConfiguration loadResourceYaml(String path) throws Exception {

@@ -1,0 +1,92 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện chính quản lý team (/team)              │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..54 cho GUI 6 hàng).
+
+config-version: 1
+
+rows: 6
+title: '<dark_gray>ᴛᴇᴀᴍ — {PAGE}/{MAX_PAGE}'
+member-slots: 45
+items:
+  member:
+    online-indicator: '<green>⏺'
+    offline-indicator: '<red>⏺'
+    name: '{ONLINE_INDICATOR} {PLAYER}'
+    lore-editable:
+      - '<white>Nhấp để chỉnh sửa'
+    lore-owner:
+      - '<#9CC0D9>ᴄʜủ ᴛᴇᴀᴍ'
+    lore-readonly:
+      - '<gray>ᴛʜàɴʜ ᴠɪêɴ'
+  search:
+    slot: 46
+    material: OAK_SIGN
+    name: '<#9CC0D9>ᴛìᴍ ᴋɪếᴍ'
+    lore:
+      - '<white>Nhấp để tìm kiếm'
+    lore-active:
+      - '<white>Đang lọc: <#9CC0D9>{QUERY}'
+      - '<white>Chuột trái để tìm mới'
+      - '<gray>Chuột phải để xoá lọc'
+  sort:
+    slot: 47
+    material: CAULDRON
+    name: '<#9CC0D9>ѕắᴘ хếᴘ'
+    active-prefix: '<#9CC0D9>▪ '
+    inactive-prefix: '<white>▪ '
+    labels:
+      joined: 'Ngày tham gia'
+      online: 'Trực tuyến'
+      a-z: 'A-Z'
+      z-a: 'Z-A'
+  previous-page:
+    slot: 49
+    material: ARROW
+    name: '<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ'
+    lore:
+      - '<white>Nhấp để quay về trang trước'
+  refresh:
+    slot: 50
+    material: IRON_HELMET
+    name: '<#9CC0D9>ᴛᴇᴀᴍ'
+    lore:
+      - '<white>Nhấp để làm mới'
+  next-page:
+    slot: 51
+    material: ARROW
+    name: '<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ'
+    lore:
+      - '<white>Nhấp để sang trang tiếp theo'
+  team-home:
+    slot: 53
+    unset-owner:
+      material: GRAY_BANNER
+      name: '<gray>ᴄʜưᴀ đặᴛ ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+      lore:
+        - '<white>Nhấp để đặt team home tại đây'
+    set-permitted:
+      material: BLUE_BANNER
+      name: '<#9CC0D9>ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+      lore:
+        - '<white>Nhấp để dịch chuyển đến team home'
+      owner-extra-lore:
+        - '<gray>Chuột phải để xoá team home'
+    set-no-permission:
+      material: RED_BANNER
+      name: '<red>ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+      lore:
+        - '<white>Bạn không có quyền để về team home'
+    unset-no-permission:
+      material: GRAY_BANNER
+      name: '<gray>ᴄʜưᴀ đặᴛ ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+      lore:
+        - '<white>Bạn không có quyền để đặt team home'
+  pvp:
+    slot: 54
+    material: IRON_SWORD
+    name: '<#9CC0D9>ᴘᴠᴘ'
+    status-on: '<green><b>ʙậᴛ</b></green>'
+    status-off: '<red><b>ᴛắᴛ</b></red>'
+    lore:
+      - '<white>Trạng thái: {STATUS}'

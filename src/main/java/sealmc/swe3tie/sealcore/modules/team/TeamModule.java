@@ -23,7 +23,9 @@ import java.util.UUID;
  */
 public final class TeamModule extends SealModule {
 
-    private final YamlFile guiFile = this.resolveFile("gui/team-gui.yml");
+    private final YamlFile mainGuiFile = this.resolveFile("gui/team-main.yml");
+    private final YamlFile editMemberGuiFile = this.resolveFile("gui/team-edit-member.yml");
+    private final YamlFile confirmGuiFile = this.resolveFile("gui/team-confirm.yml");
     private final TeamStore store = new TeamStore(this.core.storage(), this.core.getLogger());
     private final TeamSearchService searchService = new TeamSearchService(this);
     private final TeamChatService chatService = new TeamChatService(this);
@@ -83,7 +85,11 @@ public final class TeamModule extends SealModule {
 
     private void loadConfigs() throws ConfigException {
         this.teamConfig = TeamConfig.load(this.config());
-        this.guiConfig = TeamGuiConfig.load(this.guiFile.load());
+        this.guiConfig = TeamGuiConfig.load(
+            this.mainGuiFile.load(),
+            this.editMemberGuiFile.load(),
+            this.confirmGuiFile.load()
+        );
     }
 
     public boolean hasTeam(@NotNull UUID playerId) {

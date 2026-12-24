@@ -1,0 +1,25 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện danh sách đơn hàng của bạn              │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..27 cho GUI 3 hàng).
+
+config-version: 1
+
+rows: 3
+title: '<dark_gray>đơɴ ʜàɴɢ ᴄủᴀ ʙạɴ'
+order-slots: 27
+item-name: '<white>Đơn hàng của <#9CC0D9>{PLAYER}'
+item-lore:
+  - '<white>Số lượng: <#9CC0D9>{AMOUNT} <white>{ITEM}'
+  - '<white>Giá mỗi item: <green>${MONEY_FORMATTED}'
+  - '<#bfbfbf>Đã giao: <#7590a3>{DELIVERED}<#bfbfbf>/<#7590a3>{AMOUNT}'
+  - '<#bfbfbf>Đã trả: <#7590a3>{PAID_FORMATTED}<#bfbfbf>/<#7590a3>{ORDERED_MONEY}'
+  - '<gray>Hết hạn trong: {TIME_LEFT}'
+time-left-active: '<#9CC0D9>{TIME}'
+time-left-expired: '<red>Đã hết hạn'
+new-order:
+  slot: 27
+  material: MAP
+  name: '<#9CC0D9>ᴛạᴏ đơɴ ᴍớɪ'
+  lore:
+    - '<white>Nhấp để tạo đơn hàng mới'

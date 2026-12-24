@@ -16,6 +16,7 @@ import sealmc.swe3tie.sealcore.core.cuboid.CuboidCommand;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.module.SealModule;
 import sealmc.swe3tie.sealcore.modules.shards.mythic.ToolCommand;
+import sealmc.swe3tie.sealcore.modules.spawner.SpawnerCommand;
 import sealmc.swe3tie.sealcore.modules.teleport.TeleportModule;
 import sealmc.swe3tie.sealcore.modules.teleport.warp.WarpSubmodule;
 
@@ -45,6 +46,7 @@ public final class SealCommand {
             || sender.hasPermission(BASE + ".debug")
             || sender.hasPermission(BASE + ".module")
             || sender.hasPermission(BASE + ".mythic_tools")
+            || sender.hasPermission(BASE + ".spawner")
             || sender.hasPermission(BASE + ".cuboid")
             || sender.hasPermission(BASE + ".warp");
     }
@@ -64,6 +66,7 @@ public final class SealCommand {
                 .executes(ctx -> this.debug(ctx.getSource().getSender())))
             .then(cuboid.node())
             .then(new ToolCommand(this.core).node())
+            .then(new SpawnerCommand(this.core).node())
             .then(this.moduleNode())
             .then(this.warpNode());
 
@@ -273,15 +276,29 @@ public final class SealCommand {
     }
 
     private int debug(CommandSender sender) {
-        sender.sendMessage("SealCore " + this.core.getPluginMeta().getVersion() + " on " + Bukkit.getName() + " " + Bukkit.getMinecraftVersion());
+        this.core.lang().send(sender, "core.debug.header",
+            Placeholder.unparsed("version", this.core.getPluginMeta().getVersion()),
+            Placeholder.unparsed("server", Bukkit.getName() + " " + Bukkit.getMinecraftVersion()));
         for (Hook hook : Hook.values()) {
-            sender.sendMessage(" hook " + hook.pluginName() + ": " + (this.core.hooks().isAvailable(hook) ? "hooked" : "not hooked"));
+            boolean available = this.core.hooks().isAvailable(hook);
+            this.core.lang().send(sender, "core.debug.hook",
+                Placeholder.unparsed("hook", hook.pluginName()),
+                Placeholder.component("status", this.core.lang().component(available ? "core.debug.hook-on" : "core.debug.hook-off", sender)));
         }
-        sender.sendMessage(" storage: " + this.core.storage().dialect() + (this.core.storage().isRunning() ? " (running)" : " (stopped)"));
-        sender.sendMessage(" language: " + this.core.settings().lang());
+        boolean running = this.core.storage().isRunning();
+        this.core.lang().send(sender, "core.debug.storage",
+            Placeholder.unparsed("dialect", this.core.storage().dialect().name()),
+            Placeholder.component("status", this.core.lang().component(running ? "core.debug.storage-running" : "core.debug.storage-stopped", sender)));
+        this.core.lang().send(sender, "core.debug.language",
+            Placeholder.unparsed("lang", this.core.settings().lang()));
         for (SealModule module : this.core.modules().all()) {
             String error = this.core.modules().lastError(module.id());
-            sender.sendMessage(" module " + module.id() + ": " + module.state() + (error == null ? "" : " (" + error + ")"));
+            this.core.lang().send(sender, "core.debug.module",
+                Placeholder.unparsed("module", module.id()),
+                Placeholder.parsed("state", module.state().tag() + module.state().name()),
+                Placeholder.component("error", error == null
+                    ? net.kyori.adventure.text.Component.empty()
+                    : this.core.lang().component("core.debug.module-error", sender, Placeholder.unparsed("error", error))));
         }
         return 1;
     }

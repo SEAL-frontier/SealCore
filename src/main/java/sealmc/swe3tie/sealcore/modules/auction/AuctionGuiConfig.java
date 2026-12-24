@@ -20,11 +20,12 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Immutable GUI configuration parsed from {@code modules/auction/gui/auction-gui.yml}.
+ * Immutable GUI configuration parsed from {@code modules/auction/gui/*.yml}.
  */
 public record AuctionGuiConfig(
     @NotNull MainConfig main,
     @NotNull ConfirmBuyConfig confirmBuy,
+    @NotNull ConfirmSellConfig confirmSell,
     @NotNull YourItemsConfig yourItems,
     @NotNull SellHopperConfig sellHopper,
     @NotNull HistoryConfig history
@@ -61,6 +62,27 @@ public record AuctionGuiConfig(
         @NotNull ButtonTemplate confirm
     ) {
         public ConfirmBuyConfig {
+            previewExtraLore = List.copyOf(previewExtraLore);
+        }
+
+        public int size() {
+            return this.rows * 9;
+        }
+
+        public int zeroBasedPreviewSlot() {
+            return Math.max(0, this.previewSlot - 1);
+        }
+    }
+
+    public record ConfirmSellConfig(
+        int rows,
+        @NotNull String title,
+        @NotNull ButtonTemplate cancel,
+        int previewSlot,
+        @NotNull List<String> previewExtraLore,
+        @NotNull ButtonTemplate confirm
+    ) {
+        public ConfirmSellConfig {
             previewExtraLore = List.copyOf(previewExtraLore);
         }
 
@@ -131,12 +153,32 @@ public record AuctionGuiConfig(
 
     @NotNull
     public static AuctionGuiConfig load(@Nullable ConfigurationSection root) {
-        MainConfig main = loadMain(root != null ? root.getConfigurationSection("main") : null);
-        ConfirmBuyConfig confirmBuy = loadConfirmBuy(root != null ? root.getConfigurationSection("confirm-buy") : null);
-        YourItemsConfig yourItems = loadYourItems(root != null ? root.getConfigurationSection("your-items") : null);
-        SellHopperConfig sellHopper = loadSellHopper(root != null ? root.getConfigurationSection("sell-hopper") : null);
-        HistoryConfig history = loadHistory(root != null ? root.getConfigurationSection("history") : null);
-        return new AuctionGuiConfig(main, confirmBuy, yourItems, sellHopper, history);
+        return load(
+            root != null ? root.getConfigurationSection("main") : null,
+            root != null ? root.getConfigurationSection("confirm-buy") : null,
+            root != null ? root.getConfigurationSection("confirm-sell") : null,
+            root != null ? root.getConfigurationSection("your-items") : null,
+            root != null ? root.getConfigurationSection("sell-hopper") : null,
+            root != null ? root.getConfigurationSection("history") : null
+        );
+    }
+
+    @NotNull
+    public static AuctionGuiConfig load(
+        @Nullable ConfigurationSection mainSec,
+        @Nullable ConfigurationSection confirmBuySec,
+        @Nullable ConfigurationSection confirmSellSec,
+        @Nullable ConfigurationSection yourItemsSec,
+        @Nullable ConfigurationSection sellHopperSec,
+        @Nullable ConfigurationSection historySec
+    ) {
+        MainConfig main = loadMain(mainSec);
+        ConfirmBuyConfig confirmBuy = loadConfirmBuy(confirmBuySec);
+        ConfirmSellConfig confirmSell = loadConfirmSell(confirmSellSec);
+        YourItemsConfig yourItems = loadYourItems(yourItemsSec);
+        SellHopperConfig sellHopper = loadSellHopper(sellHopperSec);
+        HistoryConfig history = loadHistory(historySec);
+        return new AuctionGuiConfig(main, confirmBuy, confirmSell, yourItems, sellHopper, history);
     }
 
     private static MainConfig loadMain(@Nullable ConfigurationSection sec) {
@@ -227,6 +269,27 @@ public record AuctionGuiConfig(
             List.of("<white>Nhấp để mua vật phẩm với giá <green>${PRICE_FORMATTED}"));
 
         return new ConfirmBuyConfig(rows, title, cancel, previewSlot, previewLore, confirm);
+    }
+
+    private static ConfirmSellConfig loadConfirmSell(@Nullable ConfigurationSection sec) {
+        int rows = clampRows(sec != null ? sec.getInt("rows", 3) : 3, 3);
+        String title = str(sec, "title", "<dark_gray>хáᴄ ɴʜậɴ ʙáɴ");
+        ButtonTemplate cancel = loadButton(sec != null ? sec.getConfigurationSection("cancel") : null,
+            12, rows * 9, Material.RED_STAINED_GLASS_PANE, "<red>ʜᴜỷ ʙỏ", List.of("<white>Nhấp để huỷ đăng bán"));
+
+        ConfigurationSection previewSec = sec != null ? sec.getConfigurationSection("preview") : null;
+        int previewSlot = clampSlot(previewSec != null ? previewSec.getInt("slot", 14) : 14, rows * 9);
+        List<String> previewLore = strList(previewSec, "extra-lore", List.of(
+            "<white>Bạn đang đăng bán vật phẩm này",
+            "<white>Giá bán: <green>${PRICE_FORMATTED}",
+            "<white>Thời hạn: <#9CC0D9>{EXPIRE_HOURS} giờ"
+        ));
+
+        ButtonTemplate confirm = loadButton(sec != null ? sec.getConfigurationSection("confirm") : null,
+            16, rows * 9, Material.LIME_STAINED_GLASS_PANE, "<green>хáᴄ ɴʜậɴ",
+            List.of("<white>Nhấp để đăng bán với giá <green>${PRICE_FORMATTED}"));
+
+        return new ConfirmSellConfig(rows, title, cancel, previewSlot, previewLore, confirm);
     }
 
     private static YourItemsConfig loadYourItems(@Nullable ConfigurationSection sec) {
