@@ -1,0 +1,45 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Cấu hình module stats                             │
+# ╰──────────────────────────────────────────────────────────────╯
+
+config-version: 1
+
+# Mã tiền tệ ánh xạ dưới hooks.excellent-economy.currencies trong config.yml.
+currencies:
+  money: money
+  shards: shards
+
+# Chu kỳ đồng bộ thống kê vanilla (kills, deaths, playtime) cho người chơi online (giây).
+sync-interval-seconds: 60
+
+# Thời gian chờ nhập liệu tìm kiếm qua Virtual Sign hoặc chat (giây).
+input-timeout-seconds: 30
+chat-cancel-keyword: cancel
+
+# Dùng Virtual Sign để tìm kiếm người chơi trên bảng xếp hạng (tự động chuyển sang chat nếu thiếu PacketEvents).
+input:
+  prefer-virtual-sign: true
+  search-lines:
+    - ''
+    - '↑↑↑↑↑↑↑↑↑↑↑↑'
+    - 'Tên Người Chơi'
+
+# [restart] Thay đổi tên/alias lệnh yêu cầu khởi động lại server.
+commands:
+  stats:
+    name: stats
+    aliases: []
+    permission: sealcore.stats
+    others-permission: sealcore.stats.others
+  leaderboard:
+    name: leaderboard
+    aliases:
+      - lb
+      - bxh
+      - bangxephang
+    permission: sealcore.leaderboard
+  baltop:
+    name: baltop
+    aliases:
+      - balancetop
+    permission: sealcore.leaderboard

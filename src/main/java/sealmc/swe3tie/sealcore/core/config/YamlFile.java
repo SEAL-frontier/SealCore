@@ -97,25 +97,27 @@ public final class YamlFile {
             changed |= mergeDefaults(loaded, defaultConfig, this.freeSections);
         }
 
-        if (changed) {
-            try {
-                Path parent = this.path.getParent();
-                if (parent != null) Files.createDirectories(parent);
-                String serialized = loaded.saveToString();
-                Path temp = (parent != null ? parent : Path.of(".")).resolve(this.path.getFileName() + ".tmp");
-                Files.writeString(temp, serialized, StandardCharsets.UTF_8);
-                try {
-                    Files.move(temp, this.path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-                } catch (AtomicMoveNotSupportedException ignored) {
-                    Files.move(temp, this.path, StandardCopyOption.REPLACE_EXISTING);
-                }
-            } catch (IOException e) {
-                throw new ConfigException("Could not write " + this.displayName() + ": " + e.getMessage(), e);
-            }
-        }
-
-        this.config = loaded;
+        if (changed) this.save(loaded);
+        else this.config = loaded;
         return loaded;
+    }
+
+    /** Replace the file atomically before publishing the new configuration. */
+    public synchronized void save(@NotNull YamlConfiguration next) throws ConfigException {
+        try {
+            Path parent = this.path.getParent();
+            if (parent != null) Files.createDirectories(parent);
+            Path temp = this.path.resolveSibling(this.path.getFileName() + ".tmp");
+            Files.writeString(temp, next.saveToString(), StandardCharsets.UTF_8);
+            try {
+                Files.move(temp, this.path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temp, this.path, StandardCopyOption.REPLACE_EXISTING);
+            }
+            this.config = next;
+        } catch (IOException e) {
+            throw new ConfigException("Could not write " + this.displayName() + ": " + e.getMessage(), e);
+        }
     }
 
     private boolean applyMigrations(@NotNull YamlConfiguration loaded) {

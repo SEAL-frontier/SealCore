@@ -145,7 +145,8 @@ public final class WarpService {
         }
 
         WarpStore.WarpEntry previous = this.submodule.store().findByName(cleanName);
-        boolean aliasChanged = previous != null && !java.util.Objects.equals(previous.alias(), normalizedAlias);
+        String previousAlias = previous != null ? previous.alias() : null;
+        boolean aliasChanged = previous != null && !java.util.Objects.equals(previousAlias, normalizedAlias);
 
         Location loc = player.getLocation();
         WarpStore.WarpEntry entry = new WarpStore.WarpEntry(
@@ -168,7 +169,15 @@ public final class WarpService {
                 return;
             }
             if (normalizedAlias != null || aliasChanged) {
-                this.core.scheduler().global(this.core.commands()::refreshOnlinePlayers);
+                this.core.scheduler().global(() -> {
+                    if (previousAlias != null && !previousAlias.equals(normalizedAlias)) {
+                        this.submodule.command().unregisterDynamicAlias(previousAlias);
+                    }
+                    if (normalizedAlias != null) {
+                        this.submodule.command().registerDynamicAlias(normalizedAlias);
+                    }
+                    this.core.commands().refreshOnlinePlayers();
+                });
             }
             this.runOnEntity(player, () -> {
                 if (normalizedAlias != null) {
@@ -201,7 +210,10 @@ public final class WarpService {
                 return;
             }
             if (removed.alias() != null) {
-                this.core.scheduler().global(this.core.commands()::refreshOnlinePlayers);
+                this.core.scheduler().global(() -> {
+                    this.submodule.command().unregisterDynamicAlias(removed.alias());
+                    this.core.commands().refreshOnlinePlayers();
+                });
             }
             Runnable notify = () -> this.core.lang().send(sender, "teleport.warp.removed", Placeholder.unparsed("warp", removed.name()));
             if (sender instanceof Player player) {

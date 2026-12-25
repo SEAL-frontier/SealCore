@@ -1,0 +1,28 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện xác nhận xoá home                       │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..27 cho GUI 3 hàng).
+
+config-version: 1
+
+rows: 3
+title: '<dark_gray>хáᴄ ɴʜậɴ хᴏá ʜᴏᴍᴇ'
+items:
+  cancel:
+    slot: 12
+    material: RED_STAINED_GLASS_PANE
+    name: '<red>ʜᴜỷ ʙỏ'
+    lore:
+      - '<white>Nhấp để huỷ'
+  info:
+    slot: 14
+    material: BLUE_BED
+    name: '<#9CC0D9>хᴏá ʜᴏᴍᴇ {NAME}'
+    lore:
+      - '<white>Bạn đang xoá home này'
+  confirm:
+    slot: 16
+    material: LIME_STAINED_GLASS_PANE
+    name: '<green>хáᴄ ɴʜậɴ'
+    lore:
+      - '<white>Nhấp để xoá home <#9CC0D9>{NAME}'

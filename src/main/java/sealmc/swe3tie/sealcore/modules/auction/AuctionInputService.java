@@ -194,22 +194,13 @@ public final class AuctionInputService implements Listener {
             return;
         }
 
-        ItemStack staged = this.module.sellSessions().consumeStaged(player.getUniqueId());
-        if (AuctionItemHelper.isEmpty(staged)) {
+        if (!this.module.sellSessions().hasStaged(player.getUniqueId())) {
             this.module.service().sendError(player, "auction.no-item-selected");
             AuctionSellHopperGui.open(player, this.module);
             return;
         }
 
-        boolean listed = this.module.service().listItem(player, staged, validPrice);
-        if (!listed) {
-            // Limit reached during wait -> return staged item safely
-            boolean overflowed = AuctionItemHelper.giveOrDrop(player, staged);
-            if (overflowed) {
-                this.core.lang().send(player, "auction.inventory-full-dropped");
-            }
-        }
-        AuctionYourItemsGui.open(player, this.module);
+        AuctionConfirmSellGui.open(player, validPrice, AuctionConfirmSellGui.ReturnTarget.YOUR_ITEMS, this.module);
     }
 
     public void clearPlayer(@NotNull UUID playerId) {

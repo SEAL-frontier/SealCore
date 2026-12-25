@@ -13,7 +13,8 @@ import sealmc.swe3tie.sealcore.core.module.SealModule;
 public final class MiscModule extends SealModule {
 
     private final YamlFile guideGuiFile = this.resolveFile("gui/guide-gui.yml");
-    private final YamlFile rankGuiFile = this.resolveFile("gui/rank-gui.yml");
+    private final YamlFile rankMainGuiFile = this.resolveFile("gui/rank-main.yml");
+    private final YamlFile rankConfirmGuiFile = this.resolveFile("gui/rank-confirm.yml");
     private final RankService rankService = new RankService(this);
     private final MiscCommand command = new MiscCommand(this);
 
@@ -41,6 +42,8 @@ public final class MiscModule extends SealModule {
         this.loadConfigs();
         this.listen(new GuideListener(this));
         this.listen(new RankListener(this));
+        this.listen(new SpawnAndKitListener(this));
+        this.registerPlaceholders(this::resolvePlaceholder);
     }
 
     @Override
@@ -59,7 +62,7 @@ public final class MiscModule extends SealModule {
     private void loadConfigs() throws ConfigException {
         this.miscConfig = MiscConfig.load(this.config());
         this.guideGuiConfig = GuideGuiConfig.load(this.guideGuiFile.load());
-        this.rankGuiConfig = RankGuiConfig.load(this.rankGuiFile.load());
+        this.rankGuiConfig = RankGuiConfig.load(this.rankMainGuiFile.load(), this.rankConfirmGuiFile.load());
     }
 
     @NotNull
@@ -80,5 +83,23 @@ public final class MiscModule extends SealModule {
     @NotNull
     public RankService rankService() {
         return this.rankService;
+    }
+
+    @org.jetbrains.annotations.Nullable
+    private String resolvePlaceholder(@org.jetbrains.annotations.Nullable org.bukkit.OfflinePlayer player,
+                                      @NotNull String params) {
+        String key = params.toLowerCase(java.util.Locale.ROOT);
+        if (key.equals("discord")) {
+            return this.miscConfig.discord().url();
+        }
+        if (player == null) return null;
+        org.bukkit.entity.Player online = player.getPlayer();
+        if (online == null) return null;
+        var head = this.rankGuiConfig.main().head();
+        return switch (key) {
+            case "rank" -> head.resolveRankId(online::hasPermission);
+            case "rank_display" -> head.resolveRankLabel(online::hasPermission);
+            default -> null;
+        };
     }
 }

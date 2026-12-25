@@ -1,0 +1,56 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện chỉnh sửa thành viên team               │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..27 cho GUI 3 hàng).
+
+config-version: 1
+
+rows: 3
+title: '<dark_gray>ᴄʜỉɴʜ ѕửᴀ {PLAYER_SMALL_CAPS}'
+enabled-material: LIME_DYE
+disabled-material: GRAY_DYE
+status-enabled: '<green>ʙậᴛ'
+status-disabled: '<red>ᴛắᴛ'
+permissions:
+  invite:
+    slot: 11
+    name: '<#9CC0D9>ᴍờɪ ᴛʜàɴʜ ᴠɪêɴ'
+    lore:
+      - '<white>Trạng thái: {STATUS}'
+      - '<gray>Cho phép dùng /team invite'
+  kick:
+    slot: 12
+    name: '<#9CC0D9>đᴜổɪ ᴛʜàɴʜ ᴠɪêɴ'
+    lore:
+      - '<white>Trạng thái: {STATUS}'
+      - '<gray>Cho phép đuổi thành viên khác'
+  manage-perms:
+    slot: 13
+    name: '<#9CC0D9>ǫᴜảɴ ʟý ǫᴜʏềɴ'
+    lore:
+      - '<white>Trạng thái: {STATUS}'
+      - '<gray>Cho phép chỉnh sửa quyền thành viên'
+  use-home:
+    slot: 14
+    name: '<#9CC0D9>ᴠề ᴛᴇᴀᴍ ʜᴏᴍᴇ'
+    lore:
+      - '<white>Trạng thái: {STATUS}'
+      - '<gray>Cho phép dịch chuyển đến team home'
+  toggle-pvp:
+    slot: 15
+    name: '<#9CC0D9>ʙậᴛ/ᴛắᴛ ᴘᴠᴘ'
+    lore:
+      - '<white>Trạng thái: {STATUS}'
+      - '<gray>Cho phép bật/tắt PvP nội bộ team'
+  team-chat:
+    slot: 16
+    name: '<#9CC0D9>ᴛʀò ᴄʜᴜʏệɴ ᴛᴇᴀᴍ'
+    lore:
+      - '<white>Trạng thái: {STATUS}'
+      - '<gray>Cho phép dùng /team chat'
+kick-action:
+  slot: 17
+  material: BARRIER
+  name: '<red>đᴜổɪ ᴋʜỏɪ ᴛᴇᴀᴍ'
+  lore:
+    - '<white>Nhấp để đuổi <#9CC0D9>{PLAYER}</#9CC0D9> khỏi team'

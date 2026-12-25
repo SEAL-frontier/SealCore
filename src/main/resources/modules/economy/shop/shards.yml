@@ -19,6 +19,17 @@ currency: shards
 lore:
   - '{CURRENCY_PREFIX}{PRICE_FORMATTED}{CURRENCY_SUFFIX}'
 
+# Giá mặc định theo mã lồng. Đặt price trong từng mục để ghi đè.
+# Giữ nguyên mã lồng để xác định loại sinh vật; đầu chỉ là biểu tượng.
+spawner-prices:
+  pig_spawner: 400
+  cow_spawner: 600
+  skeleton_spawner: 1000
+  creeper_spawner: 1400
+  blaze_spawner: 1600
+  zombie_spawner: 2000
+  iron_golem_spawner: 3000
+
 items:
   common_key:
     slot: 3
@@ -79,11 +90,10 @@ items:
     name: '<yellow>ʟồɴɢ ѕɪɴʜ ѕảɴ ǫᴜỷ ʟửᴀ'
     base64: 'eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZGM4YjVjNzg4OGJlNTA4YzhkYjQ2NTZhOGRiMzgxNzQ5MWFmZjgwMThlMjgzMWE2ZGJhNjgzZDRhNTc5ZWM2YSJ9fX0='
     spawner: true
-  witch_spawner:
+  zombie_spawner:
     slot: 16
-    material: PLAYER_HEAD
-    name: '<yellow>ʟồɴɢ ѕɪɴʜ ѕảɴ ᴘʜù ᴛʜủʏ'
-    base64: 'eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMjBlMTNkMTg0NzRmYzk0ZWQ1NWFlYjcwNjk1NjZlNDY4N2Q3NzNkYWMxNmY0YzNmODcyMmZjOTViZjlmMmRmYSJ9fX0='
+    material: ZOMBIE_HEAD
+    name: '<yellow>ʟồɴɢ ѕɪɴʜ ѕảɴ ᴢᴏᴍʙɪᴇ'
     spawner: true
   iron_golem_spawner:
     slot: 17

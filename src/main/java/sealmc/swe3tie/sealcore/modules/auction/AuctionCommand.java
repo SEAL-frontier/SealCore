@@ -93,10 +93,18 @@ public final class AuctionCommand {
             return 0;
         }
 
-        if (!this.module.service().listItem(player, held.clone(), validPrice)) {
+        int limit = this.module.service().resolveLimit(player);
+        int current = this.module.store().countListingsBySeller(player.getUniqueId());
+        if (current >= limit) {
+            this.module.service().sendError(player, "auction.limit-reached",
+                net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("limit", Integer.toString(limit)));
             return 0;
         }
+
+        ItemStack toSell = held.clone();
         player.getInventory().setItemInMainHand(null);
+        this.module.sellSessions().stage(player, toSell, this.module);
+        AuctionConfirmSellGui.open(player, validPrice, AuctionConfirmSellGui.ReturnTarget.CLOSE, this.module);
         return 1;
     }
 }

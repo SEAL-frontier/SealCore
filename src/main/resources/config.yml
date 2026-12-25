@@ -76,6 +76,44 @@ warmup:
   cancel-on-move: true
   cancel-on-damage: true
 
+# Cài đặt khu vực PvP & KoTH (vùng cuboid loại pvp / koth).
+pvp:
+  # Thời gian (giây) trước khi khối do người chơi đặt tự vỡ kèm hiệu ứng nứt dần.
+  temp-block-seconds: 20
+
+# Sự kiện chiếm đồi KoTH (chạy trên các vùng cuboid loại koth).
+koth:
+  # Bật/tắt lịch tự động chạy KoTH hàng ngày (nếu tắt, admin vẫn có thể bật bằng /sealcore koth start).
+  enabled: true
+  # Múi giờ cho lịch cố định (theo chuẩn IANA, ví dụ: Asia/Ho_Chi_Minh).
+  timezone: Asia/Ho_Chi_Minh
+  # Danh sách giờ bắt đầu mỗi ngày theo định dạng HH:mm (24h).
+  schedule:
+    - '21:00'
+  # Các mốc thông báo sắp bắt đầu (số phút trước giờ mở đồi).
+  announce-minutes:
+    - 10
+    - 5
+    - 1
+  # Thời gian cần đứng trên đồi để chiếm (giây).
+  capture-seconds: 120
+  # Thời gian ân hạn trước khi đặt lại tiến độ khi người đang chiếm rời đồi (giây).
+  grace-seconds: 5
+  # Thời gian tối đa của một đợt KoTH trước khi tự kết thúc nếu chưa ai chiếm (phút, 0 = không giới hạn).
+  max-duration-minutes: 30
+  # Thời gian (giây) khối đặt trong vùng KoTH tự vỡ kèm hiệu ứng nứt dần (ngắn hơn PvP thường).
+  temp-block-seconds: 8
+  # Số khối tối đa mỗi người chơi có thể giữ đồng thời trong vùng KoTH (đặt thêm sẽ tự phá khối cũ nhất).
+  max-blocks-per-player: 4
+  # Phần thưởng trao cho người chiến thắng khi chiếm thành công đồi.
+  rewards:
+    # Số tiền thưởng (mã tiền tệ money). Đặt 0 để bỏ qua.
+    money: 50000
+    # Số shard thưởng (mã tiền tệ shards). Đặt 0 để bỏ qua.
+    shards: 50
+    # Lệnh console chạy thêm khi có người thắng (hỗ trợ {PLAYER}).
+    commands: []
+
 # Bật/tắt các module tính năng (áp dụng ngay sau khi chạy /sealcore reload).
 # Cấu hình chi tiết nằm tại: modules/<module_id>/config.yml
 modules:
@@ -89,4 +127,8 @@ modules:
   order: true
   messages: true
   misc: true
+  shards: true
+  spawner: true
+  stats: true
   security: true
+  discord: true

@@ -1,23 +1,30 @@
 package sealmc.swe3tie.sealcore.core.module;
 
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.jetbrains.annotations.NotNull;
+import sealmc.swe3tie.sealcore.core.config.ConfigException;
+import sealmc.swe3tie.sealcore.core.config.YamlFile;
 
 import java.util.logging.Level;
 
 /**
- * A feature inside a module, toggled by {@code submodules.<id>.enabled} in the parent's yml.
+ * A feature inside a module with its own config at {@code modules/<parent>/submodules/<id>.yml},
+ * toggled by root {@code enabled}.
  * Resources must be registered through the parent module so they are released with it.
  */
 public abstract class SealSubmodule<P extends SealModule> {
 
     protected final P parent;
     private final String id;
+    private final YamlFile configFile;
+    private volatile YamlConfiguration config;
     private volatile boolean enabled;
 
     protected SealSubmodule(@NotNull P parent, @NotNull String id) {
         this.parent = parent;
         this.id = id;
+        this.configFile = parent.resolveFile("submodules/" + id + ".yml");
     }
 
     @NotNull
@@ -29,11 +36,25 @@ public abstract class SealSubmodule<P extends SealModule> {
         return this.enabled;
     }
 
-    /** The {@code submodules.<id>} section of the parent module config (never null). */
+    protected final void reloadSettings() throws ConfigException {
+        this.config = this.configFile.load();
+    }
+
+    /** Root configuration loaded from {@code modules/<parent>/submodules/<id>.yml} (never null). */
     @NotNull
     protected final ConfigurationSection settings() {
-        ConfigurationSection section = this.parent.config().getConfigurationSection("submodules." + this.id);
-        return section != null ? section : this.parent.config().createSection("submodules." + this.id);
+        YamlConfiguration current = this.config;
+        if (current == null) {
+            try {
+                current = this.configFile.load();
+            } catch (ConfigException e) {
+                this.parent.core.getLogger().log(Level.WARNING,
+                    "Failed to load submodule config " + this.parent.id() + "/submodules/" + this.id + ".yml", e);
+                current = new YamlConfiguration();
+            }
+            this.config = current;
+        }
+        return current;
     }
 
     protected abstract void onEnable() throws Exception;
@@ -45,6 +66,13 @@ public abstract class SealSubmodule<P extends SealModule> {
     }
 
     final void enableIfConfigured() {
+        try {
+            this.reloadSettings();
+        } catch (ConfigException e) {
+            this.parent.core.getLogger().log(Level.SEVERE,
+                "Submodule " + this.parent.id() + "/" + this.id + " config failed to load", e);
+            return;
+        }
         if (!this.settings().getBoolean("enabled", true)) return;
         try {
             this.onEnable();
@@ -56,6 +84,7 @@ public abstract class SealSubmodule<P extends SealModule> {
     }
 
     final void reload() throws Exception {
+        this.reloadSettings();
         boolean wanted = this.settings().getBoolean("enabled", true);
         if (this.enabled && !wanted) {
             this.disable();

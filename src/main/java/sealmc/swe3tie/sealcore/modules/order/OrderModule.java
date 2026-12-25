@@ -25,7 +25,15 @@ import java.util.UUID;
  */
 public final class OrderModule extends SealModule {
 
-    private final YamlFile guiFile = this.resolveFile("gui/order-gui.yml");
+    private final YamlFile mainGuiFile = this.resolveFile("gui/main.yml");
+    private final YamlFile deliverGuiFile = this.resolveFile("gui/deliver.yml");
+    private final YamlFile yourOrdersGuiFile = this.resolveFile("gui/your-orders.yml");
+    private final YamlFile newOrderGuiFile = this.resolveFile("gui/new-order.yml");
+    private final YamlFile pickItemGuiFile = this.resolveFile("gui/pick-item.yml");
+    private final YamlFile pickEnchantGuiFile = this.resolveFile("gui/pick-enchant.yml");
+    private final YamlFile editOrderGuiFile = this.resolveFile("gui/edit-order.yml");
+    private final YamlFile cancelConfirmGuiFile = this.resolveFile("gui/cancel-confirm.yml");
+    private final YamlFile claimOrderGuiFile = this.resolveFile("gui/claim-order.yml");
     private final OrderStore store = new OrderStore(this.core.storage(), this.core.getLogger());
     private final OrderCatalog catalog = new OrderCatalog();
     private final OrderInputService inputs = new OrderInputService(this);
@@ -90,7 +98,17 @@ public final class OrderModule extends SealModule {
 
     private void loadConfigs() throws ConfigException {
         this.orderConfig = OrderConfig.load(this.config());
-        this.guiConfig = OrderGuiConfig.load(this.guiFile.load());
+        this.guiConfig = OrderGuiConfig.load(
+            this.mainGuiFile.load(),
+            this.deliverGuiFile.load(),
+            this.yourOrdersGuiFile.load(),
+            this.newOrderGuiFile.load(),
+            this.pickItemGuiFile.load(),
+            this.pickEnchantGuiFile.load(),
+            this.editOrderGuiFile.load(),
+            this.cancelConfirmGuiFile.load(),
+            this.claimOrderGuiFile.load()
+        );
         this.reloadFallbackPricesIfNeeded();
         this.catalog.rebuild(this);
     }

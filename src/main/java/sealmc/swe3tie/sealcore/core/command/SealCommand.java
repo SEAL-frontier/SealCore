@@ -12,8 +12,11 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.config.ConfigException;
+import sealmc.swe3tie.sealcore.core.cuboid.CuboidCommand;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.module.SealModule;
+import sealmc.swe3tie.sealcore.modules.shards.mythic.ToolCommand;
+import sealmc.swe3tie.sealcore.modules.spawner.SpawnerCommand;
 import sealmc.swe3tie.sealcore.modules.teleport.TeleportModule;
 import sealmc.swe3tie.sealcore.modules.teleport.warp.WarpSubmodule;
 
@@ -42,10 +45,16 @@ public final class SealCommand {
             || sender.hasPermission(BASE + ".reload")
             || sender.hasPermission(BASE + ".debug")
             || sender.hasPermission(BASE + ".module")
+            || sender.hasPermission(BASE + ".mythic_tools")
+            || sender.hasPermission(BASE + ".spawner")
+            || sender.hasPermission(BASE + ".cuboid")
+            || sender.hasPermission(BASE + ".koth")
             || sender.hasPermission(BASE + ".warp");
     }
 
     public void register(@NotNull CommandService commands) {
+        CuboidCommand cuboid = new CuboidCommand(this.core);
+        this.core.getServer().getPluginManager().registerEvents(cuboid, this.core);
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("sealcore")
             .executes(ctx -> this.executeRoot(ctx.getSource().getSender()))
             .then(Commands.literal("version")
@@ -56,10 +65,98 @@ public final class SealCommand {
             .then(Commands.literal("debug")
                 .requires(s -> isAdmin(s.getSender()) || s.getSender().hasPermission(BASE + ".debug"))
                 .executes(ctx -> this.debug(ctx.getSource().getSender())))
+            .then(cuboid.node())
+            .then(new ToolCommand(this.core).node())
+            .then(new SpawnerCommand(this.core).node())
+            .then(this.kothNode())
             .then(this.moduleNode())
             .then(this.warpNode());
 
         commands.register(() -> true, root, "SealCore administration", List.of("sc"), null);
+    }
+
+    private LiteralArgumentBuilder<CommandSourceStack> kothNode() {
+        return Commands.literal("koth")
+            .requires(s -> isAdmin(s.getSender()) || s.getSender().hasPermission(BASE + ".koth"))
+            .executes(ctx -> {
+                CommandUsage.send(this.core.lang(), ctx.getSource().getSender(), "/sealcore koth <start|stop|time <HH:mm|reset>>");
+                return 0;
+            })
+            .then(Commands.literal("start").executes(ctx -> {
+                CommandSender sender = ctx.getSource().getSender();
+                if (!this.core.koth().hasAnyKothCuboid()) {
+                    this.core.lang().send(sender, "core.koth.admin-no-cuboid");
+                    return 0;
+                }
+                if (this.core.koth().isEventActive()) {
+                    this.core.lang().send(sender, "core.koth.admin-already-active");
+                    return 0;
+                }
+                this.core.koth().startEvent();
+                this.core.lang().send(sender, "core.koth.admin-started");
+                return 1;
+            }))
+            .then(Commands.literal("stop").executes(ctx -> {
+                CommandSender sender = ctx.getSource().getSender();
+                if (!this.core.koth().isEventActive()) {
+                    this.core.lang().send(sender, "core.koth.admin-not-active");
+                    return 0;
+                }
+                this.core.koth().stopEvent(true);
+                this.core.lang().send(sender, "core.koth.admin-stopped");
+                return 1;
+            }))
+            .then(Commands.literal("time")
+                .executes(ctx -> this.showKothTime(ctx.getSource().getSender()))
+                .then(Commands.argument("value", StringArgumentType.word())
+                    .suggests((ctx, builder) -> {
+                        String rem = builder.getRemainingLowerCase();
+                        for (String suggestion : List.of("reset", "21:00")) {
+                            if (suggestion.startsWith(rem)) builder.suggest(suggestion);
+                        }
+                        return builder.buildFuture();
+                    })
+                    .executes(ctx -> this.setKothTime(
+                        ctx.getSource().getSender(),
+                        StringArgumentType.getString(ctx, "value")
+                    ))));
+    }
+
+    private int showKothTime(CommandSender sender) {
+        var override = this.core.koth().timeOverride();
+        String zone = this.core.settings().koth().zoneId().getId();
+        if (override != null) {
+            this.core.lang().send(sender, "core.koth.admin-time-current",
+                Placeholder.unparsed("time", override.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))),
+                Placeholder.unparsed("zone", zone));
+        } else {
+            String schedule = this.core.settings().koth().scheduleTimes().stream()
+                .map(t -> t.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")))
+                .collect(java.util.stream.Collectors.joining(", "));
+            this.core.lang().send(sender, "core.koth.admin-time-default",
+                Placeholder.unparsed("time", schedule.isEmpty() ? "-" : schedule),
+                Placeholder.unparsed("zone", zone));
+        }
+        return 1;
+    }
+
+    private int setKothTime(CommandSender sender, String raw) {
+        if (raw.equalsIgnoreCase("reset") || raw.equalsIgnoreCase("clear")) {
+            this.core.koth().setTimeOverride(null);
+            this.core.lang().send(sender, "core.koth.admin-time-reset");
+            return 1;
+        }
+        List<java.time.LocalTime> parsed = sealmc.swe3tie.sealcore.core.cuboid.KothSchedule.parseTimes(List.of(raw));
+        if (parsed.isEmpty()) {
+            this.core.lang().send(sender, "core.koth.admin-time-invalid", Placeholder.unparsed("time", raw));
+            return 0;
+        }
+        java.time.LocalTime time = parsed.getFirst();
+        this.core.koth().setTimeOverride(time);
+        this.core.lang().send(sender, "core.koth.admin-time-set",
+            Placeholder.unparsed("time", time.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))),
+            Placeholder.unparsed("zone", this.core.settings().koth().zoneId().getId()));
+        return 1;
     }
 
     private LiteralArgumentBuilder<CommandSourceStack> moduleNode() {
@@ -265,15 +362,29 @@ public final class SealCommand {
     }
 
     private int debug(CommandSender sender) {
-        sender.sendMessage("SealCore " + this.core.getPluginMeta().getVersion() + " on " + Bukkit.getName() + " " + Bukkit.getMinecraftVersion());
+        this.core.lang().send(sender, "core.debug.header",
+            Placeholder.unparsed("version", this.core.getPluginMeta().getVersion()),
+            Placeholder.unparsed("server", Bukkit.getName() + " " + Bukkit.getMinecraftVersion()));
         for (Hook hook : Hook.values()) {
-            sender.sendMessage(" hook " + hook.pluginName() + ": " + (this.core.hooks().isAvailable(hook) ? "hooked" : "not hooked"));
+            boolean available = this.core.hooks().isAvailable(hook);
+            this.core.lang().send(sender, "core.debug.hook",
+                Placeholder.unparsed("hook", hook.pluginName()),
+                Placeholder.component("status", this.core.lang().component(available ? "core.debug.hook-on" : "core.debug.hook-off", sender)));
         }
-        sender.sendMessage(" storage: " + this.core.storage().dialect() + (this.core.storage().isRunning() ? " (running)" : " (stopped)"));
-        sender.sendMessage(" language: " + this.core.settings().lang());
+        boolean running = this.core.storage().isRunning();
+        this.core.lang().send(sender, "core.debug.storage",
+            Placeholder.unparsed("dialect", this.core.storage().dialect().name()),
+            Placeholder.component("status", this.core.lang().component(running ? "core.debug.storage-running" : "core.debug.storage-stopped", sender)));
+        this.core.lang().send(sender, "core.debug.language",
+            Placeholder.unparsed("lang", this.core.settings().lang()));
         for (SealModule module : this.core.modules().all()) {
             String error = this.core.modules().lastError(module.id());
-            sender.sendMessage(" module " + module.id() + ": " + module.state() + (error == null ? "" : " (" + error + ")"));
+            this.core.lang().send(sender, "core.debug.module",
+                Placeholder.unparsed("module", module.id()),
+                Placeholder.parsed("state", module.state().tag() + module.state().name()),
+                Placeholder.component("error", error == null
+                    ? net.kyori.adventure.text.Component.empty()
+                    : this.core.lang().component("core.debug.module-error", sender, Placeholder.unparsed("error", error))));
         }
         return 1;
     }

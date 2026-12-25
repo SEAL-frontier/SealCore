@@ -16,7 +16,7 @@ import java.util.function.Predicate;
 import sealmc.swe3tie.sealcore.core.text.Strings;
 
 /**
- * Immutable GUI configuration for {@code modules/misc/gui/rank-gui.yml}.
+ * Immutable GUI configuration for {@code modules/misc/gui/rank-main.yml} and {@code rank-confirm.yml}.
  */
 public record RankGuiConfig(
     @NotNull MainConfig main,
@@ -39,6 +39,7 @@ public record RankGuiConfig(
         @NotNull String name,
         @NotNull String primeLabel,
         @NotNull String sparkLabel,
+        @NotNull String mediaLabel,
         @NotNull String plusLabel,
         @NotNull String noneLabel,
         @NotNull List<String> lore
@@ -48,17 +49,70 @@ public record RankGuiConfig(
         }
 
         @NotNull
-        public String resolveRankLabel(@NotNull Predicate<String> hasPermission) {
+        public String resolveRankId(@NotNull Predicate<String> hasPermission) {
             if (hasPermission.test("sealcore.prime")) {
-                return this.primeLabel;
+                return "prime";
             }
             if (hasPermission.test("sealcore.spark")) {
-                return this.sparkLabel;
+                return "spark";
+            }
+            if (hasPermission.test("sealcore.media")) {
+                return "media";
             }
             if (hasPermission.test("sealcore.plus")) {
-                return this.plusLabel;
+                return "plus";
             }
-            return this.noneLabel;
+            return "none";
+        }
+
+        @NotNull
+        public String resolveRankLabel(@NotNull Predicate<String> hasPermission) {
+            return switch (this.resolveRankId(hasPermission)) {
+                case "prime" -> this.primeLabel;
+                case "spark" -> this.sparkLabel;
+                case "media" -> this.mediaLabel;
+                case "plus" -> this.plusLabel;
+                default -> this.noneLabel;
+            };
+        }
+
+        @NotNull
+        public List<String> resolveLore(@NotNull Predicate<String> hasPermission,
+                                        @NotNull Map<String, RankItem> ranks) {
+            String rankId = this.resolveRankId(hasPermission);
+            if ("none".equals(rankId)) {
+                return this.lore;
+            }
+            // Media shares Spark's perks rather than displaying its Discord requirement list.
+            String perksId = "media".equals(rankId) ? "spark" : rankId;
+            RankItem rankItem = ranks.get(perksId);
+            if (rankItem == null || rankItem.lore().isEmpty()) {
+                return this.lore;
+            }
+
+            List<String> rankLore = rankItem.lore();
+            int perksStart = findPerksStartIndex(rankLore);
+            List<String> perkLines = perksStart >= 0
+                ? rankLore.subList(perksStart, rankLore.size())
+                : rankLore;
+
+            int headPerksStart = findPerksStartIndex(this.lore);
+            if (headPerksStart <= 0) {
+                return List.copyOf(perkLines);
+            }
+            List<String> combined = new ArrayList<>(headPerksStart + perkLines.size());
+            combined.addAll(this.lore.subList(0, headPerksStart));
+            combined.addAll(perkLines);
+            return List.copyOf(combined);
+        }
+
+        private static int findPerksStartIndex(@NotNull List<String> lines) {
+            for (int i = 0; i < lines.size(); i++) {
+                if (lines.get(i).toLowerCase(Locale.ROOT).contains("quyền lợi")) {
+                    return i;
+                }
+            }
+            return -1;
         }
     }
 
@@ -124,8 +178,19 @@ public record RankGuiConfig(
 
     @NotNull
     public static RankGuiConfig load(@Nullable YamlConfiguration config) {
-        ConfigurationSection mainSec = config == null ? null : config.getConfigurationSection("main");
-        ConfigurationSection confirmSec = config == null ? null : config.getConfigurationSection("confirm");
+        return load(
+            config == null ? null : config.getConfigurationSection("main"),
+            config == null ? null : config.getConfigurationSection("confirm")
+        );
+    }
+
+    @NotNull
+    public static RankGuiConfig load(@Nullable YamlConfiguration mainYaml, @Nullable YamlConfiguration confirmYaml) {
+        return load((ConfigurationSection) mainYaml, (ConfigurationSection) confirmYaml);
+    }
+
+    @NotNull
+    private static RankGuiConfig load(@Nullable ConfigurationSection mainSec, @Nullable ConfigurationSection confirmSec) {
         return new RankGuiConfig(loadMain(mainSec), loadConfirm(confirmSec));
     }
 
@@ -159,6 +224,7 @@ public record RankGuiConfig(
             Strings.nonNullOr(headSec == null ? null : headSec.getString("name"), "<#9CC0D9>ʀᴀɴᴋ ʜɪệɴ ᴛạɪ: {RANK}"),
             Strings.nonNullOr(headRanksSec == null ? null : headRanksSec.getString("prime"), "<#b491ff>ᴘʀɪᴍᴇ"),
             Strings.nonNullOr(headRanksSec == null ? null : headRanksSec.getString("spark"), "<#fcaed6>ѕᴘᴀʀᴋ"),
+            Strings.nonNullOr(headRanksSec == null ? null : headRanksSec.getString("media"), "<#f91954>ᴍᴇᴅɪᴀ"),
             Strings.nonNullOr(headRanksSec == null ? null : headRanksSec.getString("plus"), "<#9CC0D9>ᴘʟᴜѕ"),
             Strings.nonNullOr(headRanksSec == null ? null : headRanksSec.getString("none"), "<#a7a7a7>ᴋʜôɴɢ"),
             headSec != null && headSec.contains("lore")
@@ -234,8 +300,8 @@ public record RankGuiConfig(
             "  <#FFAA00>Tối đa 2 vị trí home",
             "  <#FFAA00>Tối đa 5 món auction/order",
             "  <#FFAA00>Thời gian chờ rtp 30 giây",
-            "  <#FFAA00>1 shard mỗi 1 phút",
-            "  <#FFAA00>10 shards mỗi 1 mạng giết"
+            "  <#FFAA00>Nhận 1 shard mỗi 60 giây tại warp AFK",
+            "  <#FFAA00>Nhận 10 shards mỗi mạng giết"
         );
     }
 
@@ -254,8 +320,8 @@ public record RankGuiConfig(
                 "<#FFFFFF>Quyền lợi:",
                 "  <#FFAA00>Tối đa 6 vị trí home",
                 "  <#FFAA00>Tối đa 16 món auction/order",
-                "  <#FFAA00>Thời gian chờ rtp 30 giây",
-                "  <#FFAA00>Nhận 1 shard mỗi 45 giây",
+                "  <#FFAA00>Miễn thời gian chờ rtp",
+                "  <#FFAA00>Nhận 1 shard mỗi 45 giây tại warp AFK",
                 "  <#FFAA00>Nhận 1 shard mỗi 60 giây ở mọi nơi",
                 "  <#FFAA00>Nhận 15 shards mỗi mạng giết",
                 "  <#FFAA00>Bay tại warp spawn/AFK",
@@ -280,8 +346,8 @@ public record RankGuiConfig(
                 "<#FFFFFF>Quyền lợi:",
                 "  <#FFAA00>Tối đa 8 vị trí home",
                 "  <#FFAA00>Tối đa 22 món auction/order",
-                "  <#FFAA00>Thời gian chờ rtp 30 giây",
-                "  <#FFAA00>Nhận 1 shard mỗi 45 giây",
+                "  <#FFAA00>Miễn thời gian chờ rtp",
+                "  <#FFAA00>Nhận 1 shard mỗi 45 giây tại warp AFK",
                 "  <#FFAA00>Nhận 1 shard mỗi 45 giây ở mọi nơi",
                 "  <#FFAA00>Nhận 20 shards mỗi mạng giết",
                 "  <#FFAA00>Bay trong warp spawn/AFK",
@@ -306,8 +372,8 @@ public record RankGuiConfig(
                 "<#FFFFFF>Quyền lợi:",
                 "  <#FFAA00>Tối đa 10 vị trí home",
                 "  <#FFAA00>Tối đa 26 món auction / 27 đơn order",
-                "  <#FFAA00>Thời gian chờ rtp 30 giây",
-                "  <#FFAA00>Nhận 1 shard mỗi 30 giây",
+                "  <#FFAA00>Miễn thời gian chờ rtp",
+                "  <#FFAA00>Nhận 1 shard mỗi 30 giây tại warp AFK",
                 "  <#FFAA00>Nhận 1 shard mỗi 30 giây ở mọi nơi",
                 "  <#FFAA00>Nhận 25 shards mỗi mạng giết",
                 "  <#FFAA00>Bay trong warp spawn/AFK",

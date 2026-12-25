@@ -94,13 +94,14 @@ public final class RankGui {
         RankGuiConfig.HeadItem head = guiCfg.head();
         if (head.slot() >= 0 && head.slot() < inv.getSize()) {
             String currentRank = head.resolveRankLabel(player::hasPermission);
+            List<String> headLore = head.resolveLore(player::hasPermission, guiCfg.ranks());
             inv.setItem(head.slot(), MiscGuiHelper.buildItem(
                 Material.PLAYER_HEAD,
                 null,
                 false,
                 true,
                 head.name(),
-                head.lore(),
+                headLore,
                 player,
                 lang,
                 Map.of(

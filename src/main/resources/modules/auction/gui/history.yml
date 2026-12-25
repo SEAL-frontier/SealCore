@@ -1,0 +1,34 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện lịch sử giao dịch chợ trời              │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..54 cho GUI 6 hàng).
+
+config-version: 1
+
+rows: 6
+title: '<dark_gray>ʟịᴄʜ ѕử ɢɪᴀᴏ ᴅịᴄʜ — {PAGE}/{MAX_PAGE}'
+item-slots: 45
+bought-lore:
+  - '<white>Bạn đã mua <#9CC0D9>{AMOUNT} {ITEM_NAME} <white>của <#9CC0D9>{SELLER} <white>với giá <green>${PRICE_FORMATTED}'
+sold-lore:
+  - '<#9CC0D9>{BUYER} <white>đã mua <#9CC0D9>{AMOUNT} {ITEM_NAME} <white>của bạn với giá <green>${PRICE_FORMATTED}'
+items:
+  previous-page:
+    slot: 46
+    material: ARROW
+    name: '<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ'
+    lore:
+      - '<white>Nhấp để quay về trang trước'
+  refresh:
+    slot: 50
+    material: WRITTEN_BOOK
+    name: '<#9CC0D9>ʟịᴄʜ ѕử ɢɪᴀᴏ ᴅịᴄʜ'
+    lore:
+      - '<white>Tổng chi: <green>${TOTAL_SPENT_FORMATTED}'
+      - '<white>Tổng thu: <green>${TOTAL_EARNED_FORMATTED}'
+  next-page:
+    slot: 54
+    material: ARROW
+    name: '<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ'
+    lore:
+      - '<white>Nhấp để sang trang sau'

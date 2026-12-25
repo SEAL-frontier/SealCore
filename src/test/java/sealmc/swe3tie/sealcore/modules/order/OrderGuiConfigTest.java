@@ -17,15 +17,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OrderGuiConfigTest {
 
+    private static YamlConfiguration loadYaml(String relativePath) throws IOException {
+        Path path = Path.of("src/main/resources/modules/order/gui/" + relativePath);
+        try (var reader = new InputStreamReader(Files.newInputStream(path), StandardCharsets.UTF_8)) {
+            return YamlConfiguration.loadConfiguration(reader);
+        }
+    }
+
     @Test
     void loadsBundledGuiConfigAccurately() throws IOException {
-        Path path = Path.of("src/main/resources/modules/order/gui/order-gui.yml");
-        YamlConfiguration yaml;
-        try (var reader = new InputStreamReader(Files.newInputStream(path), StandardCharsets.UTF_8)) {
-            yaml = YamlConfiguration.loadConfiguration(reader);
-        }
-
-        OrderGuiConfig gui = OrderGuiConfig.load(yaml);
+        OrderGuiConfig gui = OrderGuiConfig.load(
+            loadYaml("main.yml"),
+            loadYaml("deliver.yml"),
+            loadYaml("your-orders.yml"),
+            loadYaml("new-order.yml"),
+            loadYaml("pick-item.yml"),
+            loadYaml("pick-enchant.yml"),
+            loadYaml("edit-order.yml"),
+            loadYaml("cancel-confirm.yml"),
+            loadYaml("claim-order.yml")
+        );
 
         // Main 6-row GUI
         assertEquals(6, gui.main().rows());

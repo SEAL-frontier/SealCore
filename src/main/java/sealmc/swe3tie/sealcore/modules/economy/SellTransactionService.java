@@ -12,6 +12,7 @@ import sealmc.swe3tie.sealcore.core.util.InventoryUtil;
 import sealmc.swe3tie.sealcore.modules.economy.gui.SellInventoryHolder;
 import sealmc.swe3tie.sealcore.modules.economy.util.ContainerHelper;
 import sealmc.swe3tie.sealcore.modules.economy.util.MoneyFormat;
+import sealmc.swe3tie.sealcore.modules.stats.StatsModule;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -195,6 +196,7 @@ final class SellTransactionService {
                         return null;
                     });
                 }
+                StatsModule.recordSold(this.module.core(), playerId, player.getName(), total);
                 return total;
             });
         }).whenComplete((total, error) -> {

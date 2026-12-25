@@ -1,0 +1,27 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện xác nhận mua chợ trời                   │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..27 cho GUI 3 hàng).
+
+config-version: 1
+
+rows: 3
+title: '<dark_gray>хáᴄ ɴʜậɴ ᴍᴜᴀ'
+cancel:
+  slot: 12
+  material: RED_STAINED_GLASS_PANE
+  name: '<red>ʜᴜỷ ʙỏ'
+  lore:
+    - '<white>Nhấp để huỷ'
+preview:
+  slot: 14
+  extra-lore:
+    - '<white>Bạn đang mua vật phẩm này'
+    - '<white>Giá: <green>${PRICE_FORMATTED}'
+    - '<white>Người bán: <#9CC0D9>{SELLER}'
+confirm:
+  slot: 16
+  material: LIME_STAINED_GLASS_PANE
+  name: '<green>хáᴄ ɴʜậɴ'
+  lore:
+    - '<white>Nhấp để mua vật phẩm với giá <green>${PRICE_FORMATTED}'

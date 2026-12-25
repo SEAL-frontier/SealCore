@@ -5,6 +5,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
+import sealmc.swe3tie.sealcore.modules.shards.mythic.MythicTools;
 import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.config.ConfigException;
 import org.bukkit.configuration.ConfigurationSection;
@@ -21,6 +22,7 @@ import sealmc.swe3tie.sealcore.modules.economy.gui.WorthGuiConfig;
 import sealmc.swe3tie.sealcore.modules.economy.gui.shop.ShopAmountGuiConfig;
 import sealmc.swe3tie.sealcore.modules.economy.gui.shop.ShopCategoryGuiConfig;
 import sealmc.swe3tie.sealcore.modules.economy.gui.shop.ShopMainGuiConfig;
+import sealmc.swe3tie.sealcore.modules.economy.gui.shop.ShopSpawnerListener;
 import sealmc.swe3tie.sealcore.modules.economy.packet.WorthInventoryListener;
 import sealmc.swe3tie.sealcore.modules.economy.packet.WorthLoreConfig;
 import sealmc.swe3tie.sealcore.modules.economy.packet.WorthPacketListener;
@@ -41,7 +43,7 @@ public final class EconomyModule extends SealModule {
 
     private static final List<String> BUNDLED_SHOP_CATEGORIES = List.of("end", "nether", "gear", "food", "shards");
 
-    private final ItemPriceService priceService = new ItemPriceService();
+    private final ItemPriceService priceService = new ItemPriceService(new org.bukkit.NamespacedKey(core, MythicTools.ID_KEY));
     private final YamlFile pricesFile = this.resolveFile("prices.yml", List.of("prices"));
     private final YamlFile sellGuiFile = this.resolveGuiFile("sell-gui.yml");
     private final YamlFile multiplierGuiFile = this.resolveGuiFile("sell-multiplier.yml");
@@ -167,6 +169,7 @@ public final class EconomyModule extends SealModule {
         this.listen(this.sellCommand.guiController());
         this.listen(this.worthCommand);
         this.listen(this.shopCommand);
+        this.listen(new ShopSpawnerListener());
 
         if (this.core.hooks().isAvailable(Hook.PACKETEVENTS)) {
             try {
@@ -377,16 +380,103 @@ public final class EconomyModule extends SealModule {
     @Nullable
     private String resolvePlaceholder(@Nullable OfflinePlayer player, @NotNull String params) {
         CurrencyService currency = this.currency();
-        if (currency == null || player == null) return null;
+        Player online = player != null ? player.getPlayer() : null;
+        java.util.UUID playerId = player != null ? player.getUniqueId() : null;
 
-        Player online = player.getPlayer();
-        if (online == null) return null;
-        double balance = currency.balance(online, "money");
+        return EconomyPlaceholders.resolve(new EconomyPlaceholders.Context() {
+            @Override
+            public boolean hasPlayer() {
+                return playerId != null;
+            }
 
-        return switch (params) {
-            case "balance", "money" -> MoneyFormat.formatStandard(balance);
-            case "balance_compact", "balance_formatted", "money_formatted" -> MoneyFormat.formatCompact(balance);
-            default -> null;
-        };
+            @Override
+            public boolean isOnline() {
+                return online != null;
+            }
+
+            @Override
+            public boolean currencyExists(@NotNull String key) {
+                return currency != null && currency.exists(key);
+            }
+
+            @Override
+            public double balance(@NotNull String key) {
+                return (currency != null && online != null) ? currency.balance(online, key) : 0D;
+            }
+
+            @Override
+            public @NotNull String currencyDisplayName(@NotNull String key) {
+                return currency != null ? currency.displayName(key) : key;
+            }
+
+            @Override
+            public @NotNull String formatCurrency(@NotNull String key, double amount) {
+                return currency != null ? currency.format(key, amount) : MoneyFormat.formatStandard(amount);
+            }
+
+            @Override
+            public @NotNull String formatCurrencyCompact(@NotNull String key, double amount) {
+                return currency != null ? currency.formatCompact(key, amount) : MoneyFormat.formatCompact(amount);
+            }
+
+            @Override
+            public @NotNull java.util.Optional<List<CurrencyService.LeaderboardEntry>> leaderboard(@NotNull String key) {
+                return currency != null ? currency.leaderboard(key) : java.util.Optional.empty();
+            }
+
+            @Override
+            public @Nullable Map<SellCategory, Double> cachedSellProgress() {
+                ProgressStore store = EconomyModule.this.progressStore;
+                if (store == null || playerId == null) return null;
+                Map<SellCategory, Double> cached = store.cached(playerId);
+                if (cached == null) {
+                    store.load(playerId);
+                }
+                return cached;
+            }
+
+            @Override
+            public int cachedSellHistoryCount() {
+                SellHistoryStore store = EconomyModule.this.sellHistoryStore;
+                if (store == null || playerId == null) return 0;
+                List<SellHistoryEntry> cached = store.cached(playerId);
+                if (cached == null) {
+                    store.load(playerId);
+                    return 0;
+                }
+                return cached.size();
+            }
+
+            @Override
+            public double handWorthUnit() {
+                if (online == null) return 0D;
+                var item = online.getInventory().getItemInMainHand();
+                return item.getType().isAir() ? 0D : EconomyModule.this.priceService.getUnitPrice(item);
+            }
+
+            @Override
+            public double handWorthStack() {
+                if (online == null) return 0D;
+                var item = online.getInventory().getItemInMainHand();
+                return item.getType().isAir() ? 0D : EconomyModule.this.priceService.getItemWorth(item);
+            }
+
+            @Override
+            public int shopCategoryCount() {
+                ShopCategoryGuiConfig cfg = EconomyModule.this.shopCategoryGuiConfig;
+                return cfg != null ? cfg.categories().size() : 0;
+            }
+
+            @Override
+            public int pricedItemCount() {
+                return EconomyModule.this.priceService.allWorthItems().size();
+            }
+
+            @Override
+            public @NotNull SellProgress.BarConfig progressBarConfig() {
+                SellGuiConfig cfg = EconomyModule.this.guiConfig;
+                return cfg != null ? cfg.progressBar() : SellProgress.BarConfig.DEFAULT;
+            }
+        }, params);
     }
 }

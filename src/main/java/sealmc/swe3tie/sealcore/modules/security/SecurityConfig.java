@@ -219,6 +219,7 @@ public record SecurityConfig(
         "team", "teams", "t", "ah", "auction", "order", "donhang",
         "msg", "w", "whisper", "tell", "r", "reply",
         "discord", "huongdan", "guide", "rank", "ranks",
+        "stats", "leaderboard", "lb", "bxh", "bangxephang",
         // nLogin
         "login", "l", "log", "register", "reg", "changepass", "changepassword",
         "recover", "premium", "offline", "cracked", "email",

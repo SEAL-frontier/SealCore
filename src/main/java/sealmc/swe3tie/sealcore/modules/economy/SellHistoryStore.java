@@ -69,6 +69,11 @@ public final class SellHistoryStore {
         });
     }
 
+    @Nullable
+    public List<SellHistoryEntry> cached(@NotNull UUID playerId) {
+        return this.cache.get(playerId);
+    }
+
     @NotNull
     public CompletableFuture<List<SellHistoryEntry>> load(@NotNull UUID playerId) {
         List<SellHistoryEntry> cached = this.cache.get(playerId);

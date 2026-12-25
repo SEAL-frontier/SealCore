@@ -34,6 +34,8 @@ permissions:
       sealcore.command.reload: true
       sealcore.command.module: true
       sealcore.command.debug: true
+      sealcore.command.mythic_tools: true
+      sealcore.command.spawner: true
       sealcore.economy.pay.bypass: true
       sealcore.economy.balance: true
       sealcore.economy.balance.others: true
@@ -51,6 +53,8 @@ permissions:
       sealcore.teleport.tpa.bypass: true
       sealcore.teleport.warp: true
       sealcore.command.warp: true
+      sealcore.command.cuboid: true
+      sealcore.command.koth: true
       sealcore.home: true
       sealcore.home.sethome: true
       sealcore.home.delhome: true
@@ -67,8 +71,14 @@ permissions:
       sealcore.messages.msg: true
       sealcore.messages.reply: true
       sealcore.discord.use: true
+      sealcore.discord.link: true
+      sealcore.discord.unlink: true
+      sealcore.discord.admin: true
       sealcore.guide.use: true
       sealcore.rank.use: true
+      sealcore.stats: true
+      sealcore.stats.others: true
+      sealcore.leaderboard: true
       sealcore.security.bypass: true
   sealcore.command:
     description: Allow running the base /sealcore command.
@@ -78,6 +88,15 @@ permissions:
     default: op
   sealcore.command.module:
     description: Allow listing, enabling, disabling, and reloading modules at runtime.
+    default: op
+  sealcore.command.mythic_tools:
+    description: Grant Amethyst Mythic Tools.
+    default: op
+  sealcore.command.spawner:
+    description: Grant SealCore stackable spawners.
+    default: op
+  sealcore.command.koth:
+    description: Start or stop KoTH events via /sealcore koth.
     default: op
   sealcore.command.debug:
     description: Allow viewing SealCore diagnostics via /sealcore debug.
@@ -133,6 +152,9 @@ permissions:
   sealcore.teleport.warp:
     description: Allow teleporting to warps via /warp.
     default: true
+  sealcore.command.cuboid:
+    description: Select and set cuboids via /sealcore cuboid.
+    default: op
   sealcore.command.warp:
     description: Manage server warps via /sealcore warp.
     default: op
@@ -196,11 +218,29 @@ ${limitPermissions}
   sealcore.discord.use:
     description: Allow viewing the Discord invite via /discord.
     default: true
+  sealcore.discord.link:
+    description: Allow linking a Minecraft account with Discord via /link.
+    default: true
+  sealcore.discord.unlink:
+    description: Allow unlinking a Minecraft account from Discord via /unlink.
+    default: true
+  sealcore.discord.admin:
+    description: Allow confirming links and unlinking other players via /link confirm and /unlink <player>.
+    default: op
   sealcore.guide.use:
     description: Allow opening the server guide GUI via /huongdan or /guide.
     default: true
   sealcore.rank.use:
     description: Allow opening the rank shop GUI via /rank.
+    default: true
+  sealcore.stats:
+    description: Allow viewing player statistics via /stats.
+    default: true
+  sealcore.stats.others:
+    description: Allow viewing other players statistics via /stats <player>.
+    default: true
+  sealcore.leaderboard:
+    description: Allow viewing leaderboards via /leaderboard, /lb, /bxh, or /bangxephang.
     default: true
   sealcore.plus:
     description: Plus rank ownership marker.

@@ -1,6 +1,7 @@
 package sealmc.swe3tie.sealcore.modules.economy;
 
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.Inventory;
@@ -31,6 +32,16 @@ public final class ItemPriceService {
         @NotNull List<WorthItem> worthItems
     ) {
         static final PriceSnapshot EMPTY = new PriceSnapshot(Map.of(), Map.of(), Map.of(), Map.of(), List.of());
+    }
+
+    private final NamespacedKey excludedMarker;
+
+    public ItemPriceService() {
+        this(null);
+    }
+
+    ItemPriceService(@Nullable NamespacedKey excludedMarker) {
+        this.excludedMarker = excludedMarker;
     }
 
     private volatile PriceSnapshot snapshot = PriceSnapshot.EMPTY;
@@ -172,6 +183,7 @@ public final class ItemPriceService {
     /** Returns unit price for item metadata, scaled by remaining durability for damageable items. */
     public double getUnitPrice(@NotNull ItemStack item) {
         if (ContainerHelper.isEmptyOrAir(item)) return 0D;
+        if (excludedMarker != null && item.getPersistentDataContainer().has(excludedMarker)) return 0D;
         Metadata metadata = metadata(item);
         double base = this.getUnitPrice(item.getType(), metadata.potionType(), metadata.enchantments());
         if (!(base > 0D)) return 0D;

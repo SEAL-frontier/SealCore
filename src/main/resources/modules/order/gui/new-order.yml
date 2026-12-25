@@ -1,0 +1,44 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện tạo đơn hàng mới                        │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..27 cho GUI 3 hàng).
+
+config-version: 1
+
+rows: 3
+title: '<dark_gray>ᴛạᴏ đơɴ ʜàɴɢ ᴍớɪ'
+cancel:
+  slot: 11
+  material: RED_STAINED_GLASS_PANE
+  name: '<red>ʜᴜỷ ʙỏ'
+  lore:
+    - '<white>Nhấp để huỷ bỏ'
+pick-item:
+  slot: 13
+  default-material: STONE
+  name: '<#9CC0D9>ᴄʜọɴ ᴠậᴛ ᴘʜẩᴍ'
+  lore:
+    - '<white>Hiện tại: <#9CC0D9>{ITEM}'
+    - '<gray>Nhấp để thay đổi vật phẩm'
+  enchant-line: '<gray>▪ {ENCHANT}'
+amount:
+  slot: 14
+  material: CHEST
+  name: '<#9CC0D9>ѕố ʟượɴɢ'
+  lore:
+    - '<white>Hiện tại: <#9CC0D9>{AMOUNT}'
+    - '<gray>Nhấp để thay đổi số lượng'
+price:
+  slot: 15
+  material: EMERALD
+  name: '<#9CC0D9>ɢɪá ᴍỗɪ ɪᴛᴇᴍ'
+  lore:
+    - '<white>Hiện tại: <green>${MONEY_FORMATTED}'
+    - '<gray>Nhấp để thay đổi giá mỗi item'
+confirm:
+  slot: 17
+  material: LIME_STAINED_GLASS_PANE
+  name: '<green>хáᴄ ɴʜậɴ'
+  lore:
+    - '<white>Nhấp để xác nhận tạo đơn hàng này'
+    - '<gray>Tổng chi phí: <green>${TOTAL_FORMATTED}'

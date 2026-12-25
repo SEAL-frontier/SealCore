@@ -62,3 +62,36 @@ rank:
       purchasable: false
       price: 0.0
       click-command: 'discord'
+
+# Cài đặt đưa người chơi về warp spawn khi vào server hoặc hồi sinh.
+spawn:
+  enabled: true
+  # Tên warp đích (được tạo bằng /sealcore warp set <tên>).
+  warp: spawn
+  # Đưa người chơi mới vào server lần đầu về warp spawn.
+  on-first-join: true
+  # Đưa người chơi về warp spawn mỗi khi đăng nhập lại.
+  on-join: false
+  # Đưa người chơi về warp spawn khi hồi sinh (nếu không có giường/mỏ neo hồi sinh).
+  on-respawn: true
+  # Ghi đè cả giường / mỏ neo hồi sinh khi bật on-respawn.
+  override-bed-respawn: false
+
+# Bộ vật phẩm khởi đầu trao cho người chơi.
+spawn-kit:
+  enabled: true
+  # Chỉ trao cho người chơi mới vào server lần đầu.
+  first-join-only: true
+  # Nếu túi đồ đầy, thả vật phẩm thừa xuống chân người chơi.
+  drop-if-full: true
+  # Mỗi mục hỗ trợ: material, amount, slot (1..36 hoặc helmet/chestplate/leggings/boots/offhand),
+  # name (MiniMessage), lore (danh sách MiniMessage), enchants (map <enchant>: <level>).
+  items:
+    - material: IRON_SWORD
+      amount: 1
+    - material: IRON_PICKAXE
+      amount: 1
+    - material: IRON_AXE
+      amount: 1
+    - material: COOKED_BEEF
+      amount: 16

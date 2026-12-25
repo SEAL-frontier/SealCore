@@ -1,0 +1,63 @@
+# ╭──────────────────────────────────────────────────────────────╮
+# │ SealCore - Giao diện chọn vật phẩm đặt hàng                  │
+# ╰──────────────────────────────────────────────────────────────╯
+# Số thứ tự ô dùng hệ 1-based (1..54 cho GUI 6 hàng).
+
+config-version: 1
+
+rows: 6
+title: '<dark_gray>ᴄʜọɴ ᴠậᴛ ᴘʜẩᴍ — {PAGE}/{MAX_PAGE}'
+item-slots: 45
+item-lore:
+  - '<white>Nhấp để chọn vật phẩm này'
+items:
+  previous-page:
+    slot: 46
+    material: ARROW
+    name: '<#9CC0D9>ᴛʀᴀɴɢ ᴛʀướᴄ'
+    lore:
+      - '<white>Nhấp để quay về trang trước'
+  filter:
+    slot: 49
+    material: HOPPER
+    name: '<#9CC0D9>ʟọᴄ'
+    active-prefix: '<#9CC0D9>▪ '
+    inactive-prefix: '<white>▪ '
+    labels:
+      all: 'Tất cả'
+      crops: 'Cây trồng'
+      ores: 'Khoáng sản'
+      mobs: 'Sinh vật'
+      natural: 'Tự nhiên'
+      tools: 'Giáp và công cụ'
+      fish: 'Cá'
+      books: 'Sách và sách phù phép'
+      potions: 'Thuốc'
+      blocks: 'Khối'
+      other: 'Khác'
+  sort:
+    slot: 50
+    material: CAULDRON
+    name: '<#9CC0D9>ѕắᴘ хếᴘ'
+    active-prefix: '<#9CC0D9>▪ '
+    inactive-prefix: '<white>▪ '
+    labels:
+      default: 'Mặc định'
+      name-asc: 'A → Z'
+      name-desc: 'Z → A'
+  search:
+    slot: 51
+    material: OAK_SIGN
+    name: '<#9CC0D9>ᴛìᴍ ᴋɪếᴍ'
+    lore:
+      - '<white>Nhấp để tìm kiếm'
+    lore-active:
+      - '<white>Đang lọc: <#9CC0D9>{QUERY}'
+      - '<white>Chuột trái để tìm mới'
+      - '<gray>Chuột phải để xoá lọc'
+  next-page:
+    slot: 54
+    material: ARROW
+    name: '<#9CC0D9>ᴛʀᴀɴɢ ѕᴀᴜ'
+    lore:
+      - '<white>Nhấp để sang trang sau'

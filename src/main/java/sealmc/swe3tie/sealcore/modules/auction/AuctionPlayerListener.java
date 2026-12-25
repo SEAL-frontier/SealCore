@@ -53,6 +53,8 @@ public final class AuctionPlayerListener implements Listener {
             AuctionMainGui.handleClick(mainHolder, rawSlot, event.isRightClick(), this.module);
         } else if (holder instanceof AuctionConfirmBuyGui.Holder confirmHolder) {
             AuctionConfirmBuyGui.handleClick(confirmHolder, rawSlot, this.module);
+        } else if (holder instanceof AuctionConfirmSellGui.Holder confirmSellHolder) {
+            AuctionConfirmSellGui.handleClick(confirmSellHolder, rawSlot, this.module);
         } else if (holder instanceof AuctionYourItemsGui.Holder yourHolder) {
             AuctionYourItemsGui.handleClick(yourHolder, rawSlot, this.module);
         } else if (holder instanceof AuctionHistoryGui.Holder historyHolder) {
@@ -142,6 +144,18 @@ public final class AuctionPlayerListener implements Listener {
             return;
         }
 
+        if (holder instanceof AuctionConfirmSellGui.Holder sellHolder) {
+            if (!sellHolder.shouldReturnOnClose()) return;
+            this.module.sellSessions().returnStagedIfPresent(player, this.module);
+            if (sellHolder.returnTarget() != AuctionConfirmSellGui.ReturnTarget.YOUR_ITEMS || !this.module.isActive()) return;
+            this.module.core().scheduler().entityLater(player, () -> {
+                if (this.module.isActive() && player.isOnline() && !player.isDead()) {
+                    AuctionYourItemsGui.open(player, this.module);
+                }
+            }, null, 1L);
+            return;
+        }
+
         if (holder instanceof AuctionYourItemsGui.Holder yourHolder) {
             if (!yourHolder.shouldReturnOnClose() || !this.module.isActive()) return;
             this.module.core().scheduler().entityLater(player, () -> {
@@ -195,6 +209,7 @@ public final class AuctionPlayerListener implements Listener {
     private static boolean isAuctionHolder(InventoryHolder holder) {
         return holder instanceof AuctionMainGui.Holder
             || holder instanceof AuctionConfirmBuyGui.Holder
+            || holder instanceof AuctionConfirmSellGui.Holder
             || holder instanceof AuctionYourItemsGui.Holder
             || holder instanceof AuctionSellHopperGui.Holder
             || holder instanceof AuctionHistoryGui.Holder;

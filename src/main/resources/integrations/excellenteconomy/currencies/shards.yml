@@ -1,0 +1,24 @@
+# Sao chép vào plugins/ExcellentEconomy/currencies/shards.yml rồi khởi động lại server.
+# Tiền tệ nguyên, không trao đổi với tiền khác để bảo toàn giá trị shard kiếm được.
+Name: Shards
+Symbol: '⭐'
+Prefix: Shards
+Command_Aliases: shards
+Format: '%amount% %currency_symbol%'
+Format_Short: '%amount% %currency_symbol%'
+Icon:
+  Material: minecraft:amethyst_shard
+  Lore: []
+Column_Name: shards
+Synchronized: false
+Permission_Required: false
+Decimal: false
+Start_Value: 0.0
+Max_Value: -1.0
+Transfer_Allowed: false
+Transfer_Min_Amount: 1.0
+Exchange:
+  Allowed: false
+  Rates: {}
+Leaderboard:
+  Enabled: true

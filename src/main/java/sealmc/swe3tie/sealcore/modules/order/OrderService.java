@@ -10,6 +10,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import sealmc.swe3tie.sealcore.SealCore;
 import sealmc.swe3tie.sealcore.core.permission.PermissionLimitResolver;
+import sealmc.swe3tie.sealcore.core.permission.RankPerks;
 import sealmc.swe3tie.sealcore.core.ui.Pagination;
 import sealmc.swe3tie.sealcore.core.util.InventoryUtil;
 import sealmc.swe3tie.sealcore.modules.economy.util.MoneyFormat;
@@ -182,7 +183,7 @@ public final class OrderService {
     public int resolveLimit(@NotNull Player player) {
         OrderConfig cfg = this.module.orderConfig();
         return PermissionLimitResolver.resolve(
-            cfg.defaultLimit(),
+            RankPerks.resolve(player::hasPermission).orderLimit(cfg.defaultLimit()),
             cfg.maxLimit(),
             player::hasPermission,
             OrderConfig.LIMIT_PERMISSION_PREFIX

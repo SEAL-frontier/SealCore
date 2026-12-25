@@ -3,6 +3,8 @@ package sealmc.swe3tie.sealcore.core.config;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.jetbrains.annotations.NotNull;
+import sealmc.swe3tie.sealcore.core.cuboid.KothSchedule;
+import sealmc.swe3tie.sealcore.core.cuboid.KothSchedule.KothSettings;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -16,6 +18,8 @@ public record CoreSettings(
     @NotNull StorageSettings storage,
     @NotNull EconomySettings economy,
     @NotNull WarmupSettings warmup,
+    @NotNull KothSettings koth,
+    int pvpTempBlockSeconds,
     boolean parsePlaceholdersInMessages,
     boolean packetsEnabled,
     @NotNull Map<String, Boolean> moduleToggles
@@ -107,6 +111,8 @@ public record CoreSettings(
             c.getBoolean("warmup.cancel-on-move", true),
             c.getBoolean("warmup.cancel-on-damage", true)
         );
+        KothSettings koth = KothSchedule.KothSettings.load(c.getConfigurationSection("koth"));
+        int pvpTempBlockSeconds = Math.max(1, c.getInt("pvp.temp-block-seconds", 20));
 
         Map<String, Boolean> toggles = new LinkedHashMap<>();
         ConfigurationSection modules = c.getConfigurationSection("modules");
@@ -120,6 +126,8 @@ public record CoreSettings(
             storage,
             economy,
             warmup,
+            koth,
+            pvpTempBlockSeconds,
             c.getBoolean("hooks.placeholderapi.parse-in-messages", true),
             c.getBoolean("hooks.packetevents.enabled", true),
             Collections.unmodifiableMap(toggles)

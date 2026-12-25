@@ -28,7 +28,8 @@ class SecurityAndPermissionsInvariantTest {
         "ah", "auction",
         "order", "donhang",
         "msg", "w", "whisper", "tell", "r", "reply",
-        "discord", "huongdan", "guide", "rank", "ranks"
+        "discord", "huongdan", "guide", "rank", "ranks",
+        "stats", "leaderboard", "lb", "bxh", "bangxephang"
     );
 
     @Test

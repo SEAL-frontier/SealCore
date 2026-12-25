@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -96,7 +97,8 @@ class EconomyInvariantsTest {
                     }
                     int amount = Math.max(1, sec.getInt("amount", 1));
                     double buyUnitPrice = sec.getDouble("price", 0D) / amount;
-                    double sellBase = priceService.getUnitPrice(mat);
+                    String potionType = sec.getString("potion-type");
+                    double sellBase = priceService.getUnitPrice(mat, potionType, Map.of());
                     double maxSell = sellBase * SellProgress.MAX_MULTIPLIER;
                     if (sellBase > 0D && buyUnitPrice <= maxSell) {
                         exploits.add(shopFile.getFileName() + ":" + itemId

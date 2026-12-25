@@ -39,6 +39,15 @@ public interface CurrencyService {
     @NotNull
     String formatCompact(@NotNull String key, double amount);
 
+    default boolean supportsOnlineDeposit(String key) {
+        return false;
+    }
+
+    /** Immediate online credit for inventory transactions. Fail closed if unsupported or busy. */
+    default boolean depositOnline(Player player, String key, double amount, String reason) {
+        return false;
+    }
+
     /** Cached balance of an online player. */
     double balance(@NotNull Player player, @NotNull String key);
 

@@ -122,10 +122,6 @@ public final class ShopCategoryGui {
 
         ShopCategoryGuiConfig.ItemData item = holder.category().items().get(rawSlot);
         if (item != null) {
-            if (item.spawner()) {
-                module.core().lang().send(player, "economy.shop.spawner-unavailable");
-                return;
-            }
             holder.suppressClose();
             ShopAmountGui.open(player, module, holder.categoryId(), item, 1);
         }

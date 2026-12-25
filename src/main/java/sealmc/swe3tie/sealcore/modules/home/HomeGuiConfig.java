@@ -20,7 +20,7 @@ import java.util.Locale;
 import sealmc.swe3tie.sealcore.core.text.Strings;
 
 /**
- * Immutable GUI configuration for {@code modules/home/gui/home-gui.yml}.
+ * Immutable GUI configuration for {@code modules/home/gui/*.yml}.
  */
 public record HomeGuiConfig(
     @NotNull MainConfig main,
@@ -79,13 +79,20 @@ public record HomeGuiConfig(
 
     @NotNull
     public static HomeGuiConfig load(@Nullable YamlConfiguration config) {
-        ConfigurationSection mainSec = config == null ? null : config.getConfigurationSection("main");
-        MainConfig main = loadMain(mainSec);
+        return load(
+            config == null ? null : config.getConfigurationSection("main"),
+            config == null ? null : config.getConfigurationSection("delete-confirm")
+        );
+    }
 
-        ConfigurationSection delSec = config == null ? null : config.getConfigurationSection("delete-confirm");
-        DeleteConfirmConfig deleteConfirm = loadDeleteConfirm(delSec);
+    @NotNull
+    public static HomeGuiConfig load(@Nullable YamlConfiguration mainYaml, @Nullable YamlConfiguration deleteYaml) {
+        return load((ConfigurationSection) mainYaml, (ConfigurationSection) deleteYaml);
+    }
 
-        return new HomeGuiConfig(main, deleteConfirm);
+    @NotNull
+    private static HomeGuiConfig load(@Nullable ConfigurationSection mainSec, @Nullable ConfigurationSection delSec) {
+        return new HomeGuiConfig(loadMain(mainSec), loadDeleteConfirm(delSec));
     }
 
     @NotNull

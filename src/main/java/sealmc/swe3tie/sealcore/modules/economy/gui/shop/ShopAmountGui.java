@@ -15,11 +15,13 @@ import sealmc.swe3tie.sealcore.core.hook.Hook;
 import sealmc.swe3tie.sealcore.core.hook.economy.CurrencyService;
 import sealmc.swe3tie.sealcore.modules.economy.EconomyModule;
 import sealmc.swe3tie.sealcore.modules.economy.gui.GuiConfigHelper;
+import sealmc.swe3tie.sealcore.modules.stats.StatsModule;
 
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 
@@ -311,19 +313,32 @@ public final class ShopAmountGui {
         double totalCost = item.price() * amount;
         UUID playerId = player.getUniqueId();
 
-        // Check inventory space for physical items
-        if (item.rewardCurrency() == null || item.rewardCurrency().isBlank()) {
-            ItemStack sample = item.definition().createPhysicalItem(1);
-            if (!hasInventorySpace(player, sample, amount)) {
-                holder.finishPurchase();
-                module.core().lang().send(player, "economy.shop.inventory-full");
-                return;
-            }
+        if (!item.canPurchase(holder.categoryId(), amount, currency::exists)) {
+            holder.finishPurchase();
+            module.core().lang().send(player, "economy.shop.unavailable");
+            return;
+        }
+
+        // Construct and validate the actual reward before charging, not the menu icon.
+        ItemStack purchased;
+        try {
+            purchased = item.rewardCurrency() != null ? null : item.spawner()
+                ? ShopSpawnerListener.create(item.id(), amount) : item.definition().createPhysicalItem(amount);
+        } catch (RuntimeException ex) {
+            holder.finishPurchase();
+            module.core().getLogger().log(Level.WARNING, "Cannot prepare shop item " + item.id(), ex);
+            module.core().lang().send(player, "economy.shop.unavailable");
+            return;
+        }
+        if (purchased != null && !hasInventorySpace(player, purchased, amount)) {
+            holder.finishPurchase();
+            module.core().lang().send(player, "economy.shop.inventory-full");
+            return;
         }
 
         // Check balance
         double currentBalance = currency.balance(player, item.currency());
-        if (currentBalance < totalCost) {
+        if (!Double.isFinite(currentBalance) || currentBalance < totalCost) {
             holder.finishPurchase();
             module.core().lang().send(player, "economy.shop.not-enough");
             return;
@@ -341,43 +356,54 @@ public final class ShopAmountGui {
                     return;
                 }
 
-                if (item.rewardCurrency() != null && !item.rewardCurrency().isBlank()) {
-                    currency.deposit(playerId, item.rewardCurrency(), amount, "shop_reward:" + item.id())
-                        .whenComplete((deposited, depErr) -> {
-                            holder.finishPurchase();
-                            if (depErr != null || !Boolean.TRUE.equals(deposited)) {
+                // thenCompose also turns synchronous delivery failures into failed futures.
+                CompletableFuture.completedFuture(item).thenCompose(reward -> reward.rewardCurrency() != null
+                    ? currency.deposit(playerId, reward.rewardCurrency(), amount, "shop_reward:" + reward.id())
+                    : deliver(player, purchased, module))
+                    .whenComplete((delivered, failure) -> {
+                        holder.finishPurchase();
+                        if (failure != null || !Boolean.TRUE.equals(delivered)) {
+                            if (failure != null) {
                                 module.core().getLogger().log(Level.WARNING,
-                                    "Shop reward deposit failed for " + playerId + " (" + item.rewardCurrency() + "); refunding.", depErr);
-                                refundPurchase(currency, module, playerId, item, totalCost);
-                                module.core().scheduler().entity(player, () ->
-                                    module.core().lang().send(player, "economy.pay.failed"));
-                                return;
+                                    "Shop delivery failed for " + playerId + " (" + item.id() + "); refunding.", failure);
                             }
-                            module.core().scheduler().entity(player, () -> {
-                                sendSuccess(player, item, amount, totalCost, module);
-                                if (player.getOpenInventory().getTopInventory().getHolder() == holder) {
-                                    refresh(holder.getInventory(), holder, module);
-                                }
-                            });
+                            refundPurchase(currency, module, playerId, item, totalCost);
+                            module.core().scheduler().entity(player, () ->
+                                module.core().lang().send(player, "economy.pay.failed"));
+                            return;
+                        }
+                        module.core().scheduler().entity(player, () -> {
+                            if ("money".equalsIgnoreCase(item.currency())) {
+                                StatsModule.recordSpent(module.core(), playerId, player.getName(), totalCost);
+                            }
+                            sendSuccess(player, item, amount, totalCost, module);
+                            if (player.getOpenInventory().getTopInventory().getHolder() == holder) {
+                                refresh(holder.getInventory(), holder, module);
+                            }
                         });
-                } else {
-                    module.core().scheduler().entity(player, () -> {
-                        holder.finishPurchase();
-                        ItemStack purchased = item.definition().createPhysicalItem(amount);
-                        Map<Integer, ItemStack> leftover = player.getInventory().addItem(purchased);
-                        for (ItemStack drop : leftover.values()) {
-                            player.getWorld().dropItem(player.getLocation(), drop);
-                        }
-                        sendSuccess(player, item, amount, totalCost, module);
-                        if (player.getOpenInventory().getTopInventory().getHolder() == holder) {
-                            refresh(holder.getInventory(), holder, module);
-                        }
-                    }, () -> {
-                        holder.finishPurchase();
-                        refundPurchase(currency, module, playerId, item, totalCost);
                     });
-                }
             });
+    }
+
+    private static CompletableFuture<Boolean> deliver(Player player, ItemStack purchased, EconomyModule module) {
+        CompletableFuture<Boolean> result = new CompletableFuture<>();
+        var task = module.core().scheduler().entity(player, () -> {
+            try {
+                // Inventory may have changed during the async withdrawal. Refund instead of dropping a paid item when full.
+                if (!player.isOnline() || !hasInventorySpace(player, purchased, purchased.getAmount())) {
+                    result.complete(false);
+                    return;
+                }
+                for (ItemStack drop : player.getInventory().addItem(purchased).values()) {
+                    player.getWorld().dropItem(player.getLocation(), drop);
+                }
+                result.complete(true);
+            } catch (RuntimeException ex) {
+                result.completeExceptionally(ex);
+            }
+        }, () -> result.complete(false));
+        if (!task.isScheduled()) result.complete(false);
+        return result;
     }
 
     private static void refundPurchase(

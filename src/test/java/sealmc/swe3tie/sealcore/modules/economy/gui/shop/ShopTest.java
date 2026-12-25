@@ -7,13 +7,18 @@ import sealmc.swe3tie.sealcore.modules.economy.gui.GuiConfigHelper;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ShopTest {
 
@@ -222,5 +227,76 @@ class ShopTest {
         amountYaml.set("slots.confirm", 999);
         ShopAmountGuiConfig amountCfg = ShopAmountGuiConfig.load(amountYaml);
         assertEquals(26, amountCfg.confirmSlot());
+    }
+
+    @Test
+    void loadsBundledShopGearCategoryConfigForSwordPvp() throws Exception {
+        YamlConfiguration config = new YamlConfiguration();
+        try (var in = Objects.requireNonNull(getClass().getResourceAsStream("/modules/economy/shop/gear.yml"))) {
+            config.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+        }
+
+        ShopCategoryGuiConfig.CategoryData gearCat = ShopCategoryGuiConfig.loadCategory("gear", config);
+        assertEquals(3, gearCat.rows());
+        assertEquals("money", gearCat.currency());
+        assertEquals(9, gearCat.items().size());
+        assertNotNull(gearCat.sectionItem());
+        assertEquals(13, gearCat.sectionItem().slot()); // 1-based 14 -> index 13
+        assertEquals(Material.NETHERITE_SWORD, gearCat.sectionItem().material());
+
+        assertEquals(Material.COBWEB, gearCat.items().get(9).definition().material());
+        assertEquals(200.0, gearCat.items().get(9).price());
+        assertEquals(Material.SHIELD, gearCat.items().get(10).definition().material());
+        assertEquals(200.0, gearCat.items().get(10).price());
+        assertEquals(Material.WATER_BUCKET, gearCat.items().get(11).definition().material());
+        assertEquals(100.0, gearCat.items().get(11).price());
+        assertEquals(Material.LAVA_BUCKET, gearCat.items().get(12).definition().material());
+        assertEquals(150.0, gearCat.items().get(12).price());
+        assertEquals(Material.TOTEM_OF_UNDYING, gearCat.items().get(13).definition().material());
+        assertEquals(1000.0, gearCat.items().get(13).price());
+        assertEquals(Material.ENDER_PEARL, gearCat.items().get(14).definition().material());
+        assertEquals(100.0, gearCat.items().get(14).price());
+        assertEquals(Material.GOLDEN_APPLE, gearCat.items().get(15).definition().material());
+        assertEquals(500.0, gearCat.items().get(15).price());
+        assertEquals(Material.EXPERIENCE_BOTTLE, gearCat.items().get(16).definition().material());
+        assertEquals(200.0, gearCat.items().get(16).price());
+        assertEquals(Material.WIND_CHARGE, gearCat.items().get(17).definition().material());
+        assertEquals(300.0, gearCat.items().get(17).price());
+    }
+
+    @Test
+    void bundledShopsHaveUniqueSectionSlotsAndValidPotionTypes() throws Exception {
+        Path shopDir = Path.of("src/main/resources/modules/economy/shop");
+        Map<Integer, String> seenSectionSlots = new HashMap<>();
+
+        try (Stream<Path> files = Files.list(shopDir)) {
+            for (Path shopFile : files.filter(p -> p.toString().endsWith(".yml")).sorted().toList()) {
+                String filename = shopFile.getFileName().toString();
+                String id = filename.substring(0, filename.length() - 4);
+                YamlConfiguration yaml = new YamlConfiguration();
+                try (var reader = new InputStreamReader(Files.newInputStream(shopFile), StandardCharsets.UTF_8)) {
+                    yaml.load(reader);
+                }
+
+                ShopCategoryGuiConfig.CategoryData cat = ShopCategoryGuiConfig.loadCategory(id, yaml);
+                assertNotNull(cat.sectionItem(), "Missing section config in " + filename);
+                String previous = seenSectionSlots.put(cat.sectionItem().slot(), id);
+                assertNull(previous, "Duplicate section slot " + (cat.sectionItem().slot() + 1)
+                    + " between " + previous + " and " + id);
+
+                for (ShopCategoryGuiConfig.ItemData item : cat.items().values()) {
+                    if (!item.spawner()) {
+                        assertTrue(item.price() > 0D, filename + ":" + item.id() + " must have positive price");
+                    }
+                    String potionType = item.definition().potionType();
+                    if (potionType != null && !potionType.isBlank()) {
+                        assertNotNull(
+                            GuiConfigHelper.parsePotionType(potionType),
+                            "Invalid potion-type '" + potionType + "' in " + filename + ":" + item.id()
+                        );
+                    }
+                }
+            }
+        }
     }
 }
