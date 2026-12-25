@@ -125,4 +125,25 @@ class CuboidTest {
         assertFalse(store.isProtected("world", 15, 5, 15));
         assertFalse(store.isProtected("other", 25, 5, 25));
     }
+
+    @Test
+    void persistsPvpAndKothCuboidsAndReportsAllowsPvp() throws Exception {
+        Path file = temp.resolve("cuboids.yml");
+        var store = new CuboidStore(file);
+        store.set(new Cuboid(Type.SPAWN, "world", null, null));
+        store.set(new Cuboid(Type.PVP, "world", new Point(0, 0, 0), new Point(10, 10, 10)));
+        store.set(new Cuboid(Type.KOTH, "world", new Point(20, 0, 20), new Point(30, 10, 30)));
+
+        var restored = new CuboidStore(file);
+        restored.load();
+
+        assertTrue(restored.isProtected("world", 5, 5, 5));
+        assertTrue(restored.isPvp("world", 5, 5, 5));
+        assertFalse(restored.isPvp("world", 25, 5, 25));
+        assertTrue(restored.allowsPvp("world", 5, 5, 5));
+        assertTrue(restored.allowsPvp("world", 25, 5, 25));
+        assertFalse(restored.allowsPvp("world", 15, 5, 15));
+        assertFalse(restored.allowsPvp("other", 5, 5, 5));
+        assertNotNull(restored.get("world", Type.KOTH));
+    }
 }

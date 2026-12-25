@@ -17,7 +17,8 @@ public record StatsConfig(
     @NotNull String chatCancelKeyword,
     @NotNull InputSettings input,
     @NotNull CommandSettings statsCommand,
-    @NotNull CommandSettings leaderboardCommand
+    @NotNull CommandSettings leaderboardCommand,
+    @NotNull CommandSettings baltopCommand
 ) {
 
     public static final List<String> DEFAULT_SEARCH_LINES = List.of(
@@ -76,6 +77,14 @@ public record StatsConfig(
             ""
         );
 
+        ConfigurationSection baltopCmdSec = sec != null ? sec.getConfigurationSection("commands.baltop") : null;
+        CommandSettings baltopCmd = new CommandSettings(
+            str(baltopCmdSec, "name", "baltop"),
+            strList(baltopCmdSec, "aliases", List.of("balancetop")),
+            str(baltopCmdSec, "permission", "sealcore.leaderboard"),
+            ""
+        );
+
         return new StatsConfig(
             moneyCurrency,
             shardsCurrency,
@@ -84,7 +93,8 @@ public record StatsConfig(
             cancelKw,
             new InputSettings(preferSign, searchLines),
             statsCmd,
-            lbCmd
+            lbCmd,
+            baltopCmd
         );
     }
 

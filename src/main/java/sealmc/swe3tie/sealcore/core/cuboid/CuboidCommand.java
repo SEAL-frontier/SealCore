@@ -51,7 +51,7 @@ public final class CuboidCommand implements Listener {
     }
 
     public LiteralArgumentBuilder<CommandSourceStack> node() {
-        var create = Commands.literal("create").executes(ctx -> usage(ctx.getSource().getSender(), "create <spawn|afk|rtpq>"));
+        var create = Commands.literal("create").executes(ctx -> usage(ctx.getSource().getSender(), "create <spawn|afk|rtpq|pvp|koth>"));
         var world = Commands.argument("world", StringArgumentType.string())
             .suggests((ctx, builder) -> {
                 String prefix = builder.getRemainingLowerCase();
@@ -61,7 +61,7 @@ public final class CuboidCommand implements Listener {
                 }
                 return builder.buildFuture();
             })
-            .executes(ctx -> usage(ctx.getSource().getSender(), "world <world> <spawn|afk|rtpq>"));
+            .executes(ctx -> usage(ctx.getSource().getSender(), "world <world> <spawn|afk|rtpq|pvp|koth>"));
         var removeWorld = Commands.argument("world", StringArgumentType.string())
             .suggests((ctx, builder) -> {
                 String prefix = builder.getRemainingLowerCase();
@@ -73,7 +73,7 @@ public final class CuboidCommand implements Listener {
                     .forEach(builder::suggest);
                 return builder.buildFuture();
             })
-            .executes(ctx -> usage(ctx.getSource().getSender(), "remove <world> <spawn|afk|rtpq>"));
+            .executes(ctx -> usage(ctx.getSource().getSender(), "remove <world> <spawn|afk|rtpq|pvp|koth>"));
         for (Type type : Type.values()) {
             create.then(Commands.literal(type.id()).executes(ctx -> create(ctx.getSource().getSender(), type)));
             world.then(Commands.literal(type.id()).executes(ctx -> wholeWorld(ctx.getSource().getSender(),
@@ -85,10 +85,10 @@ public final class CuboidCommand implements Listener {
             .requires(source -> allowed(source.getSender()))
             .executes(ctx -> usage(ctx.getSource().getSender(), "<wand|world|create|remove>"))
             .then(Commands.literal("wand").executes(ctx -> giveWand(ctx.getSource().getSender())))
-            .then(Commands.literal("world").executes(ctx -> usage(ctx.getSource().getSender(), "world <world> <spawn|afk|rtpq>"))
+            .then(Commands.literal("world").executes(ctx -> usage(ctx.getSource().getSender(), "world <world> <spawn|afk|rtpq|pvp|koth>"))
                 .then(world))
             .then(create)
-            .then(Commands.literal("remove").executes(ctx -> usage(ctx.getSource().getSender(), "remove <world> <spawn|afk|rtpq>"))
+            .then(Commands.literal("remove").executes(ctx -> usage(ctx.getSource().getSender(), "remove <world> <spawn|afk|rtpq|pvp|koth>"))
                 .then(removeWorld));
     }
 

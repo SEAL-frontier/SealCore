@@ -71,7 +71,15 @@ final class PassiveShardService implements Listener {
                 }
                 if (error != null || !Boolean.TRUE.equals(ok)) {
                     this.core.getLogger().log(Level.WARNING, "Passive shard deposit failed for " + id, error);
+                    return;
                 }
+                if (current != this.generation || !this.module.isActive()) return;
+                this.core.scheduler().entity(player, () -> {
+                    if (this.module.isActive() && player.isOnline()
+                        && !this.core.cuboids().contains(sealmc.swe3tie.sealcore.core.cuboid.Cuboid.Type.AFK, player.getLocation())) {
+                        this.core.lang().sendActionBar(player, "shards.afk.reward");
+                    }
+                });
             });
         } catch (RuntimeException error) {
             session.finishReward(System.nanoTime());

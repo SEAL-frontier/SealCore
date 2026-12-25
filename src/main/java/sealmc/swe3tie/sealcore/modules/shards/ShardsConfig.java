@@ -40,7 +40,7 @@ public record ShardsConfig(@NotNull String currency, long defaultSeconds, @NotNu
 
     public long passiveIntervalSeconds(Predicate<String> permissions) {
         if (permissions.test("sealcore.prime")) return this.passivePrimeSeconds;
-        if (permissions.test("sealcore.spark")) return this.passiveSparkSeconds;
+        if (permissions.test("sealcore.spark") || permissions.test("sealcore.media")) return this.passiveSparkSeconds;
         if (permissions.test("sealcore.plus")) return this.passivePlusSeconds;
         return 0;
     }

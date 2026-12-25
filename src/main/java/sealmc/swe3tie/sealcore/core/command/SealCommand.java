@@ -48,6 +48,7 @@ public final class SealCommand {
             || sender.hasPermission(BASE + ".mythic_tools")
             || sender.hasPermission(BASE + ".spawner")
             || sender.hasPermission(BASE + ".cuboid")
+            || sender.hasPermission(BASE + ".koth")
             || sender.hasPermission(BASE + ".warp");
     }
 
@@ -67,10 +68,95 @@ public final class SealCommand {
             .then(cuboid.node())
             .then(new ToolCommand(this.core).node())
             .then(new SpawnerCommand(this.core).node())
+            .then(this.kothNode())
             .then(this.moduleNode())
             .then(this.warpNode());
 
         commands.register(() -> true, root, "SealCore administration", List.of("sc"), null);
+    }
+
+    private LiteralArgumentBuilder<CommandSourceStack> kothNode() {
+        return Commands.literal("koth")
+            .requires(s -> isAdmin(s.getSender()) || s.getSender().hasPermission(BASE + ".koth"))
+            .executes(ctx -> {
+                CommandUsage.send(this.core.lang(), ctx.getSource().getSender(), "/sealcore koth <start|stop|time <HH:mm|reset>>");
+                return 0;
+            })
+            .then(Commands.literal("start").executes(ctx -> {
+                CommandSender sender = ctx.getSource().getSender();
+                if (!this.core.koth().hasAnyKothCuboid()) {
+                    this.core.lang().send(sender, "core.koth.admin-no-cuboid");
+                    return 0;
+                }
+                if (this.core.koth().isEventActive()) {
+                    this.core.lang().send(sender, "core.koth.admin-already-active");
+                    return 0;
+                }
+                this.core.koth().startEvent();
+                this.core.lang().send(sender, "core.koth.admin-started");
+                return 1;
+            }))
+            .then(Commands.literal("stop").executes(ctx -> {
+                CommandSender sender = ctx.getSource().getSender();
+                if (!this.core.koth().isEventActive()) {
+                    this.core.lang().send(sender, "core.koth.admin-not-active");
+                    return 0;
+                }
+                this.core.koth().stopEvent(true);
+                this.core.lang().send(sender, "core.koth.admin-stopped");
+                return 1;
+            }))
+            .then(Commands.literal("time")
+                .executes(ctx -> this.showKothTime(ctx.getSource().getSender()))
+                .then(Commands.argument("value", StringArgumentType.word())
+                    .suggests((ctx, builder) -> {
+                        String rem = builder.getRemainingLowerCase();
+                        for (String suggestion : List.of("reset", "21:00")) {
+                            if (suggestion.startsWith(rem)) builder.suggest(suggestion);
+                        }
+                        return builder.buildFuture();
+                    })
+                    .executes(ctx -> this.setKothTime(
+                        ctx.getSource().getSender(),
+                        StringArgumentType.getString(ctx, "value")
+                    ))));
+    }
+
+    private int showKothTime(CommandSender sender) {
+        var override = this.core.koth().timeOverride();
+        String zone = this.core.settings().koth().zoneId().getId();
+        if (override != null) {
+            this.core.lang().send(sender, "core.koth.admin-time-current",
+                Placeholder.unparsed("time", override.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))),
+                Placeholder.unparsed("zone", zone));
+        } else {
+            String schedule = this.core.settings().koth().scheduleTimes().stream()
+                .map(t -> t.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")))
+                .collect(java.util.stream.Collectors.joining(", "));
+            this.core.lang().send(sender, "core.koth.admin-time-default",
+                Placeholder.unparsed("time", schedule.isEmpty() ? "-" : schedule),
+                Placeholder.unparsed("zone", zone));
+        }
+        return 1;
+    }
+
+    private int setKothTime(CommandSender sender, String raw) {
+        if (raw.equalsIgnoreCase("reset") || raw.equalsIgnoreCase("clear")) {
+            this.core.koth().setTimeOverride(null);
+            this.core.lang().send(sender, "core.koth.admin-time-reset");
+            return 1;
+        }
+        List<java.time.LocalTime> parsed = sealmc.swe3tie.sealcore.core.cuboid.KothSchedule.parseTimes(List.of(raw));
+        if (parsed.isEmpty()) {
+            this.core.lang().send(sender, "core.koth.admin-time-invalid", Placeholder.unparsed("time", raw));
+            return 0;
+        }
+        java.time.LocalTime time = parsed.getFirst();
+        this.core.koth().setTimeOverride(time);
+        this.core.lang().send(sender, "core.koth.admin-time-set",
+            Placeholder.unparsed("time", time.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))),
+            Placeholder.unparsed("zone", this.core.settings().koth().zoneId().getId()));
+        return 1;
     }
 
     private LiteralArgumentBuilder<CommandSourceStack> moduleNode() {

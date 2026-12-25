@@ -1,8 +1,13 @@
 package sealmc.swe3tie.sealcore.core.cuboid;
 
 import io.papermc.paper.event.entity.EntityMoveEvent;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.jetbrains.annotations.Nullable;
+import sealmc.swe3tie.sealcore.core.lang.LangService;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -21,9 +26,23 @@ import org.bukkit.event.world.StructureGrowEvent;
 /** Silent, event-level spawn and AFK protection. Players can still move, use commands and open plugin menus. */
 public final class SpawnProtectionListener implements Listener {
     private final CuboidStore areas;
+    @Nullable
+    private final TempBlockService tempBlocks;
+    @Nullable
+    private final LangService lang;
 
     public SpawnProtectionListener(CuboidStore areas) {
+        this(areas, null, null);
+    }
+
+    public SpawnProtectionListener(CuboidStore areas, @Nullable TempBlockService tempBlocks) {
+        this(areas, tempBlocks, null);
+    }
+
+    public SpawnProtectionListener(CuboidStore areas, @Nullable TempBlockService tempBlocks, @Nullable LangService lang) {
         this.areas = areas;
+        this.tempBlocks = tempBlocks;
+        this.lang = lang;
     }
 
     private boolean frozen(Block block) {
@@ -34,18 +53,149 @@ public final class SpawnProtectionListener implements Listener {
         return this.areas.isProtected(at);
     }
 
+    private boolean allowsPvp(org.bukkit.Location at) {
+        return this.areas.allowsPvp(at);
+    }
+
+    private Player resolvePlayerAttacker(Entity damager) {
+        if (damager instanceof Player player) return player;
+        if (damager instanceof Projectile projectile && projectile.getShooter() instanceof Player shooter) {
+            return shooter;
+        }
+        return null;
+    }
+
+    private boolean isAllowedPvpDamage(EntityDamageEvent e) {
+        if (!(e instanceof EntityDamageByEntityEvent byEntity)) return false;
+        if (!(e.getEntity() instanceof Player victim)) return false;
+        Player attacker = resolvePlayerAttacker(byEntity.getDamager());
+        if (attacker == null || attacker.equals(victim)) return false;
+        return allowsPvp(attacker.getLocation()) && allowsPvp(victim.getLocation());
+    }
+
+    private static boolean isReplaceable(Material type) {
+        return type.isAir()
+            || type == Material.LIGHT
+            || type == Material.WATER
+            || type == Material.LAVA
+            || type == Material.SHORT_GRASS
+            || type == Material.TALL_GRASS
+            || type == Material.FERN
+            || type == Material.LARGE_FERN
+            || type == Material.DEAD_BUSH
+            || type == Material.SNOW
+            || type == Material.VINE
+            || type == Material.GLOW_LICHEN
+            || type == Material.FIRE
+            || type == Material.SOUL_FIRE;
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onBreak(BlockBreakEvent e) { if (frozen(e.getBlock())) e.setCancelled(true); }
+    public void onBreak(BlockBreakEvent e) {
+        Block block = e.getBlock();
+        if (this.tempBlocks != null && this.tempBlocks.removeIfTracked(block)) {
+            return;
+        }
+        if (frozen(block)) e.setCancelled(true);
+    }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
-        if (frozen(e.getBlock()) || e instanceof BlockMultiPlaceEvent multi
+        Block block = e.getBlock();
+        String worldName = block.getWorld().getName();
+        int x = block.getX();
+        int y = block.getY();
+        int z = block.getZ();
+        boolean nearKoth = this.areas.isNearKoth(worldName, x, y, z, 1);
+
+        if (this.tempBlocks != null && (allowsPvp(block.getLocation()) || nearKoth)) {
+            if (e instanceof BlockMultiPlaceEvent multi) {
+                boolean allValid = multi.getReplacedBlockStates().stream()
+                    .allMatch(state -> {
+                        Block b = state.getBlock();
+                        boolean okZone = allowsPvp(b.getLocation()) || this.areas.isNearKoth(b.getWorld().getName(), b.getX(), b.getY(), b.getZ(), 1);
+                        return okZone && isReplaceable(state.getType());
+                    });
+                if (!allValid) {
+                    e.setCancelled(true);
+                    return;
+                }
+                if (nearKoth && !this.tempBlocks.canPlaceInKoth(block, block.getType())) {
+                    e.setCancelled(true);
+                    if (this.lang != null) this.lang.sendActionBar(e.getPlayer(), "core.koth.block-blocked");
+                    return;
+                }
+                for (var state : multi.getReplacedBlockStates()) {
+                    Block b = state.getBlock();
+                    boolean inKoth = this.areas.isNearKoth(b.getWorld().getName(), b.getX(), b.getY(), b.getZ(), 1);
+                    this.tempBlocks.track(b, e.getPlayer().getUniqueId(), b.getType(), inKoth, state.getBlockData());
+                }
+                return;
+            }
+            if (nearKoth && !this.tempBlocks.canPlaceInKoth(block, block.getType())) {
+                e.setCancelled(true);
+                if (this.lang != null) this.lang.sendActionBar(e.getPlayer(), "core.koth.block-blocked");
+                return;
+            }
+            if (isReplaceable(e.getBlockReplacedState().getType())) {
+                this.tempBlocks.track(block, e.getPlayer().getUniqueId(), block.getType(), nearKoth,
+                    e.getBlockReplacedState().getBlockData());
+                return;
+            }
+        }
+        if (frozen(block) || e instanceof BlockMultiPlaceEvent multi
             && multi.getReplacedBlockStates().stream().anyMatch(state -> frozen(state.getBlock()))) e.setCancelled(true);
     }
 
-    // Interact may arrive pre-cancelled by vanilla (including wand clicks), so always deny both uses.
+    private static boolean isFunctionalBlock(Block block) {
+        var data = block.getBlockData();
+        if (data instanceof org.bukkit.block.data.Openable
+            || data instanceof org.bukkit.block.data.Powerable
+            || data instanceof org.bukkit.block.data.type.Switch
+            || data instanceof org.bukkit.block.data.type.Sign
+            || data instanceof org.bukkit.block.data.type.WallSign
+            || data instanceof org.bukkit.block.data.type.HangingSign
+            || data instanceof org.bukkit.block.data.type.WallHangingSign
+            || data instanceof org.bukkit.block.data.type.Bed
+            || data instanceof org.bukkit.block.data.type.RespawnAnchor
+            || data instanceof org.bukkit.block.data.type.NoteBlock
+            || data instanceof org.bukkit.block.data.type.Jukebox
+            || data instanceof org.bukkit.block.data.type.Lectern
+            || data instanceof org.bukkit.block.data.type.Furnace
+            || data instanceof org.bukkit.block.data.type.BrewingStand
+            || data instanceof org.bukkit.block.data.type.Dispenser
+            || data instanceof org.bukkit.block.data.type.Hopper
+            || data instanceof org.bukkit.block.data.type.Chest
+            || data instanceof org.bukkit.block.data.type.EnderChest
+            || data instanceof org.bukkit.block.data.type.Barrel
+            || data instanceof org.bukkit.block.data.type.Crafter) {
+            return true;
+        }
+        Material type = block.getType();
+        return type == Material.ANVIL || type == Material.CHIPPED_ANVIL || type == Material.DAMAGED_ANVIL
+            || type == Material.CRAFTING_TABLE || type == Material.ENCHANTING_TABLE
+            || type == Material.GRINDSTONE || type == Material.STONECUTTER
+            || type == Material.LOOM || type == Material.CARTOGRAPHY_TABLE
+            || type == Material.SMITHING_TABLE || type == Material.BEACON
+            || type == Material.SHULKER_BOX || type.name().endsWith("_SHULKER_BOX");
+    }
+
+    // Interact may arrive pre-cancelled by vanilla (including wand clicks), so always deny block uses.
+    // Inside PVP/KOTH cuboids, allow placing blocks and using items (food, pearls, bows, shields),
+    // and only block interacting with functional arena blocks (containers, doors, switches).
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onInteract(PlayerInteractEvent e) {
+        if (allowsPvp(e.getPlayer().getLocation())) {
+            Block clicked = e.getClickedBlock();
+            if (clicked != null && frozen(clicked) && isFunctionalBlock(clicked)) {
+                boolean placingWhileSneaking = e.getPlayer().isSneaking()
+                    && e.getItem() != null && e.getItem().getType().isBlock();
+                if (!placingWhileSneaking) {
+                    e.setUseInteractedBlock(Event.Result.DENY);
+                }
+            }
+            return;
+        }
         if (frozen(e.getPlayer().getLocation())
             || e.getClickedBlock() != null && frozen(e.getClickedBlock())) {
             e.setUseInteractedBlock(Event.Result.DENY);
@@ -218,11 +368,17 @@ public final class SpawnProtectionListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onDamage(EntityDamageEvent e) { if (frozen(e.getEntity().getLocation())) e.setCancelled(true); }
+    public void onDamage(EntityDamageEvent e) {
+        if (!frozen(e.getEntity().getLocation())) return;
+        if (isAllowedPvpDamage(e)) return;
+        e.setCancelled(true);
+    }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onAttack(EntityDamageByEntityEvent e) {
-        if (frozen(e.getDamager().getLocation())) e.setCancelled(true);
+        if (!frozen(e.getDamager().getLocation())) return;
+        if (isAllowedPvpDamage(e)) return;
+        e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -282,9 +438,32 @@ public final class SpawnProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onProjectileHit(ProjectileHitEvent e) {
+        if (e.getEntity().getShooter() instanceof Player shooter && allowsPvp(shooter.getLocation())) {
+            Entity hit = e.getHitEntity();
+            if (hit instanceof Player victim && allowsPvp(victim.getLocation())) return;
+            if (hit == null && e.getHitBlock() != null && allowsPvp(e.getHitBlock().getLocation())) return;
+        }
         if (frozen(e.getEntity().getLocation())
             || e.getHitBlock() != null && frozen(e.getHitBlock())
             || e.getHitEntity() != null && frozen(e.getHitEntity().getLocation())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onPvpDeathLowest(PlayerDeathEvent e) {
+        if (!this.areas.isPvp(e.getEntity().getLocation())) return;
+        e.setKeepInventory(true);
+        e.setKeepLevel(true);
+        e.setDroppedExp(0);
+        e.getDrops().clear();
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPvpDeathHighest(PlayerDeathEvent e) {
+        if (!this.areas.isPvp(e.getEntity().getLocation())) return;
+        e.setKeepInventory(true);
+        e.setKeepLevel(true);
+        e.setDroppedExp(0);
+        e.getDrops().clear();
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

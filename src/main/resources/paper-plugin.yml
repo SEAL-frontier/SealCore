@@ -54,6 +54,7 @@ permissions:
       sealcore.teleport.warp: true
       sealcore.command.warp: true
       sealcore.command.cuboid: true
+      sealcore.command.koth: true
       sealcore.home: true
       sealcore.home.sethome: true
       sealcore.home.delhome: true
@@ -93,6 +94,9 @@ permissions:
     default: op
   sealcore.command.spawner:
     description: Grant SealCore stackable spawners.
+    default: op
+  sealcore.command.koth:
+    description: Start or stop KoTH events via /sealcore koth.
     default: op
   sealcore.command.debug:
     description: Allow viewing SealCore diagnostics via /sealcore debug.

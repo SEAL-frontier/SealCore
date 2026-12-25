@@ -45,7 +45,41 @@ public final class CuboidStore {
     }
 
     public boolean isProtected(String world, int x, int y, int z) {
-        return contains(Type.SPAWN, world, x, y, z) || contains(Type.AFK, world, x, y, z);
+        return contains(Type.SPAWN, world, x, y, z)
+            || contains(Type.AFK, world, x, y, z)
+            || contains(Type.PVP, world, x, y, z);
+    }
+
+    public boolean isPvp(String world, int x, int y, int z) {
+        return contains(Type.PVP, world, x, y, z);
+    }
+
+    public boolean isPvp(Location at) {
+        return isPvp(at.getWorld().getName(), at.getBlockX(), at.getBlockY(), at.getBlockZ());
+    }
+
+    public boolean isKoth(String world, int x, int y, int z) {
+        return contains(Type.KOTH, world, x, y, z);
+    }
+
+    public boolean isNearKoth(String world, int x, int y, int z, int horizontalMargin) {
+        Map<Type, Cuboid> areas = this.worlds.get(world);
+        Cuboid area = areas == null ? null : areas.get(Type.KOTH);
+        return area != null && area.containsWithHorizontalMargin(x, y, z, horizontalMargin);
+    }
+
+    /** Returns {@code true} if player-vs-player combat is permitted here (even inside a SPAWN/AFK/PVP cuboid). */
+    public boolean allowsPvp(String world, int x, int y, int z) {
+        return contains(Type.PVP, world, x, y, z) || contains(Type.KOTH, world, x, y, z);
+    }
+
+    public boolean allowsPvp(Location at) {
+        return allowsPvp(at.getWorld().getName(), at.getBlockX(), at.getBlockY(), at.getBlockZ());
+    }
+
+    public Cuboid get(String world, Type type) {
+        Map<Type, Cuboid> areas = this.worlds.get(world);
+        return areas == null ? null : areas.get(type);
     }
 
     boolean isProtected(Block block) {

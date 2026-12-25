@@ -34,6 +34,7 @@ public final class StatsCommand {
         StatsConfig cfg = this.module.statsConfig();
         StatsConfig.CommandSettings statsCmd = cfg.statsCommand();
         StatsConfig.CommandSettings lbCmd = cfg.leaderboardCommand();
+        StatsConfig.CommandSettings baltopCmd = cfg.baltopCommand();
 
         LiteralArgumentBuilder<CommandSourceStack> statsRoot = Commands.literal(statsCmd.name())
             .executes(this::executeStatsSelf)
@@ -90,6 +91,17 @@ public final class StatsCommand {
             lbCmd.aliases(),
             lbCmd.permission()
         );
+
+        LiteralArgumentBuilder<CommandSourceStack> baltopRoot = Commands.literal(baltopCmd.name())
+            .executes(this::executeBaltop);
+
+        this.module.core().commands().register(
+            this.module::isActive,
+            baltopRoot,
+            "Open money leaderboard GUI",
+            baltopCmd.aliases(),
+            baltopCmd.permission()
+        );
     }
 
     private int executeStatsSelf(@NotNull CommandContext<CommandSourceStack> ctx) {
@@ -141,6 +153,16 @@ public final class StatsCommand {
                 StatsGui.open(viewer, snapshot, null, this.module);
             });
         });
+    }
+
+    private int executeBaltop(@NotNull CommandContext<CommandSourceStack> ctx) {
+        CommandSender sender = ctx.getSource().getSender();
+        if (!(sender instanceof Player viewer)) {
+            this.module.core().lang().send(sender, "core.players-only");
+            return 0;
+        }
+        LeaderboardDetailGui.open(viewer, StatsSection.MONEY, this.module);
+        return 1;
     }
 
     private int executeLeaderboardMain(@NotNull CommandContext<CommandSourceStack> ctx) {

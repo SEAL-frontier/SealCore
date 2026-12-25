@@ -27,6 +27,7 @@ class PassiveShardTest {
         assertEquals(0, config.passiveIntervalSeconds("sealcore.other"::equals));
         assertEquals(60, config.passiveIntervalSeconds("sealcore.plus"::equals));
         assertEquals(45, config.passiveIntervalSeconds("sealcore.spark"::equals));
+        assertEquals(45, config.passiveIntervalSeconds("sealcore.media"::equals));
         assertEquals(30, config.passiveIntervalSeconds("sealcore.prime"::equals));
         assertEquals(30, config.passiveIntervalSeconds(Set.of("sealcore.plus", "sealcore.spark", "sealcore.prime")::contains));
     }

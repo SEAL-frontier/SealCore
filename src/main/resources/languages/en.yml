@@ -102,6 +102,36 @@ core:
     not-found: '<red>No <#9CC0D9>{TYPE}</#9CC0D9> cuboid found in <#9CC0D9>{WORLD}</#9CC0D9>.'
     save-failed: '<red>Could not save the cuboid. Check the console.'
 
+  # Sự kiện chiếm đồi KoTH. {COLOR} - Màu người chơi; {PLAYER} - Tên người chơi; {SECONDS} - Giây còn lại; {MINUTES} - Phút còn lại; {TIME} - Giờ bắt đầu; {COUNT} - Số người tranh chấp; {MONEY} / {SHARDS} - Phần thưởng.
+  koth:
+    upcoming: '<white><#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> will start in <#9CC0D9>{MINUTES}m</#9CC0D9> ({TIME})!'
+    event-started: '<#9CC0D9><bold>ᴋᴏᴛʜ</bold></#9CC0D9> <white>has begun! Hold the hill for {SECONDS}s to win rewards!'
+    event-ended: '<yellow>The <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> event ended with no winner.'
+    started: '{COLOR}{PLAYER} <white>started capturing <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> ({SECONDS}s)!'
+    contested: '<red><#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> hill is now contested ({COUNT} players)!'
+    reset: '<yellow><#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> capture progress has reset.'
+    captured: '{COLOR}{PLAYER} <white>has seized the <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> hill!'
+    reward: '<white><#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> winner rewards: <green>${MONEY}</green> <gray>|</gray> <dark_purple>{SHARDS}⭐</dark_purple>'
+    reward-money: '<white><#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> winner reward: <green>${MONEY}</green>'
+    reward-shards: '<white><#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> winner reward: <dark_purple>{SHARDS}⭐</dark_purple>'
+    admin-no-cuboid: '<red>No koth cuboid has been configured yet.'
+    admin-already-active: '<yellow>A KoTH event is already running.'
+    admin-not-active: '<yellow>No KoTH event is currently running.'
+    admin-started: '<white>Started the <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> event.'
+    admin-stopped: '<yellow>Stopped the <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> event.'
+    admin-time-current: '<white><#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> override time: <#9CC0D9>{TIME}</#9CC0D9> <gray>({ZONE})</gray>.'
+    admin-time-default: '<white><#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> default schedule: <#9CC0D9>{TIME}</#9CC0D9> <gray>({ZONE})</gray>.'
+    admin-time-set: '<white>Overrode <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> start time to <#9CC0D9>{TIME}</#9CC0D9> <gray>({ZONE})</gray>.'
+    admin-time-reset: '<yellow>Cleared <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> time override; reverted to config.yml schedule.'
+    admin-time-invalid: '<red>Invalid time: <#9CC0D9>{TIME}</#9CC0D9>. Use HH:mm (e.g. 21:00) or reset.'
+    block-blocked: '<red>You cannot wall off or stack blocks inside the <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> area!'
+    bar:
+      idle: '<gray>ᴋᴏᴛʜ — Unclaimed'
+      captured: '{COLOR}ᴋᴏᴛʜ — Captured by {PLAYER}'
+      capturing: '{COLOR}ᴋᴏᴛʜ — {PLAYER} capturing ({SECONDS}s)'
+      contested: '<red>ᴋᴏᴛʜ — Contested ({COUNT} players)'
+      grace: '<yellow>ᴋᴏᴛʜ — {PLAYER} left the hill ({SECONDS}s)'
+
   # Đếm ngược dịch chuyển dùng chung giữa các module (teleport, rtp, home, ...).
   warmup:
     # Placeholder: {SECONDS} - Số giây còn lại

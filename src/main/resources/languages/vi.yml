@@ -102,6 +102,36 @@ core:
     not-found: '<red>Không tìm thấy vùng <#9CC0D9>{TYPE}</#9CC0D9> trong thế giới <#9CC0D9>{WORLD}</#9CC0D9>.'
     save-failed: '<red>Không thể lưu vùng. Hãy kiểm tra console.'
 
+  # Sự kiện chiếm đồi KoTH. {COLOR} - Màu người chơi; {PLAYER} - Tên người chơi; {SECONDS} - Giây còn lại; {MINUTES} - Phút còn lại; {TIME} - Giờ bắt đầu; {COUNT} - Số người tranh chấp; {MONEY} / {SHARDS} - Phần thưởng.
+  koth:
+    upcoming: '<white>Sự kiện <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> sẽ bắt đầu sau <#9CC0D9>{MINUTES} phút</#9CC0D9> ({TIME})!'
+    event-started: '<#9CC0D9><bold>ᴋᴏᴛʜ</bold></#9CC0D9> <white>đã bắt đầu! Hãy lên đồi chiếm lãnh thổ ({SECONDS}s) để nhận thưởng!'
+    event-ended: '<yellow>Sự kiện <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> đã kết thúc mà không có người chiếm.'
+    started: '{COLOR}{PLAYER} <white>bắt đầu chiếm đồi <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> ({SECONDS}s)!'
+    contested: '<red>Đồi <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> đang bị tranh chấp ({COUNT} người)!'
+    reset: '<yellow>Tiến độ chiếm đồi <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> đã bị đặt lại.'
+    captured: '{COLOR}{PLAYER} <white>đã chiếm thành công đồi <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9>!'
+    reward: '<white>Phần thưởng chiến thắng <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9>: <green>${MONEY}</green> <gray>|</gray> <dark_purple>{SHARDS}⭐</dark_purple>'
+    reward-money: '<white>Phần thưởng chiến thắng <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9>: <green>${MONEY}</green>'
+    reward-shards: '<white>Phần thưởng chiến thắng <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9>: <dark_purple>{SHARDS}⭐</dark_purple>'
+    admin-no-cuboid: '<red>Chưa có vùng cuboid loại koth nào được tạo.'
+    admin-already-active: '<yellow>Sự kiện KoTH đang diễn ra.'
+    admin-not-active: '<yellow>Hiện không có sự kiện KoTH nào đang diễn ra.'
+    admin-started: '<white>Đã bắt đầu sự kiện <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9>.'
+    admin-stopped: '<yellow>Đã dừng sự kiện <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9>.'
+    admin-time-current: '<white>Lịch ghi đè <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9>: <#9CC0D9>{TIME}</#9CC0D9> <gray>({ZONE})</gray>.'
+    admin-time-default: '<white>Lịch mặc định <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9>: <#9CC0D9>{TIME}</#9CC0D9> <gray>({ZONE})</gray>.'
+    admin-time-set: '<white>Đã ghi đè giờ bắt đầu <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9> thành <#9CC0D9>{TIME}</#9CC0D9> <gray>({ZONE})</gray>.'
+    admin-time-reset: '<yellow>Đã xoá ghi đè giờ <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9>, quay về lịch trong config.yml.'
+    admin-time-invalid: '<red>Giờ không hợp lệ: <#9CC0D9>{TIME}</#9CC0D9>. Hãy nhập dạng HH:mm (ví dụ 21:00) hoặc reset.'
+    block-blocked: '<red>Không thể đặt khối chặn lối đi hoặc chồng cao trong vùng <#9CC0D9>ᴋᴏᴛʜ</#9CC0D9>!'
+    bar:
+      idle: '<gray>ᴋᴏᴛʜ — Chưa có người chiếm'
+      captured: '{COLOR}ᴋᴏᴛʜ — Đã chiếm bởi {PLAYER}'
+      capturing: '{COLOR}ᴋᴏᴛʜ — {PLAYER} đang chiếm ({SECONDS}s)'
+      contested: '<red>ᴋᴏᴛʜ — Đang tranh chấp ({COUNT} người)'
+      grace: '<yellow>ᴋᴏᴛʜ — {PLAYER} rời đồi ({SECONDS}s)'
+
   # Đếm ngược dịch chuyển dùng chung giữa các module (teleport, rtp, home, ...).
   warmup:
     # Placeholder: {SECONDS} - Số giây còn lại

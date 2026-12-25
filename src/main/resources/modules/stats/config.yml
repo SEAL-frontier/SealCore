@@ -38,3 +38,8 @@ commands:
       - bxh
       - bangxephang
     permission: sealcore.leaderboard
+  baltop:
+    name: baltop
+    aliases:
+      - balancetop
+    permission: sealcore.leaderboard
